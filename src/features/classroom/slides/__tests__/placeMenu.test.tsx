@@ -9,6 +9,7 @@ import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { SlideRenderer } from '../SlideRenderer';
 import { buildCortexLessonSkeleton } from '../cortex/buildDeck';
+import { PlaceArtwork } from '../parts/PlaceArtwork';
 import { CARD_H, CARD_W, layoutPlaces } from '../parts/PlaceMenu';
 import { usePlaceSummaries } from '../placeSummaries';
 import { PROJECT_PLACES } from '../projectPlaces';
@@ -322,5 +323,25 @@ describe('the Individual Project menu', () => {
       />,
     ).container;
     expect(root.querySelectorAll('[data-place-menu]')).toHaveLength(0);
+  });
+});
+
+describe('a card’s picture that won’t load', () => {
+  it('gives way to the place’s own picture (a removed Learn tile)', () => {
+    const learn = PROJECT_PLACES.find((p) => p.id === 'learn')!;
+    const { container } = render(
+      <PlaceArtwork
+        place={learn}
+        art={{ kind: 'image', src: '/learn-tiles/theory/ionian.svg' }}
+      />,
+    );
+    const img = () => container.querySelector('img')!;
+    expect(img().getAttribute('src')).toBe('/learn-tiles/theory/ionian.svg');
+    fireEvent.error(img());
+    expect(img().getAttribute('src')).toBe(learn.clip?.poster);
+    // The place's own failing too: its icon, never a broken image.
+    fireEvent.error(img());
+    expect(container.querySelector('img')).toBeNull();
+    expect(container.querySelector('svg')).not.toBeNull();
   });
 });

@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { FEATURED_GAME, artForGame } from '@/components/Games/arcadeGames';
 import { ArtCover } from '@/components/art/ArtCover';
 import { AppIcons } from '@/components/icons/appIcons';
@@ -20,14 +21,23 @@ export const PlaceArtwork = ({
   place: ProjectPlace;
   art: PlaceArt | undefined;
 }) => {
-  const shown = art ?? placeArt(place);
+  // A picture that won't load (a Learn tile since the tiles were removed,
+  // 2026-11-09) gives way to the place's own, then to its icon: never a
+  // broken image on a card.
+  const [failed, setFailed] = useState<ReadonlySet<string>>(new Set());
+  const own = placeArt(place);
+  const loads = (a: PlaceArt | undefined) =>
+    a?.kind !== 'image' || !failed.has(a.src);
+  const shown = [art, own].find((a) => a && loads(a));
   switch (shown?.kind) {
     case 'image':
       return (
         <img
+          key={shown.src}
           src={shown.src}
           alt=""
           draggable={false}
+          onError={() => setFailed((was) => new Set(was).add(shown.src))}
           className="size-full object-cover"
           style={
             shown.tint

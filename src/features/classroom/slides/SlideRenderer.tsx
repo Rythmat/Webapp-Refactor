@@ -233,7 +233,12 @@ export const SlideRenderer = ({
           ? { bandFallback: band }
           : {})}
       {...(bandCarries.length > 0 ? { bandInteractionIds: bandCarries } : {})}
-      {...((voteMenu || placeMenuOf(resolveElements(slide))) && !still
+      {...((voteMenu ||
+        placeMenuOf(resolveElements(slide)) ||
+        // The song beside the class's questions, as the portrait before it
+        // (owner, 2026-12-08).
+        split) &&
+      !still
         ? {
             // Home's glow across the top of the class's vote and the
             // Independent Project's places (owner, 2026-11-16): two key

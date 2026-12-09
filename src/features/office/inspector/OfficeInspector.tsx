@@ -18,11 +18,13 @@ import {
   ThemeInspector,
 } from './LibraryInspectors';
 import { StudentInspector } from './StudentInspector';
+import { WorkInspector } from './WorkInspector';
 
 const TITLE: Record<InspectTarget['kind'], string> = {
   lesson: 'Lesson',
   student: 'Student',
   assignment: 'Assignment',
+  work: 'Review',
   seed: 'Lesson seed',
   activity: 'Activity',
   theme: 'Theme',
@@ -56,6 +58,11 @@ const Body = ({ target }: { target: InspectTarget }) => {
           classroomId={target.classroomId}
           assignmentId={target.id}
         />
+      );
+    case 'work':
+      // Not keyed: stepping to the next piece keeps the queue it read.
+      return (
+        <WorkInspector classroomId={target.classroomId} workId={target.id} />
       );
     case 'seed':
       return <SeedInspector key={key} id={target.id} />;

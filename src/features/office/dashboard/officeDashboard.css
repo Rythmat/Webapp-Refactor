@@ -1,0 +1,130 @@
+/* ── The Office dashboard's layout (owner, 2026-12-09) ─────────────────────
+   One grid with named areas, as the Home dashboard's (.home-grid), switched
+   by the PAGE's own width and not the viewport's: the Inspector opens beside
+   the stage and the app rail folds, so one window gives this page anything
+   from a phone's column to a wall's. A section's insides adapt through
+   Tailwind's container variants (@[…]/dash, /hero); the week measures
+   itself. The page's gutters are the Office's (.office-dash__page, in
+   ui/office.css), shared with the Lessons tab.
+
+   Three regimes, in the order the page is written (so the Tab key follows
+   the eye in each):
+     compact    under 40rem   one column, in order of urgency
+     wide       40rem up      the two lists side by side, the rest full width
+     expansive  104rem up     the lists become a rail beside the hero, the
+                              week and the classes
+
+   The thresholds come from what the Inspector leaves (it takes 24.5rem):
+     · 40, not more: a 1280 laptop with the Inspector open leaves 42rem, and
+       must keep the two lists side by side rather than fall to one column.
+     · 104, not less: a 1920 screen gives 103rem at most, and 79 with the
+       Inspector open, so it never switches between rail and no rail when a
+       lesson is opened; a 2560 screen gives 105 at least, and keeps its
+       rail. No common screen changes regime on a click.
+
+   Sizes are rem (the app's root is 110%); hairlines stay px. The stage
+   (#office-stage) scrolls: nothing here scrolls but the inbox's own list. */
+
+.office-dash__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    'head'
+    'hero'
+    'needs'
+    'review'
+    'week'
+    'classes';
+  gap: 2.25rem 2rem;
+}
+
+/* Loading, and an Office with no classes: the head and one body. */
+.office-dash__grid--bare {
+  grid-template-areas:
+    'head'
+    'body';
+}
+
+.office-dash__head {
+  grid-area: head;
+}
+.office-dash__body {
+  grid-area: body;
+}
+.office-dash__hero {
+  grid-area: hero;
+}
+.office-dash__needs {
+  grid-area: needs;
+}
+.office-dash__review {
+  grid-area: review;
+}
+.office-dash__week {
+  grid-area: week;
+}
+.office-dash__classes {
+  grid-area: classes;
+}
+.office-dash__grid > *,
+.office-dash__rail > * {
+  min-width: 0;
+}
+
+/* The two lists' wrapper: a plain div, and not a box until they become the
+   rail. */
+.office-dash__rail {
+  display: contents;
+}
+
+@container dash (min-width: 40rem) {
+  .office-dash__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      'head head'
+      'hero hero'
+      'needs review'
+      'week week'
+      'classes classes';
+    gap: 2.5rem 2rem;
+  }
+  .office-dash__grid--bare {
+    grid-template-areas:
+      'head head'
+      'body body';
+  }
+}
+
+@container dash (min-width: 60rem) {
+  .office-dash__grid {
+    gap: 2.75rem 2.5rem;
+  }
+}
+
+@container dash (min-width: 104rem) {
+  .office-dash__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem);
+    /* The last row takes up the slack when the rail is the taller side, so
+       the hero, the week and the classes never drift apart. */
+    grid-template-rows: auto auto auto 1fr;
+    grid-template-areas:
+      'head head'
+      'hero rail'
+      'week rail'
+      'classes rail';
+    gap: 2.75rem 3rem;
+  }
+  .office-dash__grid--bare {
+    grid-template-rows: auto;
+    grid-template-areas:
+      'head head'
+      'body body';
+  }
+  .office-dash__rail {
+    grid-area: rail;
+    display: flex;
+    flex-direction: column;
+    gap: 2.75rem;
+    align-self: start;
+  }
+}

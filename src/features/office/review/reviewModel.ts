@@ -28,7 +28,10 @@ export interface ReviewSource {
 }
 
 export interface ReviewItem {
-  /** `<classroomId>/<assignmentId>/<enrollmentId>`: the URL's `?item=`. */
+  /**
+   * `<classroomId>/<assignmentId>/<enrollmentId>`: what follows `work:` in
+   * the Inspector's `?inspect=`.
+   */
   key: string;
   classroomId: string;
   className: string;
@@ -88,4 +91,18 @@ export const buildReviewQueue = (
       b.turnedInAt.localeCompare(a.turnedInAt) ||
       a.studentName.localeCompare(b.studentName),
   );
+};
+
+/**
+ * The work "Reviewed — next" opens after `key`: the next piece still to
+ * review further down the queue, or the first one above it when there is
+ * none below. Undefined once `key` is the last one waiting.
+ */
+export const nextToReview = (
+  queue: readonly ReviewItem[],
+  key: string,
+): ReviewItem | undefined => {
+  const at = queue.findIndex((i) => i.key === key);
+  const waiting = (i: ReviewItem) => !i.reviewed && i.key !== key;
+  return queue.slice(at + 1).find(waiting) ?? queue.find(waiting);
 };

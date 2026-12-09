@@ -4,6 +4,7 @@ import {
   inspectSearch,
   parseInspect,
   withInspect,
+  workTarget,
 } from '../useOfficeInspector';
 
 describe('the Inspector in the URL', () => {
@@ -16,6 +17,14 @@ describe('the Inspector in the URL', () => {
     expect(
       inspectSearch({ kind: 'lesson', classroomId: 'c1', id: 'day-42' }),
     ).toBe('?inspect=lesson%3Ac1%2Fday-42');
+  });
+
+  it('names a piece of work by its review key', () => {
+    const target = workTarget('c1/a1/e1');
+    expect(target).toEqual({ kind: 'work', classroomId: 'c1', id: 'a1/e1' });
+    expect(formatInspect(target!)).toBe('work:c1/a1/e1');
+    expect(parseInspect('work:c1/a1/e1')).toEqual(target);
+    expect(workTarget('c1')).toBeNull();
   });
 
   it('keeps the page’s other params', () => {

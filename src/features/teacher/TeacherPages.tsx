@@ -53,9 +53,9 @@ const OfficeClassLayout = lazy(() =>
   ),
 );
 
-const TodayPage = lazy(() =>
-  import('@/features/office/today/TodayPage').then(({ TodayPage }) => ({
-    default: TodayPage,
+const OfficePage = lazy(() =>
+  import('@/features/office/dashboard/OfficePage').then(({ OfficePage }) => ({
+    default: OfficePage,
   })),
 );
 
@@ -221,7 +221,7 @@ export const officePages = () => {
           {
             element: <OfficeFrame />,
             children: [
-              { index: true, element: <TodayPage /> },
+              { index: true, element: <OfficePage /> },
               {
                 path: RetiredOfficeRoutes.classes.definition,
                 element: <RetiredOfficePage page="classes" />,

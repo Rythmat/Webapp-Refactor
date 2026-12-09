@@ -1,12 +1,23 @@
-import { TeacherRoutes } from '@/constants/routes';
-import { inspectSearch } from '../frame/useOfficeInspector';
+import { OfficeRoutes, TeacherRoutes } from '@/constants/routes';
+import {
+  inspectSearch,
+  withInspect,
+  workTarget,
+} from '../frame/useOfficeInspector';
 import type { TodayItem } from './todayModel';
 
-/** Where a Today line's action goes. */
-export const itemHref = (item: TodayItem): string => {
+/**
+ * Where a Today line's action goes. Work to review opens in the Inspector
+ * over the Office, keeping the page's other params (`search`: its week).
+ */
+export const itemHref = (item: TodayItem, search = ''): string => {
   const classroomId = item.classroomId;
   const t = item.target;
   switch (t.page) {
+    case 'work': {
+      const target = workTarget(t.reviewKey);
+      return `${OfficeRoutes.root()}${target ? withInspect(search, target) : search}`;
+    }
     case 'students':
       return TeacherRoutes.students({ classroomId });
     case 'assignment':

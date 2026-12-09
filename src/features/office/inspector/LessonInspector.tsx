@@ -41,7 +41,7 @@ export const LessonInspector = ({
   classroomId: string;
   dayId: string;
 }) => {
-  const { getDay } = useLocalPlan(classroomId);
+  const { getDay, saveDay } = useLocalPlan(classroomId);
   const { data: classroom } = useClassroom(classroomId);
   const grid = useWeekGridData(classroomId);
   const canEdit = useCanEditClassroom(classroomId);
@@ -108,6 +108,23 @@ export const LessonInspector = ({
           </div>
         )}
       </div>
+
+      {/* The lesson's day, changed here (owner, 2026-12-09): the week's
+          drag has no touch and no keyboard on a phone, and the Inspector
+          opens on any tap. Cleared, the lesson leaves the calendar. */}
+      {!ownLesson && canEdit && (
+        <label className="flex items-center justify-between gap-3">
+          <MicroLabel>Scheduled</MicroLabel>
+          <input
+            type="date"
+            value={day.scheduledDate ?? ''}
+            onChange={(e) =>
+              saveDay({ ...day, scheduledDate: e.target.value || null })
+            }
+            className="h-8 min-w-0 rounded-[var(--daw-radius-md)] border border-white/10 bg-white/[0.03] px-2.5 text-[0.8125rem] text-daw-text [color-scheme:dark] focus:border-white/25 focus:outline-none"
+          />
+        </label>
+      )}
 
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-white/[0.06] bg-white/[0.06]">
         <Fact label="Slides" value={slides > 0 ? String(slides) : '—'} />

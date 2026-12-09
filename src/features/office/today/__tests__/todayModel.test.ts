@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Day } from '@/features/classroom/types';
+import { itemHref } from '../officeLinks';
 import {
+  attentionItems,
   buildTodayModel,
+  isDraftDueSoon,
   isoDay,
+  leadVerb,
   relativeDay,
   type ClassDigest,
 } from '../todayModel';
@@ -83,6 +87,32 @@ describe('buildTodayModel', () => {
     expect(m.week.map((l) => l.day.id)).toEqual(['sun']);
   });
 
+  it('moves on from a lesson once it has been taught today', () => {
+    const m = buildTodayModel(
+      [
+        digest({
+          lessons: [
+            {
+              day: day('p1'),
+              date: '2026-11-09',
+              status: 'published',
+              taught: true,
+            },
+          ],
+        }),
+        digest({
+          classroomId: 'c2',
+          name: 'Choir',
+          lessons: [{ day: day('p2'), date: '2026-11-09', status: 'draft' }],
+        }),
+      ],
+      NOW,
+    );
+    expect(m.next?.day.id).toBe('p2');
+    // It is still part of the day.
+    expect(m.week.map((l) => l.day.id)).toEqual(['p2', 'p1']);
+  });
+
   it('resumes a live class', () => {
     const m = buildTodayModel([digest({ activeSessionId: 's9' })], NOW);
     expect(m.live).toEqual({
@@ -136,15 +166,26 @@ describe('buildTodayModel', () => {
     expect(m.needsYou[2].text).toBe('2 students waiting to join Jazz Band');
   });
 
-  it('asks for recent session reports, not old ones', () => {
+  it('asks for a class’s latest session report, not old or empty ones', () => {
     const m = buildTodayModel(
       [
         digest({
           endedSessions: [
             {
+              sessionId: 's2',
+              endedAt: new Date(2026, 10, 5, 10).toISOString(),
+              responses: 9,
+            },
+            {
               sessionId: 's1',
               endedAt: new Date(2026, 10, 6, 10).toISOString(),
               responses: 14,
+            },
+            // Later still, but nobody answered: nothing to look over.
+            {
+              sessionId: 's3',
+              endedAt: new Date(2026, 10, 7, 10).toISOString(),
+              responses: 0,
             },
             {
               sessionId: 's0',
@@ -192,5 +233,132 @@ describe('buildTodayModel', () => {
 
   it('dates in local time', () => {
     expect(isoDay(new Date(2026, 0, 5, 23, 30))).toBe('2026-01-05');
+  });
+});
+
+describe('attentionItems', () => {
+  const model = buildTodayModel(
+    [
+      digest({
+        pendingEnrollments: 1,
+        endedSessions: [
+          {
+            sessionId: 's1',
+            endedAt: new Date(2026, 10, 6, 10).toISOString(),
+            responses: 4,
+          },
+        ],
+      }),
+      digest({ classroomId: 'c2', name: 'Choir' }),
+    ],
+    NOW,
+  );
+
+  it('is what waits, then the heads-ups, in one list', () => {
+    const drafts = buildTodayModel(
+      [
+        digest({
+          pendingEnrollments: 1,
+          lessons: [
+            { day: day('d0', 'Warm-ups'), date: '2026-11-09', status: 'draft' },
+            { day: day('d1', 'Rounds'), date: '2026-11-10', status: 'draft' },
+          ],
+        }),
+      ],
+      NOW,
+    );
+    expect(attentionItems(drafts, null).map((i) => i.kind)).toEqual([
+      'enrollments',
+      'draft-soon',
+    ]);
+  });
+
+  it('leaves an empty week to the week itself', () => {
+    expect(model.headsUp.map((i) => i.kind)).toEqual([
+      'nothing-planned',
+      'nothing-planned',
+    ]);
+    expect(attentionItems(model, null).map((i) => i.kind)).toEqual([
+      'enrollments',
+      'session-report',
+    ]);
+  });
+
+  it('files work to review after who is waiting, before reports', () => {
+    const items = attentionItems(model, {
+      count: 3,
+      firstKey: 'c1/a1/e1',
+      classNames: ['Jazz Band', 'Choir', 'Jazz Band'],
+    });
+    expect(items.map((i) => i.kind)).toEqual([
+      'enrollments',
+      'to-review',
+      'session-report',
+    ]);
+    expect(items[1]).toMatchObject({
+      text: '3 pieces of work to review',
+      className: '2 classes',
+      action: 'Review',
+    });
+  });
+
+  it('names the class when the work is all from one, and one piece plainly', () => {
+    const [item] = attentionItems(
+      { needsYou: [], headsUp: [] },
+      { count: 1, firstKey: 'c2/a1/e1', classNames: ['Choir'] },
+    );
+    expect(item.text).toBe('1 piece of work to review');
+    expect(item.className).toBe('Choir');
+  });
+
+  it('leaves the line out when nothing is waiting', () => {
+    expect(
+      attentionItems(
+        { needsYou: [], headsUp: [] },
+        { count: 0, firstKey: '', classNames: [] },
+      ),
+    ).toEqual([]);
+  });
+
+  it('opens the newest work in the Inspector, keeping the week', () => {
+    const [item] = attentionItems(
+      { needsYou: [], headsUp: [] },
+      { count: 2, firstKey: 'c1/a1/e1', classNames: ['Jazz Band'] },
+    );
+    expect(itemHref(item)).toBe('/office?inspect=work%3Ac1%2Fa1%2Fe1');
+    expect(itemHref(item, '?week=2026-11-08')).toBe(
+      '/office?week=2026-11-08&inspect=work%3Ac1%2Fa1%2Fe1',
+    );
+  });
+});
+
+describe('the next lesson’s leading verb', () => {
+  const TODAY = '2026-11-09';
+
+  it('is Go Live on the day, whatever the lesson’s state', () => {
+    expect(leadVerb({ date: TODAY, status: 'draft' }, TODAY)).toBe('live');
+    expect(leadVerb({ date: TODAY, status: 'published' }, TODAY)).toBe('live');
+  });
+
+  it('is never Go Live for a later day', () => {
+    expect(leadVerb({ date: '2026-11-12', status: 'draft' }, TODAY)).toBe(
+      'edit',
+    );
+    expect(leadVerb({ date: '2026-11-12', status: 'assigned' }, TODAY)).toBe(
+      'present',
+    );
+  });
+
+  it('flags a draft due today or tomorrow, and no other', () => {
+    expect(isDraftDueSoon({ date: TODAY, status: 'draft' }, TODAY)).toBe(true);
+    expect(isDraftDueSoon({ date: '2026-11-10', status: 'draft' }, TODAY)).toBe(
+      true,
+    );
+    expect(isDraftDueSoon({ date: '2026-11-11', status: 'draft' }, TODAY)).toBe(
+      false,
+    );
+    expect(isDraftDueSoon({ date: TODAY, status: 'published' }, TODAY)).toBe(
+      false,
+    );
   });
 });

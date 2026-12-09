@@ -15,19 +15,26 @@ import { createPortal } from 'react-dom';
 // editor's Present and Go Live, the live room's Present and End). The frame
 // owns the slots; a page portals into them. While a page holds the top
 // slot, the class's own Go Live steps aside, so there's one white pill.
+// The frame owns ⌘K too: a page that hints at it opens it through here.
 
 export interface RailSlots {
   bottom: HTMLElement | null;
   top: HTMLElement | null;
   /** How many mounted pages hold the top slot. */
   claimTop: Dispatch<SetStateAction<number>>;
+  /** Opens the Office's search (⌘K). */
+  openSearch: () => void;
 }
 
 export const RailSlotContext = createContext<RailSlots>({
   bottom: null,
   top: null,
   claimTop: () => {},
+  openSearch: () => {},
 });
+
+/** Opens the Office's search, for a page's own ⌘K hint. */
+export const useOfficeSearch = () => useContext(RailSlotContext).openSearch;
 
 /** Render children in the bottom rail's right-hand slot (from `sm` up). */
 export const OfficeRailSlot = ({ children }: { children: ReactNode }) => {

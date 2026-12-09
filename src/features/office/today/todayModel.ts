@@ -28,6 +28,12 @@ export interface DigestLesson {
   /** YYYY-MM-DD. */
   date: string;
   status: LessonStatus;
+  /**
+   * A session on this lesson ended today: the class has had it, so the hero
+   * moves on to the next one (owner, 2026-12-09). Lessons carry a date and
+   * no period, so this is the only sign of where the day has got to.
+   */
+  taught?: boolean;
 }
 
 export interface DigestAssignment {
@@ -54,6 +60,7 @@ export type TodayItemKind =
   | 'enrollments'
   | 'due-soon'
   | 'overdue'
+  | 'to-review'
   | 'session-report'
   | 'draft-soon'
   | 'nothing-planned';
@@ -73,7 +80,19 @@ export interface TodayItem {
     | { page: 'assignment'; assignmentId: string }
     | { page: 'report'; sessionId: string }
     | { page: 'lesson'; dayId: string }
-    | { page: 'plan' };
+    | { page: 'plan' }
+    /** A piece of turned-in work, in the Inspector, by its review key. */
+    | { page: 'work'; reviewKey: string };
+}
+
+/** The turned-in work still to review, across classes, newest first. */
+export interface WorkWaiting {
+  /** How many pieces. */
+  count: number;
+  /** The newest one's review key: where "Review" starts. */
+  firstKey: string;
+  /** The classes it came from. */
+  classNames: readonly string[];
 }
 
 export interface TodayModel {
@@ -119,6 +138,20 @@ export const relativeDay = (iso: string, todayIso: string): string => {
 const plural = (n: number, one: string, many = `${one}s`) =>
   `${n} ${n === 1 ? one : many}`;
 
+// Overdue work first, then what's due, then who's waiting, then work to
+// review, then reports; the heads-ups after everything that waits.
+const ORDER: Record<TodayItemKind, number> = {
+  overdue: 0,
+  'due-soon': 1,
+  enrollments: 2,
+  'to-review': 3,
+  'session-report': 4,
+  'draft-soon': 5,
+  'nothing-planned': 6,
+};
+const rank = (a: TodayItem, b: TodayItem) =>
+  ORDER[a.kind] - ORDER[b.kind] || a.className.localeCompare(b.className);
+
 const byDateThenClass = (a: TodayLesson, b: TodayLesson) =>
   a.date.localeCompare(b.date) ||
   a.className.localeCompare(b.className) ||
@@ -151,7 +184,7 @@ export const buildTodayModel = (
       }
     : null;
 
-  const next = lessons.find((l) => l.date >= todayIso) ?? null;
+  const next = lessons.find((l) => l.date >= todayIso && !l.taught) ?? null;
   const week = lessons.filter((l) => l.date >= todayIso && l.date <= weekEnd);
 
   const needsYou: TodayItem[] = [];
@@ -204,9 +237,19 @@ export const buildTodayModel = (
       }
     }
 
-    for (const s of c.endedSessions) {
+    // One line a class: its latest session this week that has anything to
+    // look over. A line for every session, empty ones too, buried the rest
+    // (five classes a day made twenty-five of them).
+    const report = c.endedSessions
+      .filter((s) => {
+        const ended = new Date(s.endedAt).getTime();
+        return (
+          s.responses > 0 && !Number.isNaN(ended) && nowMs - ended <= 7 * DAY_MS
+        );
+      })
+      .sort((a, b) => b.endedAt.localeCompare(a.endedAt))[0];
+    for (const s of report ? [report] : []) {
       const ended = new Date(s.endedAt).getTime();
-      if (Number.isNaN(ended) || nowMs - ended > 7 * DAY_MS) continue;
       const when = relativeDay(isoDay(new Date(ended)), todayIso);
       needsYou.push({
         ...base,
@@ -253,18 +296,6 @@ export const buildTodayModel = (
     }
   }
 
-  // Overdue work first, then what's due, then who's waiting, then reports.
-  const ORDER: Record<TodayItemKind, number> = {
-    overdue: 0,
-    'due-soon': 1,
-    enrollments: 2,
-    'session-report': 3,
-    'draft-soon': 4,
-    'nothing-planned': 5,
-  };
-  const rank = (a: TodayItem, b: TodayItem) =>
-    ORDER[a.kind] - ORDER[b.kind] || a.className.localeCompare(b.className);
-
   return {
     live,
     next,
@@ -272,4 +303,66 @@ export const buildTodayModel = (
     headsUp: headsUp.sort(rank),
     week,
   };
+};
+
+/** The next lesson's three verbs. */
+export type LessonVerb = 'live' | 'present' | 'edit';
+
+/**
+ * Which of the next lesson's verbs leads, as the white pill (owner,
+ * 2026-12-09): the one that fits the moment. Go Live only on the day itself
+ * — it publishes and starts a session at once, which nobody wants by a slip
+ * on Thursday's lesson — and before then, Edit while it is a draft and
+ * Present (a run-through) once it is ready. The other two stay beside it.
+ */
+export const leadVerb = (
+  lesson: Pick<DigestLesson, 'date' | 'status'>,
+  todayIso: string,
+): LessonVerb =>
+  lesson.date <= todayIso
+    ? 'live'
+    : lesson.status === 'draft'
+      ? 'edit'
+      : 'present';
+
+/** A draft due to be taught today or tomorrow: the hero says so in amber. */
+export const isDraftDueSoon = (
+  lesson: Pick<DigestLesson, 'date' | 'status'>,
+  todayIso: string,
+): boolean =>
+  lesson.status === 'draft' &&
+  lesson.date >= todayIso &&
+  lesson.date <= addDays(todayIso, 1);
+
+/**
+ * The Office's one list (owner, 2026-12-09): everything waiting on the
+ * teacher, most urgent first, with the turned-in work to review as one line
+ * among it, then the heads-ups. The review line opens the newest piece in
+ * the Inspector, where "Reviewed — next" goes through the rest. A class with
+ * nothing planned is not a line here: the week, on the same page, says so in
+ * that class's own row, with the way to its next lesson.
+ */
+export const attentionItems = (
+  model: Pick<TodayModel, 'needsYou' | 'headsUp'>,
+  work: WorkWaiting | null,
+): TodayItem[] => {
+  const items = [...model.needsYou, ...model.headsUp].filter(
+    (i) => i.kind !== 'nothing-planned',
+  );
+  if (work && work.count > 0) {
+    const classes = [...new Set(work.classNames)];
+    items.push({
+      id: 'to-review',
+      kind: 'to-review',
+      classroomId: '',
+      className:
+        classes.length === 1
+          ? classes[0]
+          : plural(classes.length, 'class', 'classes'),
+      text: `${plural(work.count, 'piece')} of work to review`,
+      action: 'Review',
+      target: { page: 'work', reviewKey: work.firstKey },
+    });
+  }
+  return items.sort(rank);
 };

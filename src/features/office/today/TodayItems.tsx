@@ -4,6 +4,7 @@ import {
   ChevronRight,
   CircleAlert,
   FileBarChart,
+  Inbox,
   PenLine,
   UserPlus,
   type LucideIcon,
@@ -15,10 +16,15 @@ import { OFFICE_CARD, OFFICE_ROW, OFFICE_SECTION_TITLE } from '../ui/styles';
 import { itemHref } from './officeLinks';
 import type { TodayItem, TodayItemKind } from './todayModel';
 
-const ICON: Record<TodayItemKind, { icon: LucideIcon; tone: string }> = {
+/** Each kind of line's icon, and its colour where the colour means something. */
+export const TODAY_ITEM_ICON: Record<
+  TodayItemKind,
+  { icon: LucideIcon; tone: string }
+> = {
   overdue: { icon: CircleAlert, tone: 'text-rose-300' },
   'due-soon': { icon: AlarmClock, tone: 'text-daw-text-2' },
   enrollments: { icon: UserPlus, tone: 'text-daw-text-2' },
+  'to-review': { icon: Inbox, tone: 'text-daw-text-2' },
   'session-report': { icon: FileBarChart, tone: 'text-daw-text-2' },
   'draft-soon': { icon: PenLine, tone: 'text-amber-200/80' },
   'nothing-planned': { icon: CalendarPlus, tone: 'text-daw-text-3' },
@@ -52,7 +58,7 @@ export const TodayItems = ({
     ) : (
       <ul className="flex flex-col">
         {items.map((item) => {
-          const { icon: Icon, tone } = ICON[item.kind];
+          const { icon: Icon, tone } = TODAY_ITEM_ICON[item.kind];
           return (
             <li key={item.id}>
               <Link to={itemHref(item)} className={OFFICE_ROW}>

@@ -88,7 +88,7 @@ export const ClassPlanPage = () => {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toDelete, setToDelete] = useState<Day | null>(null);
 
-  // Today, ⌘K and Overview link here with ?new=1; consume it so Back and a
+  // The Office, ⌘K and Overview link here with ?new=1; consume it so Back and a
   // reload don't reopen the dialog.
   useEffect(() => {
     if (params.get('new') !== '1') return;
@@ -222,7 +222,7 @@ export const ClassPlanPage = () => {
             titleAs="h2"
             icon={<CalendarDays />}
             title="No lessons yet"
-            description="Start a lesson, then give it a date to see it here and on Today."
+            description="Start a lesson, then give it a date to see it here and in the Office."
             actions={
               canEdit && (
                 <Button

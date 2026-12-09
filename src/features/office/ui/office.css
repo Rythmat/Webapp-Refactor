@@ -1,0 +1,44 @@
+/* ── No bold in the Office (owner, 2026-12-05 and 2026-12-09) ──────────────
+   Glacial Indifference ships a regular and a bold, and the Office never
+   uses the bold: hierarchy comes from size, colour and spacing. The kit's
+   buttons, micro labels and titles are bold by default, so a region that
+   opts in here draws all of them at the regular weight. On the Office
+   dashboard, the Lessons page, the rails and the Inspector. */
+.office-regular,
+.office-regular * {
+  font-weight: 400 !important;
+}
+
+/* ── An Office page's own width, and its gutters (owner, 2026-12-09) ───────
+   The Office's two tabs share a left edge and a measure. The page is a
+   container, so its gutters (and whatever is laid out inside it) follow the
+   room the stage really has: the Inspector opens beside it and the app rail
+   folds. Rem, as everything in the Office: the app's root is 110%. */
+.office-dash {
+  container: dash / inline-size;
+}
+
+.office-dash__page {
+  width: 100%;
+  max-width: 120rem;
+  margin-inline: auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+@container dash (min-width: 40rem) {
+  .office-dash__page {
+    padding: 1.75rem 1.5rem 3.5rem;
+  }
+}
+
+@container dash (min-width: 60rem) {
+  .office-dash__page {
+    padding: 2rem 2rem 3.5rem;
+  }
+}
+
+@container dash (min-width: 104rem) {
+  .office-dash__page {
+    padding: 2.5rem 2.5rem 4rem;
+  }
+}

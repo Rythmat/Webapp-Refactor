@@ -1,18 +1,19 @@
 import { BarChart3, Check, ExternalLink, RotateCcw } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { MicroLabel } from '@/components/kit';
+import { FixedDigits } from '@/components/common/FixedDigits';
 import { cn } from '@/components/utilities';
 import { TeacherRoutes } from '@/constants/routes';
 import { SERVER_GRADEBOOK_ENABLED } from '@/constants/serverEndpoints';
 import { Button } from '@/daw/ui/Button';
-import { TYPE_CLASS } from '@/daw/ui/styles';
+import { FOCUS_RING, TRANSITION, TYPE_CLASS } from '@/daw/ui/styles';
 import { useAssignmentProgress } from '@/features/classroom/assignments/useAssignmentProgress';
 import { useAssignments } from '@/features/classroom/assignments/useAssignments';
 import { PHASES } from '@/features/classroom/phases';
 import { usePublishedDays } from '@/features/classroom/publish/usePublishedDays';
 import type { Interaction } from '@/features/classroom/types';
+import { InspectorSection } from '../inspector/InspectorParts';
 import { Initial } from '../ui/StatusPill';
-import { OFFICE_CARD } from '../ui/styles';
+import { OFFICE_BUTTON } from '../ui/styles';
 import { describeResponse } from './describeResponse';
 import type { ReviewItem } from './reviewModel';
 
@@ -26,23 +27,30 @@ const when = (iso: string) =>
   });
 
 /**
- * One student's turned-in work, as SpeedGrader's middle pane: who and what,
- * then the work itself — their answers to the lesson's questions, the
- * project they made, or the instructions they marked done — and beside it
- * the review: mark it reviewed (and on to the next), with feedback to the
- * student shown as what the gradebook will add, not faked.
+ * One student's turned-in work in the Inspector (owner, 2026-12-09; it was
+ * the Review page's right-hand pane, as SpeedGrader's): who and what, then
+ * the work itself — their answers to the lesson's questions, the project
+ * they made, or the instructions they marked done — and at the foot the
+ * review: mark it reviewed, and on to the next. Feedback to the student is
+ * named as what the gradebook will add, not faked.
  */
 export const SubmissionView = ({
   item,
+  waiting,
   onMark,
   onUnmark,
   onNext,
 }: {
   item: ReviewItem;
+  /** How many other pieces of work are still to review. */
+  waiting: number;
   onMark: () => void;
   onUnmark: () => void;
-  /** Mark reviewed and open the next; absent at the end of the queue. */
-  onNext?: () => void;
+  /**
+   * Mark reviewed and move on: to the next piece, or, after the last one
+   * (`waiting` 0), away from the pile.
+   */
+  onNext: () => void;
 }) => {
   const { classroomId: cid, assignmentId: aid, enrollmentId: eid } = item;
   const { getAssignment } = useAssignments(cid);
@@ -75,144 +83,158 @@ export const SubmissionView = ({
   return (
     <article
       aria-label={`${item.studentName}: ${item.assignmentTitle}`}
-      className="flex flex-col gap-4"
+      className="flex min-h-0 flex-1 flex-col"
     >
-      <header
-        className={cn(OFFICE_CARD, 'flex flex-wrap items-center gap-3 p-4')}
+      {/* Keyed, so each piece opens at its top; the foot below is not, so
+          "Reviewed — next" keeps the focus from one piece to the next. */}
+      <div
+        key={item.key}
+        className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto p-3 [scrollbar-width:thin] [&>*]:shrink-0"
       >
-        <Initial name={item.studentName} className="size-10 text-[1rem]" />
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <h2 className="truncate text-[1.125rem] font-semibold text-daw-text">
-            {item.studentName}
-          </h2>
-          <MicroLabel className="truncate">
-            {item.className} — {item.assignmentTitle}
-          </MicroLabel>
-          <span className={cn(TYPE_CLASS.label, 'text-daw-text-3')}>
-            Turned in {when(item.turnedInAt)}
-          </span>
-        </div>
-        <Button asChild size="lg" variant="ghost">
-          <Link
-            to={TeacherRoutes.assignmentProgress({
-              classroomId: cid,
-              assignmentId: aid,
-            })}
-          >
-            <BarChart3 aria-hidden />
-            <span className="max-sm:sr-only">Whole class</span>
-          </Link>
-        </Button>
-      </header>
-
-      <section
-        aria-label="Their work"
-        className={cn(OFFICE_CARD, 'flex flex-col gap-4 p-4')}
-      >
-        <MicroLabel>Their work</MicroLabel>
-
-        {artifact && (
-          <div className="flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-black/20 p-3">
-            {previewIsImage && (
-              <img
-                src={artifact.preview as string}
-                alt=""
-                className="max-h-72 w-full rounded-lg object-contain"
-              />
-            )}
-            <div className="flex items-center justify-between gap-3">
-              <span className="text-[0.875rem] text-daw-text-2">
-                Made in{' '}
-                {artifact.module.charAt(0).toUpperCase() +
-                  artifact.module.slice(1)}
-              </span>
-              <Button asChild size="lg">
-                <Link to={artifact.deepLink}>
-                  <ExternalLink aria-hidden />
-                  Open their work
-                </Link>
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {answered.length > 0 && (
-          <ol className="flex flex-col gap-3">
-            {answered.map((ix, i) => (
-              <li key={ix.id} className="flex flex-col gap-1">
-                <span className={cn(TYPE_CLASS.label, 'text-daw-text-3')}>
-                  {i + 1}. {ix.question.en || 'Question'}
-                </span>
-                <span className="whitespace-pre-wrap text-[0.9375rem] text-daw-text">
-                  {describeResponse(answers[ix.id], ix)}
-                </span>
-              </li>
-            ))}
-          </ol>
-        )}
-        {loose.map(([id, payload]) => (
-          <p key={id} className="text-[0.9375rem] text-daw-text">
-            {describeResponse(payload)}
-          </p>
-        ))}
-
-        {assignment?.kind === 'instructions' && assignment.instructions && (
-          <div className="flex flex-col gap-1">
-            <span className={cn(TYPE_CLASS.label, 'text-daw-text-3')}>
-              They were asked to
-            </span>
-            <p className="whitespace-pre-wrap text-[0.9375rem] text-daw-text-2">
-              {assignment.instructions}
+        <header className="flex items-start gap-3">
+          <Initial name={item.studentName} className="size-10 text-[1rem]" />
+          <div className="flex min-w-0 flex-1 flex-col gap-0.5">
+            <h3 className="truncate text-[1.125rem] leading-6 text-daw-text">
+              {item.studentName}
+            </h3>
+            <p className="text-[0.9375rem] leading-[1.375rem] text-daw-text-2">
+              {item.assignmentTitle}
+            </p>
+            <p className="text-[0.8125rem] leading-[1.125rem] text-daw-text-3">
+              {item.className} · Turned in {when(item.turnedInAt)}
             </p>
           </div>
-        )}
+        </header>
 
-        {nothing && (
-          <p className="text-[0.875rem] text-daw-text-3">
-            They marked it done. Nothing was attached to look at here
-            {assignment?.kind === 'day'
-              ? ', and their answers were saved on their own device'
-              : ''}
-            .
-          </p>
-        )}
-      </section>
-
-      <section
-        aria-label="Review"
-        className={cn(OFFICE_CARD, 'flex flex-col gap-3 p-4')}
-      >
-        <MicroLabel>Feedback to {item.studentName.split(' ')[0]}</MicroLabel>
-        <textarea
-          disabled={!SERVER_GRADEBOOK_ENABLED}
-          placeholder={
-            SERVER_GRADEBOOK_ENABLED
-              ? 'Write something they’ll see with their work'
-              : 'Written and recorded feedback reaches students once the gradebook is on the server.'
-          }
-          className="min-h-20 w-full resize-y rounded-[var(--daw-radius-md)] border border-white/10 bg-white/[0.03] px-3 py-2 text-[0.875rem] text-daw-text placeholder:text-daw-text-3 disabled:cursor-not-allowed disabled:opacity-70"
-        />
-        <div className="flex flex-wrap items-center justify-end gap-2">
-          {item.reviewed ? (
-            <Button size="lg" onClick={onUnmark}>
-              <RotateCcw aria-hidden />
-              Back to the queue
-            </Button>
-          ) : (
-            <>
-              <Button size="lg" onClick={onMark}>
-                <Check aria-hidden />
-                Mark reviewed
-              </Button>
-              {onNext && (
-                <Button variant="primary" size="lg" onClick={onNext}>
-                  Reviewed — next
-                </Button>
+        <InspectorSection title="Their work">
+          {artifact && (
+            <div className="flex flex-col gap-3 rounded-xl border border-white/[0.06] bg-black/20 p-3">
+              {previewIsImage && (
+                <img
+                  src={artifact.preview as string}
+                  alt=""
+                  className="max-h-56 w-full rounded-lg object-contain"
+                />
               )}
-            </>
+              <div className="flex items-center justify-between gap-3">
+                <span className="text-[0.8125rem] text-daw-text-2">
+                  Made in{' '}
+                  {artifact.module.charAt(0).toUpperCase() +
+                    artifact.module.slice(1)}
+                </span>
+                <Button asChild size="lg" className={OFFICE_BUTTON}>
+                  <Link to={artifact.deepLink}>
+                    <ExternalLink aria-hidden />
+                    Open their work
+                  </Link>
+                </Button>
+              </div>
+            </div>
           )}
-        </div>
-      </section>
+
+          {answered.length > 0 && (
+            <ol className="flex flex-col gap-3">
+              {answered.map((ix, i) => (
+                <li key={ix.id} className="flex flex-col gap-1">
+                  <span className={cn(TYPE_CLASS.label, 'text-daw-text-3')}>
+                    {i + 1}. {ix.question.en || 'Question'}
+                  </span>
+                  <span className="whitespace-pre-wrap text-[0.9375rem] leading-6 text-daw-text">
+                    {describeResponse(answers[ix.id], ix)}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
+          {loose.map(([id, payload]) => (
+            <p key={id} className="text-[0.9375rem] leading-6 text-daw-text">
+              {describeResponse(payload)}
+            </p>
+          ))}
+
+          {assignment?.kind === 'instructions' && assignment.instructions && (
+            <div className="flex flex-col gap-1">
+              <span className={cn(TYPE_CLASS.label, 'text-daw-text-3')}>
+                They were asked to
+              </span>
+              <p className="whitespace-pre-wrap text-[0.875rem] leading-6 text-daw-text-2">
+                {assignment.instructions}
+              </p>
+            </div>
+          )}
+
+          {nothing && (
+            <p className="text-[0.875rem] leading-6 text-daw-text-3">
+              They marked it done. Nothing was attached to look at here
+              {assignment?.kind === 'day'
+                ? ', and their answers were saved on their own device'
+                : ''}
+              .
+            </p>
+          )}
+        </InspectorSection>
+
+        <InspectorSection
+          title={`Feedback to ${item.studentName.split(' ')[0]}`}
+        >
+          {SERVER_GRADEBOOK_ENABLED ? (
+            <textarea
+              aria-label={`Feedback to ${item.studentName}`}
+              placeholder="Write something they’ll see with their work"
+              className="min-h-20 w-full resize-y rounded-[var(--daw-radius-md)] border border-white/10 bg-white/[0.03] px-3 py-2 text-[0.875rem] leading-6 text-daw-text placeholder:text-daw-text-3"
+            />
+          ) : (
+            // Said, not shown as a box that cannot be typed in.
+            <p className="text-[0.8125rem] leading-5 text-daw-text-3">
+              Written and recorded feedback reaches students once the gradebook
+              is on the server.
+            </p>
+          )}
+        </InspectorSection>
+
+        <Link
+          to={TeacherRoutes.assignmentProgress({
+            classroomId: cid,
+            assignmentId: aid,
+          })}
+          className={cn(
+            'inline-flex items-center gap-2 self-start rounded-full py-1 pr-2 text-[0.8125rem] text-daw-text-3 hover:text-daw-text',
+            TRANSITION,
+            FOCUS_RING,
+          )}
+        >
+          <BarChart3 aria-hidden className="size-4" />
+          How the whole class did
+        </Link>
+      </div>
+
+      <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-daw-hairline p-3">
+        {waiting > 0 && (
+          <span className="mr-auto text-[0.8125rem] text-daw-text-3">
+            <FixedDigits text={String(waiting)} /> left
+          </span>
+        )}
+        {/* One button, two readings: it stays put (and keeps the focus)
+            when a piece is marked and when the mark is taken back. */}
+        <Button
+          size="lg"
+          className={OFFICE_BUTTON}
+          onClick={item.reviewed ? onUnmark : onMark}
+        >
+          {item.reviewed ? <RotateCcw aria-hidden /> : <Check aria-hidden />}
+          {item.reviewed ? 'Back to the queue' : 'Mark reviewed'}
+        </Button>
+        {!item.reviewed && (
+          <Button
+            variant="primary"
+            size="lg"
+            className={OFFICE_BUTTON}
+            onClick={onNext}
+          >
+            {waiting > 0 ? 'Reviewed — next' : 'Reviewed — done'}
+          </Button>
+        )}
+      </footer>
     </article>
   );
 };

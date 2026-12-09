@@ -1,4 +1,11 @@
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import {
   FRAME_PX,
@@ -11,6 +18,7 @@ import { OfficeBottomRail } from './OfficeBottomRail';
 import { OfficeTopRail } from './OfficeTopRail';
 import { officeNav } from './officeNav';
 import { RailSlotContext } from './railSlot';
+import '../ui/office.css';
 
 // ── The Office in the Studio's frame (owner, 2026-11-09) ───────────────────
 // The rails, gutters and Inspector of the Studio and the Globe, so the
@@ -33,9 +41,10 @@ export const OfficeFrame = () => {
   const [railSlot, setRailSlot] = useState<HTMLElement | null>(null);
   const [topSlot, setTopSlot] = useState<HTMLElement | null>(null);
   const [topClaims, claimTop] = useState(0);
+  const openSearch = useCallback(() => setPaletteOpen(true), []);
   const slots = useMemo(
-    () => ({ bottom: railSlot, top: topSlot, claimTop }),
-    [railSlot, topSlot],
+    () => ({ bottom: railSlot, top: topSlot, claimTop, openSearch }),
+    [railSlot, topSlot, openSearch],
   );
 
   // ⌘K / Ctrl-K opens search from anywhere in the Office.
@@ -65,7 +74,7 @@ export const OfficeFrame = () => {
     >
       <OfficeTopRail
         nav={nav}
-        onSearch={() => setPaletteOpen(true)}
+        onSearch={openSearch}
         actionsRef={setTopSlot}
         pageHasActions={topClaims > 0}
         style={{ gridArea: 'top' }}

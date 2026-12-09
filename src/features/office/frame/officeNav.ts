@@ -1,7 +1,7 @@
 import { OfficeRoutes, TeacherRoutes } from '@/constants/routes';
 import { OFFICE_LIBRARY_ENABLED } from '../officeFlags';
 import { parseReviewKey } from '../review/reviewModel';
-import { INSPECT_PARAM } from './useOfficeInspector';
+import { INSPECT_PARAM, formatInspect, workTarget } from './useOfficeInspector';
 
 // ── The Office's navigation, from the URL alone (owner, 2026-11-09) ────────
 // Two levels, as the LMSs teachers like best have it: the Office's own
@@ -88,7 +88,8 @@ export const retiredOfficeHref = (
   if (page === 'review') {
     const item = params.get('item');
     params.delete('item');
-    if (parseReviewKey(item)) params.set(INSPECT_PARAM, `work:${item}`);
+    const work = parseReviewKey(item) ? workTarget(item as string) : null;
+    if (work) params.set(INSPECT_PARAM, formatInspect(work));
   }
   const query = params.toString();
   return `${OfficeRoutes.root()}${query ? `?${query}` : ''}#${RETIRED_SECTION[page]}`;

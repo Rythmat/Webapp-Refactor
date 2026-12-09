@@ -4,7 +4,8 @@ import { useClassAssignmentProgress } from '@/features/classroom/assignments/use
 import { useAssignments } from '@/features/classroom/assignments/useAssignments';
 import { useEnrollments } from '@/features/classroom/enrollments/useEnrollments';
 import { useLocalSessionStore } from '@/features/classroom/live/useLocalSessionStore';
-import type { ClassDigest } from './todayModel';
+import { usePublishedDays } from '@/features/classroom/publish/usePublishedDays';
+import { isoDay, type ClassDigest } from './todayModel';
 
 /** What the Office knows of a class from the classrooms API. */
 export interface DigestClassroom {
@@ -16,9 +17,9 @@ export interface DigestClassroom {
 /**
  * One class's digest for Today and its Overview, read through the same
  * hooks the class's own pages use, so the numbers agree everywhere: its
- * dated lessons and their status (the Calendar's derivation), its open
- * assignments and how many have finished them, who's waiting to join, and
- * its ended sessions.
+ * dated lessons and their status (the Calendar's derivation) and whether
+ * each has been taught today, its open assignments and how many have
+ * finished them, who's waiting to join, and its ended sessions.
  */
 export const useClassDigest = (classroom: DigestClassroom): ClassDigest => {
   const cid = classroom.id;
@@ -30,16 +31,29 @@ export const useClassDigest = (classroom: DigestClassroom): ClassDigest => {
   );
   const { pending, active } = useEnrollments(cid);
   const { store, getActiveSessionForClassroom } = useLocalSessionStore();
+  const { publishedDays } = usePublishedDays(cid);
 
   const activeSessionId = getActiveSessionForClassroom(cid)?.sessionId ?? null;
 
   // The API's count when it has one; the roster's otherwise.
   const studentCount = classroom.studentCount ?? active.length;
 
+  // The lessons this class has had today: a session on them has ended. A
+  // session names the published copy it ran; that copy names its lesson.
+  const todayIso = isoDay(new Date());
+  const taught = new Set<string>();
+  for (const s of Object.values(store.sessions)) {
+    if (s.classroomId !== cid || s.status !== 'ended') continue;
+    if (isoDay(new Date(s.endedAt ?? s.updatedAt)) !== todayIso) continue;
+    const lesson = publishedDays.find((pd) => pd.id === s.publishedDayId);
+    if (lesson) taught.add(lesson.sourceRef);
+  }
+
   const lessons = grid.scheduledDays.map((day) => ({
     day,
     date: day.scheduledDate as string,
     status: grid.statusFor(day).status,
+    taught: taught.has(day.id),
   }));
 
   const openAssignments = assignments
@@ -64,7 +78,7 @@ export const useClassDigest = (classroom: DigestClassroom): ClassDigest => {
   const key = JSON.stringify([
     classroom.name,
     studentCount,
-    lessons.map((l) => [l.day.id, l.day.label, l.date, l.status]),
+    lessons.map((l) => [l.day.id, l.day.label, l.date, l.status, l.taught]),
     activeSessionId,
     openAssignments,
     pending.length,

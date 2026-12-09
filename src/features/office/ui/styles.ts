@@ -19,9 +19,26 @@ export const OFFICE_CARD =
 /** A list row in a card: the whole row is the link. */
 export const OFFICE_ROW = `flex min-h-12 items-center gap-3 rounded-xl px-3 py-2 text-left hover:bg-white/[0.05] ${TRANSITION} ${FOCUS_RING}`;
 
+/**
+ * A row in one of the dashboard's ruled lists (Needs you, the inbox): the
+ * whole row is the link. Its hover fill hangs half a rem past the text on
+ * both sides, so the text keeps the section's left edge and never shifts.
+ */
+export const OFFICE_LIST_ROW = `-mx-2 flex items-center gap-3 rounded-lg px-2 hover:bg-white/[0.045] ${TRANSITION} ${FOCUS_RING} focus-visible:-outline-offset-2`;
+
+/** A ruled list's item: a hairline under each, and over the first. */
+export const OFFICE_LIST_ITEM = 'border-b border-daw-hairline first:border-t';
+
 /** A section's title on a page. */
 export const OFFICE_SECTION_TITLE =
   'text-[1.125rem] font-semibold leading-6 text-daw-text';
+
+/**
+ * The kit's Button in the Office: regular weight (Glacial ships 400 and 700,
+ * and the Office never uses the bold; owner, 2026-12-05) and its label in
+ * rem, so it follows the app's scale. Pass it as the Button's className.
+ */
+export const OFFICE_BUTTON = 'font-normal text-[0.8125rem] leading-5';
 
 /** A page's title: big, regular weight, tight, as the console's and Learn's. */
 export const OFFICE_PAGE_TITLE =

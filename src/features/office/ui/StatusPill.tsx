@@ -48,7 +48,7 @@ export const Initial = ({
   <span
     aria-hidden
     className={cn(
-      'inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-[0.8125rem] font-bold text-daw-text-2',
+      'inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-white/[0.07] text-[0.8125rem] text-daw-text-2',
       className,
     )}
   >

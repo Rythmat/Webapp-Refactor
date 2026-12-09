@@ -1,20 +1,24 @@
 import { OfficeRoutes, TeacherRoutes } from '@/constants/routes';
 import { OFFICE_LIBRARY_ENABLED } from '../officeFlags';
+import { parseReviewKey } from '../review/reviewModel';
+import { INSPECT_PARAM } from './useOfficeInspector';
 
 // ── The Office's navigation, from the URL alone (owner, 2026-11-09) ────────
 // Two levels, as the LMSs teachers like best have it: the Office's own
-// pages (Today, Classes, Planner, Lessons, Library, Review) and, inside a class,
-// that class's pages (Overview, Plan, Assignments, Students, Progress). The
-// bottom rail shows whichever set the URL is in; the top rail's crumb says
-// where. A pure function, so the rails and the tests agree.
+// pages and, inside a class, that class's pages (Overview, Plan, Assignments,
+// Students, Progress). The bottom rail shows whichever set the URL is in; the
+// top rail's crumb says where. A pure function, so the rails and the tests
+// agree.
+//
+// The Office's own pages are two (owner, 2026-12-09): the Office, one
+// dashboard that took in Today, Classes, the Planner and Review, and Lessons
+// (plus the Library while its flag is on). The three pages it absorbed are
+// its sections now, each with an anchor a link can land on.
 
 export type OfficeTabId =
   | 'today'
-  | 'classes'
-  | 'planner'
   | 'lessons'
   | 'library'
-  | 'review'
   | 'overview'
   | 'plan'
   | 'assignments'
@@ -40,29 +44,59 @@ export type OfficeNav =
 
 /** The Office's static first segments: never a classroom id. */
 const OFFICE_PAGES: Record<string, OfficeTabId> = {
-  classes: 'classes',
-  planner: 'planner',
   // The built-in lessons' editor (`/office/lessons/plan/:dayId`) stays under
   // the Lessons tab: OFFICE_LESSONS_SCOPE is this segment.
   lessons: 'lessons',
   library: 'library',
+};
+
+/** The dashboard's sections, by the anchor a link lands on (`/office#week`). */
+export const OFFICE_SECTIONS = ['needs', 'review', 'week', 'classes'] as const;
+export type OfficeSection = (typeof OFFICE_SECTIONS)[number];
+
+/** A section's element id on the dashboard. */
+export const officeSectionId = (section: OfficeSection): string =>
+  `office-${section}`;
+
+/** The dashboard, scrolled to one of its sections. */
+export const officeSectionHref = (section: OfficeSection): string =>
+  `${OfficeRoutes.root()}#${section}`;
+
+/** The dashboard with New class open (⌘K, the Lessons tab, an empty Office). */
+export const newClassHref = (): string => `${OfficeRoutes.root()}?new=1`;
+
+/** The pages the dashboard absorbed, and the section each one became. */
+export type RetiredOfficePage = 'classes' | 'planner' | 'review';
+const RETIRED_SECTION: Record<RetiredOfficePage, OfficeSection> = {
+  classes: 'classes',
+  planner: 'week',
   review: 'review',
+};
+const isRetiredPage = (segment: string): segment is RetiredOfficePage =>
+  Object.keys(RETIRED_SECTION).includes(segment);
+
+/**
+ * Where a retired page's URL goes: the dashboard at the section that
+ * replaced it, keeping its query (`?new=1`, `?week=`, an open Inspector).
+ * Review's `?item=<cid>/<aid>/<eid>` becomes the Inspector's `work:` target.
+ */
+export const retiredOfficeHref = (
+  page: RetiredOfficePage,
+  search = '',
+): string => {
+  const params = new URLSearchParams(search);
+  if (page === 'review') {
+    const item = params.get('item');
+    params.delete('item');
+    if (parseReviewKey(item)) params.set(INSPECT_PARAM, `work:${item}`);
+  }
+  const query = params.toString();
+  return `${OfficeRoutes.root()}${query ? `?${query}` : ''}#${RETIRED_SECTION[page]}`;
 };
 
 export const officeTabs = (): OfficeTab[] => [
-  { id: 'today', label: 'Today', short: 'Today', to: OfficeRoutes.root() },
-  {
-    id: 'classes',
-    label: 'Classes',
-    short: 'Classes',
-    to: OfficeRoutes.classes(),
-  },
-  {
-    id: 'planner',
-    label: 'Planner',
-    short: 'Plan',
-    to: OfficeRoutes.planner(),
-  },
+  // The dashboard keeps Today's id: it is what the Office opens on.
+  { id: 'today', label: 'Office', short: 'Office', to: OfficeRoutes.root() },
   {
     id: 'lessons',
     label: 'Lessons',
@@ -79,7 +113,6 @@ export const officeTabs = (): OfficeTab[] => [
         },
       ]
     : []),
-  { id: 'review', label: 'Review', short: 'Review', to: OfficeRoutes.review() },
 ];
 
 export const classTabs = (classroomId: string): OfficeTab[] => [
@@ -139,6 +172,10 @@ export const officeNav = (pathname: string): OfficeNav | null => {
   }
   const page = OFFICE_PAGES[first];
   if (page) return { scope: 'office', tabs: officeTabs(), active: page };
+  // A retired page's URL is on its way to the dashboard: never a classroom.
+  if (isRetiredPage(first)) {
+    return { scope: 'office', tabs: officeTabs(), active: 'today' };
+  }
 
   const classroomId = decodeURIComponent(first);
   const section = parts[2];

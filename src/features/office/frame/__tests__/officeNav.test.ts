@@ -3,7 +3,11 @@ import { OFFICE_LIBRARY_ENABLED } from '../../officeFlags';
 import {
   isOfficeFramePath,
   isOfficePresentPath,
+  newClassHref,
   officeNav,
+  officeSectionHref,
+  officeSectionId,
+  retiredOfficeHref,
 } from '../officeNav';
 
 describe('officeNav', () => {
@@ -13,32 +17,47 @@ describe('officeNav', () => {
     expect(officeNav('/')).toBeNull();
   });
 
-  it('opens on Today', () => {
+  it('opens on the Office dashboard', () => {
     for (const path of ['/office', '/office/']) {
       const nav = officeNav(path);
       expect(nav?.scope).toBe('office');
       expect(nav?.active).toBe('today');
     }
+    expect(officeNav('/office')?.tabs[0]).toMatchObject({
+      id: 'today',
+      label: 'Office',
+      to: '/office',
+    });
   });
 
   it('names the Office pages, never as a classroom', () => {
-    expect(officeNav('/office/classes')).toMatchObject({
+    expect(officeNav('/office/lessons')).toMatchObject({
       scope: 'office',
-      active: 'classes',
+      active: 'lessons',
     });
-    expect(officeNav('/office/planner')?.active).toBe('planner');
-    expect(officeNav('/office/lessons')?.active).toBe('lessons');
     expect(officeNav('/office/library')?.active).toBe('library');
-    expect(officeNav('/office/review')?.active).toBe('review');
   });
 
-  it('hides the Library tab while it is switched off', () => {
+  it('has two pages, and the Library while it is switched on', () => {
     const ids = officeNav('/office')?.tabs.map((t) => t.id);
     expect(ids).toEqual(
       OFFICE_LIBRARY_ENABLED
-        ? ['today', 'classes', 'planner', 'lessons', 'library', 'review']
-        : ['today', 'classes', 'planner', 'lessons', 'review'],
+        ? ['today', 'lessons', 'library']
+        : ['today', 'lessons'],
     );
+  });
+
+  it('reads a retired page as the Office, never as a classroom', () => {
+    for (const path of [
+      '/office/classes',
+      '/office/planner',
+      '/office/review',
+    ]) {
+      expect(officeNav(path)).toMatchObject({
+        scope: 'office',
+        active: 'today',
+      });
+    }
   });
 
   it('keeps a Lessons-tab lesson’s editor under the Lessons tab', () => {
@@ -83,10 +102,46 @@ describe('officeNav', () => {
   });
 });
 
+describe('the dashboard’s sections', () => {
+  it('links to a section by its anchor', () => {
+    expect(officeSectionHref('week')).toBe('/office#week');
+    expect(officeSectionHref('classes')).toBe('/office#classes');
+    expect(officeSectionId('review')).toBe('office-review');
+    expect(newClassHref()).toBe('/office?new=1');
+  });
+});
+
+describe('retiredOfficeHref', () => {
+  it('sends Classes to its section, keeping New class', () => {
+    expect(retiredOfficeHref('classes')).toBe('/office#classes');
+    expect(retiredOfficeHref('classes', '?new=1')).toBe(
+      '/office?new=1#classes',
+    );
+  });
+
+  it('sends the Planner to the week, keeping the week and the Inspector', () => {
+    expect(retiredOfficeHref('planner', '?week=2026-11-08')).toBe(
+      '/office?week=2026-11-08#week',
+    );
+    expect(
+      retiredOfficeHref('planner', '?week=2026-11-08&inspect=lesson%3Ac1%2Fd1'),
+    ).toBe('/office?week=2026-11-08&inspect=lesson%3Ac1%2Fd1#week');
+  });
+
+  it('opens Review’s selected work in the Inspector', () => {
+    expect(retiredOfficeHref('review')).toBe('/office#review');
+    expect(retiredOfficeHref('review', '?item=c1/a1/e1')).toBe(
+      '/office?inspect=work%3Ac1%2Fa1%2Fe1#review',
+    );
+    // A selection it cannot read is dropped, not passed on.
+    expect(retiredOfficeHref('review', '?item=c1/a1')).toBe('/office#review');
+  });
+});
+
 describe('isOfficeFramePath', () => {
   it('frames the Office and its classes', () => {
     expect(isOfficeFramePath('/office')).toBe(true);
-    expect(isOfficeFramePath('/office/classes')).toBe(true);
+    expect(isOfficeFramePath('/office/lessons')).toBe(true);
     expect(isOfficeFramePath('/office/c1/plan/d1')).toBe(true);
     expect(isOfficeFramePath('/office/c1/sessions/s1')).toBe(true);
   });

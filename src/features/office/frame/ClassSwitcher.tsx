@@ -2,7 +2,7 @@ import { Check, ChevronDown, LayoutGrid, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { cn } from '@/components/utilities';
-import { OfficeRoutes, TeacherRoutes } from '@/constants/routes';
+import { TeacherRoutes } from '@/constants/routes';
 import {
   Menu,
   MenuContent,
@@ -16,6 +16,7 @@ import { CreateClassroomDialog } from '@/features/teacher/components/CreateClass
 import { useClassroom, useMyClassrooms } from '@/hooks/data';
 import { useOnClassCreated } from '../classes/useOnClassCreated';
 import { ClassCover } from '../ui/ClassCover';
+import { officeSectionHref } from './officeNav';
 
 /**
  * The class in the top rail's crumb, as a switcher: every class the teacher
@@ -77,7 +78,7 @@ export const ClassSwitcher = ({ classroomId }: { classroomId: string }) => {
           <MenuSeparator />
           <MenuItem
             icon={<LayoutGrid />}
-            onSelect={() => navigate(OfficeRoutes.classes())}
+            onSelect={() => navigate(officeSectionHref('classes'))}
           >
             All classes
           </MenuItem>

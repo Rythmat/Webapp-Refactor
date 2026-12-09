@@ -6,9 +6,9 @@ import {
   Library,
   ListChecks,
   Plus,
-  Sun,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
+import { AppIcons } from '@/components/icons/appIcons';
 import {
   Command,
   CommandEmpty,
@@ -27,6 +27,7 @@ import { OFFICE_LESSONS_SCOPE } from '@/constants/officeScopes';
 import { OfficeRoutes, TeacherRoutes } from '@/constants/routes';
 import { useLocalPlan } from '@/features/classroom/plan/useLocalPlan';
 import { useMyClassrooms } from '@/hooks/data';
+import { newClassHref, officeSectionHref } from '../frame/officeNav';
 import { inspectSearch } from '../frame/useOfficeInspector';
 import { OFFICE_LIBRARY_ENABLED } from '../officeFlags';
 import { ClassCover } from '../ui/ClassCover';
@@ -35,7 +36,9 @@ import { ClassCover } from '../ui/ClassCover';
  * ⌘K in the Office, as Linear's and Khan's command bars: jump to any page,
  * any class, any lesson (it opens in the Inspector over its class's Plan),
  * or start something new. Students join it once rosters come from the
- * server for every class.
+ * server for every class. Review, the week and the classes are sections of
+ * the Office now (owner, 2026-12-09): their entries jump to them, and still
+ * answer to their old names.
  */
 export const OfficeCommandPalette = ({
   open,
@@ -89,22 +92,28 @@ export const OfficeCommandPalette = ({
             )}
             <CommandGroup heading="Go to">
               <CommandItem
-                value="today"
+                value="office today home"
                 onSelect={() => go(OfficeRoutes.root())}
               >
-                <Sun className="mr-2" /> Today
+                <AppIcons.office className="mr-2" /> Office
               </CommandItem>
               <CommandItem
-                value="classes"
-                onSelect={() => go(OfficeRoutes.classes())}
+                value="work to review inbox"
+                onSelect={() => go(officeSectionHref('review'))}
+              >
+                <ListChecks className="mr-2" /> Work to review
+              </CommandItem>
+              <CommandItem
+                value="this week planner calendar"
+                onSelect={() => go(officeSectionHref('week'))}
+              >
+                <CalendarDays className="mr-2" /> This week
+              </CommandItem>
+              <CommandItem
+                value="classes all classes"
+                onSelect={() => go(officeSectionHref('classes'))}
               >
                 <LayoutGrid className="mr-2" /> Classes
-              </CommandItem>
-              <CommandItem
-                value="planner"
-                onSelect={() => go(OfficeRoutes.planner())}
-              >
-                <CalendarDays className="mr-2" /> Planner
               </CommandItem>
               <CommandItem
                 value="lessons"
@@ -121,14 +130,8 @@ export const OfficeCommandPalette = ({
                 </CommandItem>
               )}
               <CommandItem
-                value="review"
-                onSelect={() => go(OfficeRoutes.review())}
-              >
-                <ListChecks className="mr-2" /> Review
-              </CommandItem>
-              <CommandItem
                 value="new class create classroom"
-                onSelect={() => go(`${OfficeRoutes.classes()}?new=1`)}
+                onSelect={() => go(newClassHref())}
               >
                 <Plus className="mr-2" /> New class
               </CommandItem>

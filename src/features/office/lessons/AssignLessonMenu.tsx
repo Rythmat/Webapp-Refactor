@@ -1,7 +1,7 @@
 import { ChevronDown, GraduationCap, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { toast } from 'sonner';
-import { OfficeRoutes, TeacherRoutes } from '@/constants/routes';
+import { TeacherRoutes } from '@/constants/routes';
 import { Button } from '@/daw/ui/Button';
 import {
   Menu,
@@ -14,6 +14,7 @@ import { useAnnualPlan } from '@/features/classroom/annual/useAnnualPlan';
 import { useLocalPlan } from '@/features/classroom/plan/useLocalPlan';
 import type { Day } from '@/features/classroom/types';
 import { useCanEditClassroom, useMyClassrooms } from '@/hooks/data';
+import { newClassHref } from '../frame/officeNav';
 import { inspectSearch } from '../frame/useOfficeInspector';
 import { isoDay, relativeDay } from '../today/todayModel';
 import { copyLessonToClass } from './builtInLessons';
@@ -44,7 +45,7 @@ export const AssignLessonMenu = ({ day }: { day: Day }) => {
           <MenuItem
             icon={<Plus />}
             description="Lessons are assigned to your classes"
-            onSelect={() => navigate(`${OfficeRoutes.classes()}?new=1`)}
+            onSelect={() => navigate(newClassHref())}
           >
             Make a class first
           </MenuItem>

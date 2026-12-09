@@ -661,17 +661,29 @@ export const TeacherRoutes = {
  * 2026-11-09). Its static pages outrank `/office/:classroomId` in matching.
  */
 export const OfficeRoutes = {
-  /** Today: the next class, what needs the teacher, and the week ahead. */
+  /**
+   * The Office: one dashboard (owner, 2026-12-09) — the next class, what
+   * needs the teacher, work to review, the week across every class, and the
+   * classes themselves.
+   */
   root: createRouteDefinition(officePrefix),
-  /** Every class the teacher runs, with create / edit / invite. */
-  classes: createRouteDefinition('/classes', { prefix: officePrefix }),
-  /** The week across every class. */
-  planner: createRouteDefinition('/planner', { prefix: officePrefix }),
   /** The lessons ready to teach (built in: Michael Jackson · Producer). */
   lessons: createRouteDefinition('/lessons', { prefix: officePrefix }),
   /** Saved lessons, seeds, activities, learning goals and themes. */
   library: createRouteDefinition('/library', { prefix: officePrefix }),
-  /** Work waiting for the teacher across every class. */
+};
+
+/**
+ * The Office pages the dashboard absorbed (owner, 2026-12-09). Nothing links
+ * here any more: the paths stay only so old links and bookmarks redirect to
+ * the section that replaced them (`retiredOfficeHref`).
+ */
+export const RetiredOfficeRoutes = {
+  /** Was every class the teacher runs: now the dashboard's Classes. */
+  classes: createRouteDefinition('/classes', { prefix: officePrefix }),
+  /** Was the week across every class: now the dashboard's week. */
+  planner: createRouteDefinition('/planner', { prefix: officePrefix }),
+  /** Was the work waiting for the teacher: now the dashboard's inbox. */
   review: createRouteDefinition('/review', { prefix: officePrefix }),
 };
 

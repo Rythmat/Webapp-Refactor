@@ -1,9 +1,14 @@
 import { lazy, Suspense } from 'react';
 import { Navigate, Outlet } from 'react-router';
-import { OfficeRoutes, TeacherRoutes } from '@/constants/routes';
+import {
+  OfficeRoutes,
+  RetiredOfficeRoutes,
+  TeacherRoutes,
+} from '@/constants/routes';
 import { AppContext } from '@/contexts/AppContext';
 import { ProtectedPage } from '@/contexts/AuthContext';
 import { CalendarRedirect } from '@/features/office/class/plan/CalendarRedirect';
+import { RetiredOfficePage } from '@/features/office/frame/RetiredOfficePage';
 import { OFFICE_LIBRARY_ENABLED } from '@/features/office/officeFlags';
 import { DashboardContentSkeleton } from '@/layouts/DashboardLayout';
 import { ClassroomDashboard } from '@/layouts/DashboardLayout/ClassroomDashboard';
@@ -54,32 +59,15 @@ const TodayPage = lazy(() =>
   })),
 );
 
-const ClassesPage = lazy(() =>
-  import('@/features/office/classes/ClassesPage').then(({ ClassesPage }) => ({
-    default: ClassesPage,
-  })),
-);
-
 const LibraryPage = lazy(() =>
   import('@/features/office/library/LibraryPage').then(({ LibraryPage }) => ({
     default: LibraryPage,
   })),
 );
 
-const PlannerPage = lazy(() =>
-  import('@/features/office/planner/PlannerPage').then(({ PlannerPage }) => ({
-    default: PlannerPage,
-  })),
-);
-
 const LessonsPage = lazy(() =>
   import('@/features/office/lessons/LessonsPage').then(({ LessonsPage }) => ({
     default: LessonsPage,
-  })),
-);
-const ReviewPage = lazy(() =>
-  import('@/features/office/review/ReviewPage').then(({ ReviewPage }) => ({
-    default: ReviewPage,
   })),
 );
 
@@ -177,7 +165,7 @@ export const teacherPages = () => {
         element: <ClassroomDashboard fallback={<DashboardContentSkeleton />} />,
         children: [
           {
-            // `/teacher` opens the Office on Today.
+            // `/teacher` opens the Office.
             index: true,
             element: <Navigate to={OfficeRoutes.root()} replace />,
           },
@@ -201,10 +189,12 @@ export const teacherPages = () => {
 
 /**
  * The teacher's Office (owner, 2026-11-09): an LMS in the Studio's frame.
- * Its own pages (Today, Classes, Planner, Lessons, Library, Review) and every class
+ * Its own pages (the Office dashboard, Lessons, Library) and every class
  * under it at `/office/:classroomId/...` draw in `OfficeFrame` — top rail,
  * stage, Inspector, bottom rail — inside the app's shell, which keeps its
  * left rail. The projected surfaces (Present, Projector) leave the frame.
+ * Classes, the Planner and Review are the dashboard's sections now (owner,
+ * 2026-12-09); their old URLs redirect to them.
  * It reproduces the guard `/teacher` has (AppContext → ProtectedPage
  * teacherOnly → ClassroomDashboard), since React Router can't nest an
  * absolute `/office` child under the `/teacher` parent.
@@ -233,12 +223,12 @@ export const officePages = () => {
             children: [
               { index: true, element: <TodayPage /> },
               {
-                path: OfficeRoutes.classes.definition,
-                element: <ClassesPage />,
+                path: RetiredOfficeRoutes.classes.definition,
+                element: <RetiredOfficePage page="classes" />,
               },
               {
-                path: OfficeRoutes.planner.definition,
-                element: <PlannerPage />,
+                path: RetiredOfficeRoutes.planner.definition,
+                element: <RetiredOfficePage page="planner" />,
               },
               {
                 path: OfficeRoutes.lessons.definition,
@@ -253,8 +243,8 @@ export const officePages = () => {
                 ),
               },
               {
-                path: OfficeRoutes.review.definition,
-                element: <ReviewPage />,
+                path: RetiredOfficeRoutes.review.definition,
+                element: <RetiredOfficePage page="review" />,
               },
               {
                 // Every page of one class, behind its role guard. Child paths

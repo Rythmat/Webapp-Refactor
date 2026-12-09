@@ -86,7 +86,7 @@ describe('focus mode', () => {
   });
 
   it('keeps only the app’s sidebar in the Office’s frame', () => {
-    for (const path of ['/office', '/office/classes', '/office/c1/plan/d1']) {
+    for (const path of ['/office', '/office/lessons', '/office/c1/plan/d1']) {
       at(path);
       expect(screen.getByTestId('sidebar')).toBeInTheDocument();
       expect(screen.queryByTestId('toprail')).toBeNull();

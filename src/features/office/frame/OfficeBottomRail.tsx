@@ -7,7 +7,7 @@ import type { OfficeNav } from './officeNav';
 
 /**
  * The bottom rail: the pages of wherever the teacher is, as the Studio's
- * Create · Mix · Score — the Office's (Today … Review) or, inside a class,
+ * Create · Mix · Score — the Office's (Office · Lessons) or, inside a class,
  * that class's (Overview … Progress). On a phone the tabs take their short
  * names and scroll sideways.
  */

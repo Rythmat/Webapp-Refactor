@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { MicroLabel } from '@/components/kit';
 import { cn } from '@/components/utilities';
-import { OfficeRoutes, TeacherRoutes } from '@/constants/routes';
+import { TeacherRoutes } from '@/constants/routes';
 import { Button } from '@/daw/ui/Button';
 import { Select } from '@/daw/ui/Select';
 import { TYPE_CLASS } from '@/daw/ui/styles';
@@ -11,6 +11,7 @@ import { useAnnualPlan } from '@/features/classroom/annual/useAnnualPlan';
 import { useLocalPlan } from '@/features/classroom/plan/useLocalPlan';
 import type { Day } from '@/features/classroom/types';
 import { useCanEditClassroom, useMyClassrooms } from '@/hooks/data';
+import { officeSectionHref } from '../frame/officeNav';
 import { inspectSearch } from '../frame/useOfficeInspector';
 import { copyLessonToClass } from '../lessons/builtInLessons';
 import { rememberBuiltInCopy } from '../lessons/useBuiltInLessons';
@@ -44,7 +45,7 @@ export const TeachLessonForm = ({ day }: { day: Day }) => {
           Make a class first, then this lesson can go on its plan.
         </p>
         <Button asChild size="lg">
-          <Link to={OfficeRoutes.classes()}>Go to Classes</Link>
+          <Link to={officeSectionHref('classes')}>Go to your classes</Link>
         </Button>
       </section>
     );

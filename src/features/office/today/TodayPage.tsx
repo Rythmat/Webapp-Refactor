@@ -5,11 +5,11 @@ import { useCountryFeatures } from '@/components/ClassroomLayout/globe/RegionPol
 import { useTopRailStats } from '@/components/ClassroomLayout/useTopRailStats';
 import { SHELF_ITEM, Shelf } from '@/components/explore/Shelf';
 import { MicroLabel } from '@/components/kit';
-import { OfficeRoutes } from '@/constants/routes';
 import { Button } from '@/daw/ui/Button';
 import { EmptyState } from '@/daw/ui/EmptyState';
 import { useSongsReady } from '@/features/classroom/plan/useSongsReady';
 import { useMyClassrooms } from '@/hooks/data';
+import { newClassHref } from '../frame/officeNav';
 import { LessonCard } from '../ui/LessonCard';
 import { OFFICE_CARD, OFFICE_PAGE, OFFICE_PAGE_TITLE } from '../ui/styles';
 import { NextUpCard } from './NextUpCard';
@@ -120,7 +120,7 @@ export const TodayPage = () => {
             }
             actions={
               <Button asChild variant="primary" size="lg">
-                <Link to={`${OfficeRoutes.classes()}?new=1`}>
+                <Link to={newClassHref()}>
                   <Plus aria-hidden />
                   New class
                 </Link>
@@ -156,7 +156,6 @@ export const TodayPage = () => {
               id="office-week"
               title="This week"
               reason="Across your classes"
-              seeAll={OfficeRoutes.planner()}
               count={model.week.length}
             >
               {model.week.map((l) => (

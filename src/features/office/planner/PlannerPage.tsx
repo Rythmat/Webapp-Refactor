@@ -3,7 +3,7 @@ import { useMemo, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { MicroLabel } from '@/components/kit';
 import { cn } from '@/components/utilities';
-import { OfficeRoutes, TeacherRoutes } from '@/constants/routes';
+import { TeacherRoutes } from '@/constants/routes';
 import { Button } from '@/daw/ui/Button';
 import { EmptyState } from '@/daw/ui/EmptyState';
 import { IconButton } from '@/daw/ui/IconButton';
@@ -20,6 +20,7 @@ import { useWeekGridData } from '@/features/classroom/annual/useWeekGridData';
 import { StatusChip } from '@/features/classroom/plan/lessonStatus';
 import { useLocalPlan } from '@/features/classroom/plan/useLocalPlan';
 import { useCanEditClassroom, useMyClassrooms } from '@/hooks/data';
+import { newClassHref } from '../frame/officeNav';
 import { useOfficeInspector, withInspect } from '../frame/useOfficeInspector';
 import { ClassCover } from '../ui/ClassCover';
 import { OFFICE_CARD, OFFICE_PAGE, OFFICE_PAGE_TITLE } from '../ui/styles';
@@ -233,7 +234,7 @@ export const PlannerPage = () => {
             description="Make a class, and its lessons line up here by day."
             actions={
               <Button asChild variant="primary" size="lg">
-                <Link to={`${OfficeRoutes.classes()}?new=1`}>New class</Link>
+                <Link to={newClassHref()}>New class</Link>
               </Button>
             }
           />

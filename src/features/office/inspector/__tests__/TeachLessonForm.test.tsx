@@ -78,7 +78,9 @@ describe('Teach to a class', () => {
     draw();
     expect(screen.getByText(/make a class first/i)).toBeTruthy();
     expect(
-      screen.getByRole('link', { name: /go to classes/i }).getAttribute('href'),
-    ).toBe('/office/classes');
+      screen
+        .getByRole('link', { name: /go to your classes/i })
+        .getAttribute('href'),
+    ).toBe('/office#classes');
   });
 });

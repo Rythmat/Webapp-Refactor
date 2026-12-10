@@ -1,6 +1,6 @@
 /* eslint-disable react/jsx-sort-props */
 /* eslint-disable sonarjs/cognitive-complexity */
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Tone from 'tone';
 import { v4 as uuidv4 } from 'uuid';
 import { audioEngine } from '@/audio/AudioEngine';
@@ -18,8 +18,14 @@ import {
 } from '@/lib/chordNotation';
 import { ionianChordColor } from '@/lib/ionianChordColor';
 import { ArcadeGameHeader } from './ArcadeGameHeader';
+import { ArcadeStartScreen } from './ArcadeStartScreen';
+import { GuitarChordBoard } from './GuitarChordBoard';
+import { useArcadeInstrument } from './arcadeInstrument';
+import { guitarVoicing } from './guitarVoicings';
 
 const MAX_BEATS = 16;
+/** A guitar option's neck, in px: the 2 × 2 grid's cells are about 400 wide. */
+const GUITAR_BOARD_HEIGHT = 160;
 const BEAT_REWARD = 4;
 const BEAT_PENALTY = 4;
 const COUNT_IN_BEATS = 4;
@@ -382,6 +388,10 @@ export function BoardChoiceGame({
   const initialChordKey = initialChord ? chordSignature(initialChord) : 'none';
   const customNotesKey = targetNotes ? targetNotes.join(',') : 'none';
 
+  // The arcade asks first (its start screen); a lesson plays on the piano.
+  const [arcadeInstrument, setArcadeInstrument] = useArcadeInstrument();
+  const guitar = arcade && arcadeInstrument === 'guitar';
+
   const [selectedOption, setSelectedOption] = useState<ChordOption | null>(
     null,
   );
@@ -515,6 +525,27 @@ export function BoardChoiceGame({
     };
   }, [gameStarted, gameOver, selectedOption, countingIn, playClick, bpm]);
 
+  // On guitar, each option's chord on the neck, found once per round: its
+  // lowest note (the inversion the round drew) in the bass. A level with
+  // inversions draws every board as a string-set voicing, root position too,
+  // so the shape alone doesn't tell an inversion from an open chord.
+  const voicings = useMemo(() => {
+    if (!guitar) return null;
+    const searched = LEVEL_CONFIG[level].useInversions;
+    return new Map(
+      round.options.map((option) => [
+        option.id,
+        guitarVoicing({
+          pcs: option.midi,
+          rootPc: option.spec?.rootPc,
+          type: option.spec?.type,
+          bassPc: Math.min(...option.midi),
+          searched: searched || !option.spec,
+        }),
+      ]),
+    );
+  }, [guitar, level, round]);
+
   const selectedOptionId = selectedOption?.id ?? null;
   const notation = useChordNotation();
   // A generated round's target is the correct option's chord; a lesson's own
@@ -599,6 +630,119 @@ export function BoardChoiceGame({
     beatCountRef.current = 0;
   }, []);
 
+  // Board Choice’s own settings: on the arcade’s start screen under the
+  // instrument picker, and on a lesson’s start screen as they always were.
+  const settings = (
+    <>
+      {/* Level selector */}
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          alignItems: 'center',
+        }}
+      >
+        <span
+          style={{
+            fontSize: 11,
+            fontWeight: 600,
+            color: 'rgba(255,255,255,0.45)',
+            letterSpacing: 2,
+            textTransform: 'uppercase',
+          }}
+        >
+          Level
+        </span>
+        <div
+          style={{
+            display: 'flex',
+            gap: 8,
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+          }}
+        >
+          {([1, 2, 3, 4] as GameLevel[]).map((lvl) => (
+            <button
+              key={lvl}
+              type="button"
+              onClick={() => setLevel(lvl)}
+              style={{
+                ...BTN,
+                fontSize: 11,
+                padding: '8px 14px',
+                backgroundColor:
+                  lvl === level
+                    ? 'rgba(255,255,255,0.12)'
+                    : 'rgba(255,255,255,0.05)',
+                borderColor:
+                  lvl === level
+                    ? 'rgba(255,255,255,0.25)'
+                    : 'rgba(255,255,255,0.10)',
+              }}
+            >
+              {lvl}. {LEVEL_CONFIG[lvl].label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* BPM selector */}
+      <div
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 8,
+          alignItems: 'center',
+        }}
+      >
+        <span
+          style={{
+            fontSize: 11,
+            fontWeight: 600,
+            color: 'rgba(255,255,255,0.45)',
+            letterSpacing: 2,
+            textTransform: 'uppercase',
+          }}
+        >
+          Tempo — {bpm} pts per correct
+        </span>
+        <div
+          style={{
+            display: 'flex',
+            gap: 6,
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+          }}
+        >
+          {BPM_OPTIONS.map((b) => (
+            <button
+              key={b}
+              type="button"
+              onClick={() => setBpm(b)}
+              style={{
+                ...BTN,
+                fontSize: 11,
+                padding: '6px 12px',
+                minWidth: 48,
+                backgroundColor:
+                  b === bpm
+                    ? 'rgba(255,255,255,0.12)'
+                    : 'rgba(255,255,255,0.05)',
+                borderColor:
+                  b === bpm
+                    ? 'rgba(255,255,255,0.25)'
+                    : 'rgba(255,255,255,0.10)',
+              }}
+            >
+              {b}
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
+  );
+
   const gameplay = (
     <>
       {/* Beat indicator */}
@@ -682,112 +826,7 @@ export function BoardChoiceGame({
             gap: 24,
           }}
         >
-          {/* Level selector */}
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-              alignItems: 'center',
-            }}
-          >
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                color: 'rgba(255,255,255,0.45)',
-                letterSpacing: 2,
-                textTransform: 'uppercase',
-              }}
-            >
-              Level
-            </span>
-            <div
-              style={{
-                display: 'flex',
-                gap: 8,
-                flexWrap: 'wrap',
-                justifyContent: 'center',
-              }}
-            >
-              {([1, 2, 3, 4] as GameLevel[]).map((lvl) => (
-                <button
-                  key={lvl}
-                  type="button"
-                  onClick={() => setLevel(lvl)}
-                  style={{
-                    ...BTN,
-                    fontSize: 11,
-                    padding: '8px 14px',
-                    backgroundColor:
-                      lvl === level
-                        ? 'rgba(255,255,255,0.12)'
-                        : 'rgba(255,255,255,0.05)',
-                    borderColor:
-                      lvl === level
-                        ? 'rgba(255,255,255,0.25)'
-                        : 'rgba(255,255,255,0.10)',
-                  }}
-                >
-                  {lvl}. {LEVEL_CONFIG[lvl].label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* BPM selector */}
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-              alignItems: 'center',
-            }}
-          >
-            <span
-              style={{
-                fontSize: 11,
-                fontWeight: 600,
-                color: 'rgba(255,255,255,0.45)',
-                letterSpacing: 2,
-                textTransform: 'uppercase',
-              }}
-            >
-              Tempo — {bpm} pts per correct
-            </span>
-            <div
-              style={{
-                display: 'flex',
-                gap: 6,
-                flexWrap: 'wrap',
-                justifyContent: 'center',
-              }}
-            >
-              {BPM_OPTIONS.map((b) => (
-                <button
-                  key={b}
-                  type="button"
-                  onClick={() => setBpm(b)}
-                  style={{
-                    ...BTN,
-                    fontSize: 11,
-                    padding: '6px 12px',
-                    minWidth: 48,
-                    backgroundColor:
-                      b === bpm
-                        ? 'rgba(255,255,255,0.12)'
-                        : 'rgba(255,255,255,0.05)',
-                    borderColor:
-                      b === bpm
-                        ? 'rgba(255,255,255,0.25)'
-                        : 'rgba(255,255,255,0.10)',
-                  }}
-                >
-                  {b}
-                </button>
-              ))}
-            </div>
-          </div>
+          {settings}
 
           <button
             type="button"
@@ -966,12 +1005,20 @@ export function BoardChoiceGame({
                   width: '100%',
                 }}
               >
-                <div style={{ pointerEvents: 'none' }}>
-                  <PianoKeyboard
-                    startC={startC}
-                    endC={endC}
-                    playingNotes={playingNotes}
-                  />
+                <div style={{ pointerEvents: 'none', width: '100%' }}>
+                  {guitar ? (
+                    <GuitarChordBoard
+                      notes={voicings?.get(option.id) ?? null}
+                      color={color}
+                      height={GUITAR_BOARD_HEIGHT}
+                    />
+                  ) : (
+                    <PianoKeyboard
+                      startC={startC}
+                      endC={endC}
+                      playingNotes={playingNotes}
+                    />
+                  )}
                 </div>
               </button>
             );
@@ -1002,19 +1049,30 @@ export function BoardChoiceGame({
           ]}
         />
 
-        <div
-          style={{
-            position: 'relative',
-            flex: '1 1 0%',
-            minHeight: 0,
-            display: 'flex',
-            flexDirection: 'column',
-            justifyContent: 'center',
-            padding: '12px 0',
-          }}
-        >
-          {gameplay}
-        </div>
+        {gameStarted ? (
+          <div
+            style={{
+              position: 'relative',
+              flex: '1 1 0%',
+              minHeight: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'center',
+              padding: '12px 0',
+            }}
+          >
+            {gameplay}
+          </div>
+        ) : (
+          <ArcadeStartScreen
+            instrument={arcadeInstrument}
+            onInstrumentChange={setArcadeInstrument}
+            prompt={`Pick the ${arcadeInstrument === 'guitar' ? 'fretboard' : 'keyboard'} that plays the named chord`}
+            onStart={handleStart}
+          >
+            {settings}
+          </ArcadeStartScreen>
+        )}
       </div>
     );
   }

@@ -5,7 +5,8 @@
 // has its own shape (dot, ring, disc, ✗ …), not just its own colour, and a
 // root is drawn as a diamond. Mirroring moves geometry, never text. A marker
 // can show a finger, key number (as a rounded chip) or chord tone in place of
-// its note name, and brackets can mark fret pairs (half steps).
+// its note name, and brackets can mark fret pairs (half steps). Given
+// onPositionClick, every string × fret is also a button.
 //
 // The lesson variant is quieter: no board fill, frets white/15, strings
 // white/30, fret numbers white/45, and the key colour on one thing only — the
@@ -21,7 +22,7 @@ import {
   openMidi,
   type FrettedInstrument,
 } from '@/lib/guitar/instrument';
-import type { GuitarStringNumber } from '@/lib/guitar/types';
+import type { FretPosition, GuitarStringNumber } from '@/lib/guitar/types';
 import { DIAGRAM_INK, DIAGRAM_INK_DARK, MarkShape } from './FretDiagram';
 import { useFrettedInstrument } from './frettedInstrumentContext';
 import type {
@@ -377,6 +378,7 @@ export const Fretboard = memo(function Fretboard({
   brackets = [],
   scrollable = false,
   variant = 'default',
+  onPositionClick,
 }: FretboardProps & {
   /**
    * Keep frets at their natural size (about 40 px) and scroll sideways when
@@ -385,6 +387,12 @@ export const Fretboard = memo(function Fretboard({
    * within a step.
    */
   scrollable?: boolean;
+  /**
+   * Make every string × fret of the window (the open strings too, when the
+   * nut shows) a button: a faint ring shows where a click would land, and the
+   * spot clicked is passed here (the arcade's Chord Press on guitar).
+   */
+  onPositionClick?: (position: FretPosition) => void;
 }) {
   const scrollerRef = useRef<HTMLDivElement>(null);
   const inst = useFrettedInstrument();
@@ -454,7 +462,8 @@ export const Fretboard = memo(function Fretboard({
 
   const svg = (
     <svg
-      role="img"
+      // A board you can click holds buttons, so it can't be one image.
+      role={onPositionClick ? 'group' : 'img'}
       aria-label={ariaLabel}
       viewBox={`0 0 ${width} ${HEIGHT}`}
       preserveAspectRatio="xMidYMid meet"
@@ -596,6 +605,64 @@ export const Fretboard = memo(function Fretboard({
           {fret}
         </text>
       ))}
+      {onPositionClick && (
+        // Drawn last, so the cells sit over the markers and take the clicks.
+        <g data-hit-layer>
+          {inst.stringsLowToHigh.map((string) =>
+            (hasNut ? [0, ...frets] : frets).map((fret) => {
+              const cx = fretX(fret);
+              const cy = stringY(string);
+              const w = fret === 0 ? OPEN_W : FRET_W;
+              const held = shown.some(
+                (m) =>
+                  m.string === string &&
+                  m.fret === fret &&
+                  m.role !== 'context',
+              );
+              const press = () => onPositionClick({ string, fret });
+              return (
+                <g
+                  key={`h${string}:${fret}`}
+                  data-hit-string={string}
+                  data-hit-fret={fret}
+                  role="button"
+                  tabIndex={0}
+                  aria-label={`String ${string}, ${fret === 0 ? 'open' : `fret ${fret}`}`}
+                  aria-pressed={held}
+                  className="group/hit cursor-pointer outline-none"
+                  onClick={press}
+                  onKeyDown={(event) => {
+                    if (event.key !== 'Enter' && event.key !== ' ') return;
+                    event.preventDefault();
+                    press();
+                  }}
+                >
+                  <rect
+                    x={cx - w / 2}
+                    y={cy - STRING_GAP / 2}
+                    width={w}
+                    height={STRING_GAP}
+                    fill="transparent"
+                  />
+                  {!held && (
+                    <circle
+                      cx={cx}
+                      cy={cy}
+                      r={MARK_R}
+                      fill="none"
+                      stroke={DIAGRAM_INK}
+                      strokeOpacity={0.45}
+                      strokeWidth={1.25}
+                      pointerEvents="none"
+                      className="opacity-0 transition-opacity group-hover/hit:opacity-100 group-focus-visible/hit:opacity-100"
+                    />
+                  )}
+                </g>
+              );
+            }),
+          )}
+        </g>
+      )}
     </svg>
   );
   if (!scrollable) return svg;

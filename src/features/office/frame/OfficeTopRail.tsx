@@ -43,7 +43,8 @@ export const OfficeTopRail = ({
       // Crumb, then search centred in the space left, then the actions: a
       // page with many actions (the editor, the live room) takes the room it
       // needs and the search narrows, rather than the actions spilling over.
-      'flex min-w-0 items-center gap-2 px-2 max-sm:gap-1',
+      // Regular weight throughout: no bold in the Office (owner, 2026-12-09).
+      'office-regular office-scale flex min-w-0 items-center gap-2 px-2 max-sm:gap-1',
       className,
     )}
     style={style}
@@ -54,7 +55,7 @@ export const OfficeTopRail = ({
       <Link
         to={OfficeRoutes.root()}
         className={cn(
-          'inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-[0.8125rem] font-bold text-daw-text hover:bg-daw-hover',
+          'inline-flex h-9 shrink-0 items-center gap-2 rounded-full px-3 text-[0.8125rem] text-daw-text hover:bg-daw-hover',
           TRANSITION,
           FOCUS_RING,
         )}
@@ -93,7 +94,9 @@ export const OfficeTopRail = ({
       <span className="hidden min-w-0 flex-1 truncate sm:inline">
         Search classes, lessons, pages
       </span>
-      <kbd className="hidden h-6 items-center rounded-full bg-white/[0.06] px-2 font-sans text-[0.6875rem] text-daw-text-3 sm:inline-flex">
+      {/* The page's face, not preflight's mono; Tailwind's font-sans is the
+          system font, which the app never uses. */}
+      <kbd className="hidden h-6 items-center rounded-full bg-white/[0.06] px-2 text-[0.6875rem] text-daw-text-3 [font-family:inherit] sm:inline-flex">
         {isMac ? '⌘K' : 'Ctrl K'}
       </kbd>
     </button>

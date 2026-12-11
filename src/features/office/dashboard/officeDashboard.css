@@ -14,13 +14,25 @@
      expansive  104rem up     the lists become a rail beside the hero, the
                               week and the classes
 
-   The thresholds come from what the Inspector leaves (it takes 24.5rem):
-     · 40, not more: a 1280 laptop with the Inspector open leaves 42rem, and
-       must keep the two lists side by side rather than fall to one column.
-     · 104, not less: a 1920 screen gives 103rem at most, and 79 with the
-       Inspector open, so it never switches between rail and no rail when a
-       lesson is opened; a 2560 screen gives 105 at least, and keeps its
-       rail. No common screen changes regime on a click.
+   The thresholds come from what the Inspector leaves. It takes 24.5rem, and
+   the app's own rail is 15rem open (its first-visit state from 1024px) or 5
+   shut, so the page's width, without and with the Inspector, is:
+
+                    rail shut            rail open
+     1280 laptop    66.7  ->  42.3       56.7  ->  32.2
+     1440 laptop    75.8  ->  51.4       65.8  ->  41.3
+     1920 desktop   103   ->  78.6       93.1  ->  68.6
+     2560 desktop   139   ->  115        129   ->  105
+
+     · 40, not more: opening the Inspector keeps the two lists side by side
+       at 1440 in either state and at 1280 with the rail shut. A 1280 (or
+       1366) laptop with the rail open does fall to one column on a click;
+       there is no room for two lists at 32rem. The hero and the week keep
+       their shape through it, and what was clicked keeps its place on
+       screen (useAnchoredReflow).
+     · 104, not less: a 1920 screen never reaches it, so it never switches
+       between rail and no rail when something is opened; a 2560 screen
+       stays above it, and keeps its rail.
 
    Sizes are rem (the app's root is 110%); hairlines stay px. The stage
    (#office-stage) scrolls: nothing here scrolls but the inbox's own list. */
@@ -103,7 +115,7 @@
 
 @container dash (min-width: 104rem) {
   .office-dash__grid {
-    grid-template-columns: minmax(0, 1fr) minmax(22rem, 26rem);
+    grid-template-columns: minmax(0, 1fr) minmax(24rem, 30rem);
     /* The last row takes up the slack when the rail is the taller side, so
        the hero, the week and the classes never drift apart. */
     grid-template-rows: auto auto auto 1fr;

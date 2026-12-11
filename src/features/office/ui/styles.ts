@@ -5,12 +5,23 @@ import { FOCUS_RING, TRANSITION } from '@/daw/ui/styles';
 // and the Globe do: pills on the rails, one stage card, a quiet Inspector.
 // Colour stays for meaning (status, live, warnings), never decoration.
 
-/** One of a rail pill's segments, lit while it is the current page. */
-export const OFFICE_SEGMENT = `inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[0.8125rem] text-daw-pill-text hover:text-daw-text aria-[current=page]:bg-daw-pill-on aria-[current=page]:font-bold aria-[current=page]:text-daw-text ${TRANSITION} ${FOCUS_RING}`;
+/**
+ * One of a rail pill's segments, lit while it is the current page: by its
+ * fill and its white text, not by weight (no bold in the Office; owner,
+ * 2026-12-09).
+ */
+export const OFFICE_SEGMENT = `inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full px-4 text-[0.8125rem] text-daw-pill-text hover:text-daw-text aria-[current=page]:bg-daw-pill-on aria-[current=page]:text-daw-text ${TRANSITION} ${FOCUS_RING} focus-visible:-outline-offset-2`;
 
 /** A page in the stage: its gutters and its widest column. */
 export const OFFICE_PAGE =
   'mx-auto flex w-full max-w-[86rem] flex-col gap-8 px-4 py-6 md:px-8 md:py-8';
+
+/**
+ * What a region of the Office's own two tabs wears (the dashboard, Lessons,
+ * the rails, the Inspector, and the menus they open): the regular weight
+ * everywhere, and the kit's type in rem. See ui/office.css.
+ */
+export const OFFICE_TYPE = 'office-regular office-scale';
 
 /** A card on the stage: a step lighter than the stage itself. */
 export const OFFICE_CARD =
@@ -29,9 +40,9 @@ export const OFFICE_LIST_ROW = `-mx-2 flex items-center gap-3 rounded-lg px-2 ho
 /** A ruled list's item: a hairline under each, and over the first. */
 export const OFFICE_LIST_ITEM = 'border-b border-daw-hairline first:border-t';
 
-/** A section's title on a page. */
+/** A section's title on a page: a size up from its rows, at their weight. */
 export const OFFICE_SECTION_TITLE =
-  'text-[1.125rem] font-semibold leading-6 text-daw-text';
+  'text-[1.125rem] font-normal leading-6 tracking-[-0.01em] text-daw-text';
 
 /**
  * The kit's Button in the Office: regular weight (Glacial ships 400 and 700,
@@ -39,6 +50,15 @@ export const OFFICE_SECTION_TITLE =
  * rem, so it follows the app's scale. Pass it as the Button's className.
  */
 export const OFFICE_BUTTON = 'font-normal text-[0.8125rem] leading-5';
+
+/**
+ * The title of one of the Office's own two tabs (the dashboard's greeting,
+ * "Lessons"): the page's title but not its loudest line — on the dashboard
+ * that is the lesson in the hero. Sized by the page's own width, so it
+ * needs an `.office-dash` ancestor.
+ */
+export const OFFICE_HOME_TITLE =
+  'text-[clamp(1.25rem,1.05rem+0.8cqi,1.5rem)] font-normal leading-tight tracking-[-0.02em] text-daw-text';
 
 /** A page's title: big, regular weight, tight, as the console's and Learn's. */
 export const OFFICE_PAGE_TITLE =

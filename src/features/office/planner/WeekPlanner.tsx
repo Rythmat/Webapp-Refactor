@@ -8,7 +8,6 @@ import {
   useState,
 } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
-import { toast } from 'sonner';
 import { cn } from '@/components/utilities';
 import { TeacherRoutes } from '@/constants/routes';
 import { IconButton } from '@/daw/ui/IconButton';
@@ -32,6 +31,7 @@ import { officeSectionId } from '../frame/officeNav';
 import { useOfficeInspector, withInspect } from '../frame/useOfficeInspector';
 import type { TodayLesson } from '../today/todayModel';
 import { ClassCover } from '../ui/ClassCover';
+import { officeToast } from '../ui/officeToast';
 import { OFFICE_LIST_ITEM, OFFICE_LIST_ROW } from '../ui/styles';
 import {
   afterEmptyWeek,
@@ -45,14 +45,22 @@ import {
   type PlannerForm,
 } from './plannerWeek';
 
-// Five school days share the width and the weekend takes half a column
-// each. Beside them, the class column; or, on a narrower week, each class's
-// name on its own line above its days.
-// (Written out whole: Tailwind only makes the classes it can read.)
-const COLUMNS: Record<Exclude<PlannerForm, 'agenda'>, string> = {
-  grid: 'grid-cols-[minmax(8rem,11rem)_repeat(5,minmax(0,1fr))_repeat(2,minmax(0,0.5fr))]',
-  stacked: 'grid-cols-[repeat(5,minmax(0,1fr))_repeat(2,minmax(0,0.5fr))]',
-};
+/**
+ * The week's columns. Five school days share the width; a weekend day takes
+ * half a column, unless a class has a lesson on it this week, when it gets a
+ * whole one (a title broke mid-word in half a column). Beside them, the
+ * class column; or, on a narrower week, each class's name on its own line
+ * above its days.
+ */
+const weekColumns = (
+  form: Exclude<PlannerForm, 'agenda'>,
+  busy: readonly boolean[],
+): string =>
+  [
+    ...(form === 'grid' ? ['minmax(8rem, 11rem)'] : []),
+    'repeat(5, minmax(0, 1fr))',
+    ...busy.slice(5).map((b) => `minmax(0, ${b ? 1 : 0.5}fr)`),
+  ].join(' ');
 
 const HATCH =
   'repeating-linear-gradient(45deg, rgba(255,255,255,0.04) 0, rgba(255,255,255,0.04) 1px, transparent 1px, transparent 7px)';
@@ -78,15 +86,20 @@ const addDay = (iso: string, n: number) => {
  */
 const lessonLook = (status: LessonStatus, date: string, todayIso: string) => {
   const soon = date >= todayIso && date <= addDay(todayIso, 1);
+  const draft = status === 'draft';
   return {
     word: STATUS_WORD[status],
-    draft: status === 'draft',
+    draft,
     tone:
       status === 'live'
         ? 'text-rose-200'
-        : status === 'draft' && soon
+        : draft && soon
           ? 'text-amber-200'
-          : 'text-daw-text-3',
+          : // On a chip's fill the dimmest text falls under AA (3.4:1 when
+            // the chip is open); a draft has no fill until it is open.
+            draft
+            ? 'text-daw-text-3'
+            : 'text-daw-text-2',
   };
 };
 
@@ -134,7 +147,7 @@ const EmptyWeekNote = ({
       to={`${pathname}?${params}`}
       replace
       className={cn(
-        'inline-flex items-center gap-0.5 rounded-full text-[0.8125rem] text-daw-text-3 hover:text-daw-text',
+        'inline-flex scroll-mt-14 items-center gap-0.5 rounded-full py-1 text-[0.8125rem] leading-[1.125rem] text-daw-text-3 hover:text-daw-text',
         TRANSITION,
         FOCUS_RING,
         className,
@@ -151,6 +164,7 @@ const PlannerRow = ({
   classroomId,
   name,
   form,
+  columns,
   days,
   todayIso,
   dragging,
@@ -161,6 +175,8 @@ const PlannerRow = ({
   classroomId: string;
   name: string;
   form: Exclude<PlannerForm, 'agenda'>;
+  /** The week's `grid-template-columns` (`weekColumns`). */
+  columns: string;
   days: PlannerDay[];
   todayIso: string;
   /** The class whose lesson is being dragged, if one is. */
@@ -178,6 +194,7 @@ const PlannerRow = ({
   const canEdit = useCanEditClassroom(classroomId);
   const { target } = useOfficeInspector();
   const [dropIso, setDropIso] = useState<string | null>(null);
+  const row = useRef<HTMLDivElement>(null);
 
   const byDate = useMemo(() => {
     const map = new Map<string, typeof scheduledDays>();
@@ -199,18 +216,36 @@ const PlannerRow = ({
     [classroomId, daysOff, onDaysOff],
   );
 
+  // Moved by keyboard, the lesson is drawn afresh in its new day and the
+  // focus would fall to the page: it goes with the lesson instead, so
+  // Shift and the arrow can be pressed again (and after Undo, too).
+  const refocus = (dayId: string) =>
+    requestAnimationFrame(() =>
+      row.current
+        ?.querySelector<HTMLElement>(`[data-lesson="${CSS.escape(dayId)}"]`)
+        ?.focus(),
+    );
   // A move says where the lesson went (aloud too: the toast is a live
-  // region) and can be taken back.
-  const move = (day: Day, to: PlannerDay) => {
+  // region) and can be taken back: its date only, on the lesson as it is
+  // by then.
+  const move = (day: Day, to: PlannerDay, byKey = false) => {
     const from = day.scheduledDate;
     if (from === to.iso) return;
     saveDay({ ...day, scheduledDate: to.iso });
-    toast(`${day.label || 'Untitled lesson'} moved to ${longDay(to.date)}`, {
-      action: {
-        label: 'Undo',
-        onClick: () => saveDay({ ...day, scheduledDate: from }),
+    officeToast(
+      `${day.label || 'Untitled lesson'} moved to ${longDay(to.date)}`,
+      {
+        undo: () => {
+          const now = getDay(day.id);
+          if (now) saveDay({ ...now, scheduledDate: from });
+          if (byKey) refocus(day.id);
+        },
       },
-    });
+    );
+  };
+  const moveByKey = (day: Day, to: PlannerDay) => {
+    move(day, to, true);
+    refocus(day.id);
   };
 
   // A lesson stays in its class: while one is dragged, the other classes'
@@ -223,10 +258,11 @@ const PlannerRow = ({
 
   return (
     <div
+      ref={row}
       role="row"
+      style={{ gridTemplateColumns: columns }}
       className={cn(
         'grid border-t border-daw-hairline transition-opacity duration-150 motion-reduce:transition-none',
-        COLUMNS[form],
         elsewhere && 'opacity-35',
       )}
     >
@@ -235,7 +271,7 @@ const PlannerRow = ({
         className={cn(
           'flex min-w-0',
           form === 'grid'
-            ? 'flex-col items-start gap-0.5 py-1.5 pr-2'
+            ? 'flex-col items-start gap-0 py-1 pr-2'
             : 'col-span-full items-center justify-between gap-3 pb-1 pt-2',
         )}
       >
@@ -243,14 +279,15 @@ const PlannerRow = ({
           to={TeacherRoutes.plan({ classroomId })}
           title={`${name}: plan`}
           className={cn(
-            '-ml-1.5 flex min-w-0 max-w-full items-center gap-2.5 rounded-lg p-1.5 hover:bg-white/[0.05]',
+            // Its cover and its name keep the lists' two edges above it.
+            '-ml-1.5 flex min-w-0 max-w-full scroll-mt-14 items-center gap-3 rounded-lg p-1.5 hover:bg-white/[0.05]',
             TRANSITION,
             FOCUS_RING,
           )}
         >
           <ClassCover
             classroomId={classroomId}
-            className={form === 'grid' ? 'size-9 rounded-lg' : 'size-6 rounded'}
+            className={form === 'grid' ? 'size-8 rounded-lg' : 'size-6 rounded'}
           />
           <span className="truncate text-[0.9375rem] leading-[1.375rem] text-daw-text">
             {name}
@@ -259,7 +296,7 @@ const PlannerRow = ({
         {empty !== undefined && (
           <EmptyWeekNote
             next={empty}
-            className={form === 'grid' ? 'pl-[2.875rem]' : 'shrink-0'}
+            className={form === 'grid' ? '-mt-1 pl-11' : 'shrink-0'}
           />
         )}
       </div>
@@ -271,7 +308,6 @@ const PlannerRow = ({
           <div
             key={d.iso}
             role="cell"
-            aria-label={`${name}, ${longDay(d.date)}`}
             onDragOver={(e) => {
               if (!canEdit || !hasDragItem(e.dataTransfer)) return;
               e.preventDefault();
@@ -295,9 +331,11 @@ const PlannerRow = ({
               holiday || d.weekend ? { backgroundImage: HATCH } : undefined
             }
             className={cn(
-              'flex min-w-0 flex-col gap-1 border-l border-daw-hairline p-1',
+              'flex min-w-0 flex-col gap-1 border-l border-daw-hairline p-0.5 @container/day',
+              // Tall enough for a two-line lesson, so every row is one
+              // height whether its lessons take one line or two.
               form === 'grid'
-                ? 'min-h-[4.25rem]'
+                ? 'min-h-[4.75rem]'
                 : 'min-h-[3.5rem] [&:nth-child(2)]:border-l-0',
               TRANSITION,
               d.iso === todayIso && 'bg-white/[0.035]',
@@ -345,15 +383,16 @@ const PlannerRow = ({
                     const to = days[at + step];
                     if (!step || !to) return;
                     e.preventDefault();
-                    move(day, to);
+                    moveByKey(day, to);
                   }}
+                  data-lesson={day.id}
                   aria-keyshortcuts={
                     canEdit ? 'Shift+ArrowLeft Shift+ArrowRight' : undefined
                   }
                   aria-current={open ? 'true' : undefined}
                   title={day.label}
                   className={cn(
-                    'flex min-w-0 flex-col gap-0.5 rounded-md border px-2 py-1.5',
+                    'flex min-w-0 scroll-mt-14 flex-col gap-0.5 rounded-md border px-1.5 py-1.5',
                     TRANSITION,
                     FOCUS_RING,
                     canEdit && 'cursor-grab active:cursor-grabbing',
@@ -369,7 +408,7 @@ const PlannerRow = ({
                 >
                   <span
                     className={cn(
-                      'line-clamp-2 text-[0.8125rem] leading-[1.125rem] [overflow-wrap:anywhere]',
+                      'line-clamp-2 break-words text-[0.8125rem] leading-[1.125rem]',
                       d.iso < todayIso ? 'text-daw-text-2' : 'text-daw-text',
                     )}
                   >
@@ -377,11 +416,16 @@ const PlannerRow = ({
                   </span>
                   <span
                     className={cn(
-                      'truncate text-[0.6875rem] leading-4',
-                      look.tone,
-                      // Half a column has no room for the word: the chip's
-                      // shape still says it, and a screen reader hears it.
-                      d.weekend && 'sr-only',
+                      'text-[0.6875rem] leading-4',
+                      // Open, every chip is filled: the dimmest tone falls
+                      // under AA there.
+                      open && look.tone === 'text-daw-text-3'
+                        ? 'text-daw-text-2'
+                        : look.tone,
+                      // Where the day is too narrow for the word (a half
+                      // weekend column, a tight week), the chip's shape still
+                      // says it, and a screen reader hears it.
+                      'sr-only @[4.1rem]/day:not-sr-only @[4.1rem]/day:truncate',
                     )}
                   >
                     {look.word}
@@ -508,7 +552,7 @@ const Agenda = ({
               key={c.id}
               className={cn(
                 OFFICE_LIST_ITEM,
-                'flex min-h-11 items-center justify-between gap-3',
+                'flex min-h-11 flex-wrap items-center justify-between gap-x-3',
               )}
             >
               <Link
@@ -533,16 +577,42 @@ const Agenda = ({
   );
 };
 
-/** The week's form, from its own width: measured before paint, then kept. */
+/**
+ * The week's form, from its own width: measured before paint, then kept.
+ * A change of form draws the lessons afresh; a lesson that had the focus
+ * keeps it, in its new place.
+ */
 const usePlannerForm = () => {
   const ref = useRef<HTMLElement>(null);
   const [form, setForm] = useState<PlannerForm | null>(null);
+  const shown = useRef<PlannerForm | null>(null);
+  const carried = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    shown.current = form;
+    const href = carried.current;
+    carried.current = null;
+    if (href) {
+      ref.current
+        ?.querySelector<HTMLElement>(`a[href="${CSS.escape(href)}"]`)
+        ?.focus({ preventScroll: true });
+    }
+  }, [form]);
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const rem =
       parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
-    const measure = () => setForm(plannerForm(el.clientWidth / rem));
+    const measure = () => {
+      const next = plannerForm(el.clientWidth / rem);
+      if (shown.current && shown.current !== next) {
+        const active = document.activeElement;
+        carried.current =
+          active instanceof HTMLAnchorElement && el.contains(active)
+            ? active.getAttribute('href')
+            : null;
+      }
+      setForm(next);
+    };
     measure();
     if (typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(measure);
@@ -580,6 +650,11 @@ export const WeekPlanner = ({
   const [dragging, setDragging] = useState<string | null>(null);
   const [daysOff, setDaysOff] = useState<Record<string, string[]>>({});
   const [ref, form] = usePlannerForm();
+  // A weekend day with a lesson on it this week gets a whole column.
+  const busy = days.map(
+    (d) => d.weekend && lessons.some((l) => l.date === d.iso),
+  );
+  const columns = form && form !== 'agenda' ? weekColumns(form, busy) : '';
 
   const onDaysOff = useCallback(
     (classroomId: string, labels: string[]) =>
@@ -616,12 +691,11 @@ export const WeekPlanner = ({
       ref={ref}
       id={officeSectionId('week')}
       aria-label="The week"
-      className="flex min-w-0 scroll-mt-4 flex-col gap-2"
+      tabIndex={-1}
+      className="flex min-w-0 scroll-mt-4 flex-col gap-2 outline-none"
     >
-      <SectionHead
-        title={thisWeek ? 'This week' : 'Week'}
-        meta={plannerLabel(days)}
-      >
+      {/* "Week", not "This week": the lit pill beside it already says so. */}
+      <SectionHead title="Week" meta={plannerLabel(days)}>
         <PillGroup label="Week" className="[&_button]:font-normal">
           <IconButton
             label="Previous week"
@@ -665,15 +739,15 @@ export const WeekPlanner = ({
         <div
           role="table"
           aria-label={`Week of ${plannerLabel(days)}`}
-          className="flex flex-col border-b border-daw-hairline"
+          // The day header carries the rule under it, so it still has an
+          // edge when it sticks and the first class has scrolled away.
+          className="flex flex-col border-b border-daw-hairline [&>[role=row]:nth-child(2)]:border-t-0"
         >
           {/* Stays in view while a long week of classes scrolls under it. */}
           <div
             role="row"
-            className={cn(
-              'sticky top-0 z-[2] grid bg-daw-surface-1',
-              COLUMNS[form],
-            )}
+            style={{ gridTemplateColumns: columns }}
+            className="sticky top-0 z-[2] grid border-b border-daw-hairline bg-daw-surface-1"
           >
             {/* Holds the class column; its name is for screen readers. */}
             <div
@@ -690,13 +764,16 @@ export const WeekPlanner = ({
                   role="columnheader"
                   aria-current={isToday ? 'date' : undefined}
                   className={cn(
-                    'flex min-w-0 flex-col gap-0.5 overflow-hidden px-2 pb-2 pt-1.5 text-[0.6875rem] leading-4',
+                    'flex min-w-0 flex-col gap-0.5 overflow-hidden pb-2 pt-1.5 text-[0.6875rem] leading-4 @container/col',
+                    d.weekend && !busy[at] ? 'px-1' : 'px-2',
                     isToday
                       ? 'rounded-t-md bg-white/[0.035] text-daw-text'
                       : 'text-daw-text-3',
                   )}
                 >
-                  <span className="flex min-w-0 items-baseline gap-1.5">
+                  {/* Weekday over date where the column is too narrow for
+                      both on one line, so neither is cut. */}
+                  <span className="flex min-w-0 flex-col items-start @[2.75rem]/col:flex-row @[2.75rem]/col:items-baseline @[2.75rem]/col:gap-1.5">
                     <span className="uppercase tracking-[0.08em]">
                       {d.date.toLocaleDateString('en-US', {
                         weekday: 'short',
@@ -710,8 +787,10 @@ export const WeekPlanner = ({
                     >
                       {d.date.getDate()}
                     </span>
-                    {isToday && !d.weekend && (
-                      <span className="ml-auto min-w-0 truncate text-daw-text-2">
+                    {/* Only where it shows whole: the lit column and
+                        aria-current already say it. */}
+                    {isToday && (
+                      <span className="ml-auto hidden text-daw-text-2 @[5rem]/col:inline">
                         Today
                       </span>
                     )}
@@ -734,6 +813,7 @@ export const WeekPlanner = ({
               classroomId={c.id}
               name={c.name}
               form={form}
+              columns={columns}
               days={days}
               todayIso={todayIso}
               dragging={dragging}

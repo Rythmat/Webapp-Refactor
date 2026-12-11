@@ -1,6 +1,6 @@
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { Check } from 'lucide-react';
-import { useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { cn } from '@/components/utilities';
 import { Segmented } from '@/daw/ui/Segmented';
@@ -38,9 +38,11 @@ const ago = (iso: string) => {
  * reviewed piece leaves the list.
  *
  * A long queue must not push the week out of reach. Beside Needs you it
- * scrolls inside itself, five and a half rows tall so a cut row says there
- * is more; on a phone, where a list that scrolls inside the page traps the
- * thumb, it shows five and "Show all".
+ * scrolls inside itself, a little over five rows tall, and fades at
+ * whichever end has more (a row sliced through its words read as a bug).
+ * In the rail of a very wide screen it has the height for nine. On a phone,
+ * where a list that scrolls inside the page traps the thumb, it shows five
+ * and "Show all".
  */
 export const ReviewInbox = ({
   queue,
@@ -54,23 +56,63 @@ export const ReviewInbox = ({
   const reduceMotion = useReducedMotion();
   const [show, setShow] = useState<Show>('todo');
   const [all, setAll] = useState(false);
+  const list = useRef<HTMLUListElement>(null);
+  // Which ends of the list have rows beyond them: those ends fade.
+  const [more, setMore] = useState({ above: false, below: false });
+  const measure = useCallback(() => {
+    const el = list.current;
+    if (!el) return;
+    const above = el.scrollTop > 1;
+    const below = el.scrollHeight - el.clientHeight - el.scrollTop > 1;
+    setMore((prev) =>
+      prev.above === above && prev.below === below ? prev : { above, below },
+    );
+  }, []);
 
   const waiting = queue.filter((i) => !i.reviewed);
   const reviewed = queue.length - waiting.length;
+  // Nothing reviewed any more (a mark taken back): back to what is waiting,
+  // so the list does not later open on the Reviewed side by itself.
+  useEffect(() => {
+    if (reviewed === 0) setShow('todo');
+  }, [reviewed]);
   // With nothing reviewed there is nothing to switch to.
   const showing: Show = reviewed > 0 ? show : 'todo';
   const visible =
     showing === 'todo' ? waiting : queue.filter((i) => i.reviewed);
   const openKey =
     target?.kind === 'work' ? `${target.classroomId}/${target.id}` : null;
+  // A piece past the fold opened (from Needs you, a link, a reload): the
+  // list unfolds once, so the open row is not hidden; "Show fewer" still
+  // folds it. Set while rendering, so no frame shows the row gone.
+  const [seenKey, setSeenKey] = useState<string | null>(null);
+  if (seenKey !== openKey) {
+    setSeenKey(openKey);
+    if (!all && visible.findIndex((i) => i.key === openKey) >= SHOWN) {
+      setAll(true);
+    }
+  }
+
+  useEffect(() => {
+    measure();
+    const el = list.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [measure, visible.length, all]);
+  const fade = `linear-gradient(to bottom, transparent, #000 ${
+    more.above ? '1rem' : '0rem'
+  }, #000 calc(100% - ${more.below ? '1.75rem' : '0rem'}), transparent)`;
 
   return (
     <section
       id={officeSectionId('review')}
       aria-label="Work to review"
-      className="flex min-w-0 scroll-mt-4 flex-col gap-2"
+      tabIndex={-1}
+      className="flex min-w-0 scroll-mt-4 flex-col gap-2 outline-none"
     >
-      <SectionHead title="Review" count={waiting.length}>
+      <SectionHead title="Review" count={waiting.length} counts="to review">
         {reviewed > 0 && (
           <Segmented<Show>
             label="Show"
@@ -111,8 +153,18 @@ export const ReviewInbox = ({
         </p>
       ) : (
         <ul
+          ref={list}
+          onScroll={measure}
+          style={
+            more.above || more.below
+              ? { maskImage: fade, WebkitMaskImage: fade }
+              : undefined
+          }
           className={cn(
-            'flex flex-col @[40rem]/dash:-mx-2 @[40rem]/dash:max-h-[17.875rem] @[40rem]/dash:overflow-y-auto @[40rem]/dash:overscroll-contain @[40rem]/dash:px-2 @[40rem]/dash:[scrollbar-width:thin]',
+            // The wheel carries on to the page at the list's ends (no
+            // overscroll containment), and a row tabbed to lands clear of
+            // the fades (scroll padding).
+            'flex flex-col @[40rem]/dash:-mx-2 @[40rem]/dash:max-h-[18.375rem] @[40rem]/dash:scroll-pb-8 @[40rem]/dash:scroll-pt-5 @[40rem]/dash:overflow-y-auto @[40rem]/dash:px-2 @[104rem]/dash:max-h-[31rem] @[40rem]/dash:[scrollbar-width:thin]',
             !all &&
               '[&>li:nth-child(n+6)]:hidden @[40rem]/dash:[&>li:nth-child(n+6)]:block',
           )}

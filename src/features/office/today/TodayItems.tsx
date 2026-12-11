@@ -31,7 +31,8 @@ export const TODAY_ITEM_ICON: Record<
 };
 
 /**
- * A card of Today's lines, each a plain sentence with its class under it
+ * A card of "Needs you" lines (a class Overview's; the Office dashboard has
+ * its own list, dashboard/NeedsYou), each a plain sentence with its class under it
  * and the action at the end — the whole row is the link, as Google
  * Classroom's insight cards. Empty, it says so calmly.
  */

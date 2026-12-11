@@ -1,6 +1,5 @@
 import { ChevronDown, GraduationCap, Plus } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { toast } from 'sonner';
 import { TeacherRoutes } from '@/constants/routes';
 import { Button } from '@/daw/ui/Button';
 import {
@@ -17,6 +16,8 @@ import { useCanEditClassroom, useMyClassrooms } from '@/hooks/data';
 import { newClassHref } from '../frame/officeNav';
 import { inspectSearch } from '../frame/useOfficeInspector';
 import { isoDay, relativeDay } from '../today/todayModel';
+import { officeToast } from '../ui/officeToast';
+import { OFFICE_TYPE } from '../ui/styles';
 import { copyLessonToClass } from './builtInLessons';
 import { rememberBuiltInCopy } from './useBuiltInLessons';
 
@@ -39,7 +40,12 @@ export const AssignLessonMenu = ({ day }: { day: Day }) => {
           <ChevronDown aria-hidden />
         </Button>
       </MenuTrigger>
-      <MenuContent align="start" sideOffset={6} className="w-64">
+      {/* Drawn outside the page, so it takes the Office's type itself. */}
+      <MenuContent
+        align="start"
+        sideOffset={6}
+        className={`${OFFICE_TYPE} w-64`}
+      >
         <MenuLabel>Assign “{day.label}” to</MenuLabel>
         {classrooms.length === 0 ? (
           <MenuItem
@@ -93,7 +99,8 @@ const ClassChoice = ({
       classroomId,
       id: lesson.id,
     })}`;
-    toast.success(`Added to ${name}${when ? ` · ${when}` : ''}`, {
+    officeToast(`Added to ${name}${when ? ` · ${when}` : ''}`, {
+      tone: 'success',
       action: { label: 'Open', onClick: () => navigate(open) },
     });
   };

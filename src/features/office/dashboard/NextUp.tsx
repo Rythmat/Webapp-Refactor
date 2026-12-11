@@ -10,7 +10,7 @@ import { useGoLive } from '@/features/classroom/live/useGoLive';
 import { StatusChip } from '@/features/classroom/plan/lessonStatus';
 import type { Day } from '@/features/classroom/types';
 import { useCanEditClassroom } from '@/hooks/data';
-import { useOfficeInspector, withInspect } from '../frame/useOfficeInspector';
+import { withInspect } from '../frame/useOfficeInspector';
 import {
   isDraftDueSoon,
   leadVerb,
@@ -31,11 +31,18 @@ const HERO = cn(
 // The page's loudest line, sized by the hero's own width.
 const HERO_TITLE =
   'text-balance text-[clamp(1.5rem,1.05rem+1.9cqi,2.25rem)] leading-[1.12] tracking-[-0.02em] text-daw-text';
+// Picture beside words from 24rem: a laptop with the Inspector open leaves
+// the hero about 28rem, and stacked there its picture filled the screen.
 const HERO_ROW =
-  'flex flex-col gap-5 @[34rem]/hero:flex-row @[34rem]/hero:items-center @[34rem]/hero:gap-6';
+  'flex flex-col gap-5 @[24rem]/hero:flex-row @[24rem]/hero:items-center @[24rem]/hero:gap-6';
+// The verbs in a row where they fit (about 18rem); under that, the lead verb
+// across and the other two sharing the line below, as the Inspector has them.
+const VERBS =
+  'grid grid-cols-2 gap-2 [&>*:first-child]:col-span-2 @[18rem]/verbs:flex @[18rem]/verbs:flex-wrap';
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
+/** Go Live for the hero's lesson: off for a viewer, who cannot start one. */
 const GoLiveButton = ({
   classroomId,
   className,
@@ -119,13 +126,12 @@ const AlsoThatDay = ({
  * The top of the Office (owner, 2026-12-09; the logic is Today's
  * NextUpCard): the class that's live (resume it), or the next lesson to
  * teach with its verbs (Go Live, Present, Edit), or — when nothing is
- * scheduled — the way to plan one. The lesson shows as its own opening
- * slide.
+ * scheduled — the way to plan one. The lesson shows as a still of itself.
  *
  * It holds the page's one white pill: the verb that fits the moment
- * (`leadVerb`). While the Inspector is open, that pill steps down to an
- * outline — the Inspector has a white pill of its own (a lesson's Go Live,
- * "Reviewed — next"), and two on screen is one too many.
+ * (`leadVerb`). While the Inspector shows a white pill of its own (a
+ * lesson's, or "Reviewed — next"), the hero's steps down to an outline: two
+ * on screen is one too many.
  */
 export const NextUp = ({
   model,
@@ -133,6 +139,7 @@ export const NextUp = ({
   firstClassroomId,
   countryFeatures,
   songsReady,
+  steppedDown,
 }: {
   model: TodayModel;
   todayIso: string;
@@ -140,10 +147,11 @@ export const NextUp = ({
   firstClassroomId: string | null;
   countryFeatures: Feature[] | null;
   songsReady: boolean;
+  /** The Inspector holds the white pill just now. */
+  steppedDown: boolean;
 }) => {
   const { pathname, search } = useLocation();
-  const { target } = useOfficeInspector();
-  const lead: ButtonVariant = target ? 'secondary' : 'primary';
+  const lead: ButtonVariant = steppedDown ? 'secondary' : 'primary';
 
   if (model.live) {
     const { classroomId, className, sessionId } = model.live;
@@ -152,7 +160,7 @@ export const NextUp = ({
         <div className={HERO_ROW}>
           <ClassCover
             classroomId={classroomId}
-            className="w-24 rounded-2xl @[34rem]/hero:w-32"
+            className="w-24 rounded-2xl @[34rem]/hero:w-32 @[72rem]/hero:w-44"
           />
           <div className="flex min-w-0 flex-1 flex-col gap-2.5">
             <MicroLabel className="flex items-center gap-1.5 font-normal text-rose-300">
@@ -282,23 +290,25 @@ export const NextUp = ({
     <section aria-label="Next up" className={HERO}>
       <div
         className={cn(
-          'grid gap-5 @[34rem]/hero:items-center @[34rem]/hero:gap-x-6',
+          'grid gap-5 @[24rem]/hero:grid-cols-[minmax(0,11rem)_minmax(0,1fr)] @[24rem]/hero:items-center @[24rem]/hero:gap-x-6 @[34rem]/hero:grid-cols-[minmax(0,17rem)_minmax(0,1fr)]',
           // The day's other lessons take a third column once there is room
-          // for the title beside them; until then they sit underneath.
+          // for the title beside them; until then they sit underneath. On a
+          // wide screen the picture takes the room, not empty card.
           also.length > 0
-            ? '@[34rem]/hero:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] @[56rem]/hero:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,16rem)] @[72rem]/hero:grid-cols-[minmax(0,21rem)_minmax(0,1fr)_minmax(0,19rem)]'
-            : '@[34rem]/hero:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] @[52rem]/hero:grid-cols-[minmax(0,21rem)_minmax(0,1fr)]',
+            ? '@[56rem]/hero:grid-cols-[minmax(0,17rem)_minmax(0,1fr)_minmax(0,16rem)] @[72rem]/hero:grid-cols-[minmax(0,24rem)_minmax(0,1fr)_minmax(0,19rem)]'
+            : '@[52rem]/hero:grid-cols-[minmax(0,21rem)_minmax(0,1fr)] @[72rem]/hero:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]',
         )}
       >
         <Link
           to={`${pathname}${withInspect(search, { kind: 'lesson', classroomId, id: day.id })}`}
           aria-label={`${day.label || 'Untitled lesson'}: details`}
-          className={cn('rounded-xl', FOCUS_RING)}
+          className={cn('group/still rounded-xl', FOCUS_RING)}
         >
           <LessonStill
             day={day}
             countryFeatures={countryFeatures}
             songsReady={songsReady}
+            className="transition-colors duration-150 group-hover/still:border-white/20 motion-reduce:transition-none"
           />
         </Link>
         <div className="flex min-w-0 flex-col gap-2.5">
@@ -316,8 +326,12 @@ export const NextUp = ({
               <StatusChip status={next.status} />
             )}
           </div>
-          <div className="mt-1.5 flex flex-wrap gap-2">
-            {order.map((verb, i) => verbs[verb](LOOK[i]))}
+          {/* Only the verbs measure the column: the title above keeps sizing
+              itself by the hero's width. */}
+          <div className="mt-1.5 @container/verbs">
+            <div className={VERBS}>
+              {order.map((verb, i) => verbs[verb](LOOK[i]))}
+            </div>
           </div>
         </div>
         {also.length > 0 && <AlsoThatDay lessons={also} when={when} />}

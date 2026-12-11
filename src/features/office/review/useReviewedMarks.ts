@@ -46,18 +46,24 @@ const onStorage = (e: StorageEvent) => {
   else return;
   listeners.forEach((listener) => listener());
 };
+// For the module's life, not only while a reader is on the page: the copy
+// outlives its readers (a visit to a class page and back), and must not go
+// stale while they are away.
+if (typeof window !== 'undefined') {
+  window.addEventListener('storage', onStorage);
+}
 
 const subscribe = (listener: () => void) => {
-  if (listeners.size === 0) window.addEventListener('storage', onStorage);
   listeners.add(listener);
   return () => {
     listeners.delete(listener);
-    if (listeners.size === 0) window.removeEventListener('storage', onStorage);
   };
 };
 
+// From the shared copy, not from storage: when storage refuses a write, the
+// marks made this visit still add up rather than replace one another.
 const write = (key: string, update: (prev: ReviewedMarks) => ReviewedMarks) => {
-  const next = update(read(key));
+  const next = update(snapshot(key));
   try {
     window.localStorage.setItem(key, JSON.stringify(next));
   } catch {

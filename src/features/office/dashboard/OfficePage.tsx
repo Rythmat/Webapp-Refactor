@@ -14,6 +14,7 @@ import { OfficeRoutes } from '@/constants/routes';
 import { Button } from '@/daw/ui/Button';
 import { Kbd } from '@/daw/ui/Kbd';
 import { FOCUS_RING, TRANSITION } from '@/daw/ui/styles';
+import { useLocalPlan } from '@/features/classroom/plan/useLocalPlan';
 import { useSongsReady } from '@/features/classroom/plan/useSongsReady';
 import { CreateClassroomDialog } from '@/features/teacher/components/CreateClassroomDialog';
 import { useMyClassrooms } from '@/hooks/data';
@@ -25,6 +26,7 @@ import {
   type OfficeSection,
 } from '../frame/officeNav';
 import { OfficeRailSlot, useOfficeSearch } from '../frame/railSlot';
+import { useOfficeInspector } from '../frame/useOfficeInspector';
 import { WeekPlanner } from '../planner/WeekPlanner';
 import { ReviewInbox } from '../review/ReviewInbox';
 import { useReviewQueue } from '../review/useReviewQueue';
@@ -36,17 +38,12 @@ import {
   type TodayLesson,
 } from '../today/todayModel';
 import { useClassDigest, type DigestClassroom } from '../today/useClassDigest';
-import { OFFICE_BUTTON } from '../ui/styles';
+import { OFFICE_BUTTON, OFFICE_HOME_TITLE, OFFICE_TYPE } from '../ui/styles';
 import { NeedsYou } from './NeedsYou';
 import { NextUp } from './NextUp';
 import { useAnchoredReflow } from './useAnchoredReflow';
 import { useToday } from './useToday';
 import './officeDashboard.css';
-
-// The greeting is the page's title but not its loudest line: that is the
-// lesson in the hero below it. Sized by the page's own width.
-const GREETING =
-  'text-[clamp(1.375rem,1.15rem+1cqi,1.75rem)] leading-tight tracking-[-0.02em] text-daw-text';
 
 const isMac =
   typeof navigator !== 'undefined' &&
@@ -85,7 +82,7 @@ const SECTION_NAME: Record<OfficeSection, string> = {
  * (from 1280 up: the slot is too short before then). Review, the week and
  * the classes are one click away from anywhere on the page, as they were
  * when each was a tab. Quieter than the tabs beside them: they scroll, they
- * don't change page.
+ * don't change page. (1280 is written out: this app's `xl` is 1536.)
  */
 const SectionJumps = () => {
   const { pathname, search } = useLocation();
@@ -93,7 +90,7 @@ const SectionJumps = () => {
     <OfficeRailSlot>
       <nav
         aria-label="On this page"
-        className="office-regular hidden items-center xl:flex"
+        className={cn(OFFICE_TYPE, 'hidden items-center min-[1280px]:flex')}
       >
         {OFFICE_SECTIONS.map((section) => (
           <Link
@@ -125,14 +122,18 @@ const useSectionHash = (ready: boolean) => {
     const section = hash.slice(1);
     if (!ready || !isSection(section)) return;
     // After the frame has put the stage back at its top for the new page.
-    const frame = requestAnimationFrame(() =>
-      document.getElementById(officeSectionId(section))?.scrollIntoView({
+    const frame = requestAnimationFrame(() => {
+      const el = document.getElementById(officeSectionId(section));
+      el?.scrollIntoView({
         block: 'start',
         behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
           ? 'auto'
           : 'smooth',
-      }),
-    );
+      });
+      // The keyboard goes with it: Tab carries on from the section, not
+      // from the link that jumped there.
+      el?.focus({ preventScroll: true });
+    });
     return () => cancelAnimationFrame(frame);
   }, [hash, key, ready]);
 };
@@ -224,6 +225,22 @@ export const OfficePage = () => {
   const empty = !isLoading && classrooms.length === 0;
   useSectionHash(ready && !empty);
 
+  // The page has one white pill. While the Inspector shows one of its own
+  // (a lesson's lead verb, "Reviewed — next", an assignment's), the hero's
+  // steps down; while it shows none (a lesson that is gone, a piece already
+  // reviewed), the hero keeps it.
+  const { target } = useOfficeInspector();
+  const { getDay } = useLocalPlan();
+  const inspectorLeads =
+    target?.kind === 'lesson'
+      ? Boolean(getDay(target.id))
+      : target?.kind === 'work'
+        ? work.queue.some(
+            (i) =>
+              i.key === `${target.classroomId}/${target.id}` && !i.reviewed,
+          )
+        : target?.kind === 'assignment';
+
   // useTopRailStats says 'friend' when it has no name; the Office then says none.
   const firstName =
     userName && userName !== 'friend' ? userName.split(' ')[0] : null;
@@ -234,7 +251,7 @@ export const OfficePage = () => {
   });
 
   return (
-    <div ref={root} className="office-dash office-regular">
+    <div ref={root} className={cn('office-dash', OFFICE_TYPE)}>
       {classrooms.map((c) => (
         <DigestProbe key={c.id} classroom={c} onDigest={onDigest} />
       ))}
@@ -249,19 +266,23 @@ export const OfficePage = () => {
         <header className="office-dash__head flex flex-wrap items-end justify-between gap-x-6 gap-y-4">
           <div className="flex min-w-0 flex-col gap-1.5">
             <MicroLabel>{dateLine}</MicroLabel>
-            <h1 className={GREETING}>
+            <h1 className={OFFICE_HOME_TITLE}>
               {greeting(now)}
               {firstName ? `, ${firstName}` : ''}
             </h1>
           </div>
-          <div className="flex items-center gap-1.5">
-            {/* A keyboard's hint: a phone has the search field above. */}
+          {/* Both are for a keyboard and a wide page. On a phone there is no
+              ⌘K to hint at, and New class (a few times a year) would sit
+              above the lesson: it is the last tile in Classes there. */}
+          <div className="hidden items-center gap-1.5 @[40rem]/dash:flex">
             <button
               type="button"
               aria-haspopup="dialog"
+              aria-label="Jump to a page, a class or a lesson"
+              aria-keyshortcuts="Meta+K Control+K"
               onClick={openSearch}
               className={cn(
-                'hidden h-8 items-center gap-2 rounded-full pl-3 pr-2 text-[0.8125rem] text-daw-text-3 hover:bg-daw-hover hover:text-daw-text @[40rem]/dash:inline-flex',
+                'inline-flex h-8 items-center gap-2 rounded-full pl-3 pr-2 text-[0.8125rem] text-daw-text-3 hover:bg-daw-hover hover:text-daw-text',
                 TRANSITION,
                 FOCUS_RING,
               )}
@@ -307,7 +328,8 @@ export const OfficePage = () => {
               aria-hidden
               onClick={() => setCreateOpen(true)}
               className={cn(
-                'flex size-32 shrink-0 items-center justify-center rounded-2xl border border-dashed border-white/15 text-daw-text-3 hover:border-white/30 hover:bg-white/[0.03] hover:text-daw-text @[36rem]/dash:size-40',
+                // Not on a phone: there it only pushed the words down.
+                'hidden size-40 shrink-0 items-center justify-center rounded-2xl border border-dashed border-white/15 text-daw-text-3 hover:border-white/30 hover:bg-white/[0.03] hover:text-daw-text @[36rem]/dash:flex',
                 TRANSITION,
               )}
             >
@@ -317,7 +339,7 @@ export const OfficePage = () => {
               <h2 className="text-[clamp(1.5rem,1.2rem+1.2cqi,2rem)] leading-tight tracking-[-0.02em] text-daw-text">
                 Make your first class
               </h2>
-              <p className="max-w-[52ch] text-[0.9375rem] leading-6 text-daw-text-2">
+              <p className="max-w-[52ch] text-[0.9375rem] leading-[1.375rem] text-daw-text-2">
                 A class is where you invite students, plan lessons and teach
                 live. Give it a name and it will be here, with its week and the
                 work your students turn in.
@@ -337,7 +359,7 @@ export const OfficePage = () => {
                 <Link
                   to={OfficeRoutes.lessons()}
                   className={cn(
-                    'rounded-full text-[0.8125rem] text-daw-text-3 underline-offset-4 hover:text-daw-text hover:underline',
+                    'rounded-full py-1 text-[0.8125rem] text-daw-text-3 underline-offset-4 hover:text-daw-text hover:underline',
                     TRANSITION,
                     FOCUS_RING,
                   )}
@@ -356,11 +378,15 @@ export const OfficePage = () => {
                 firstClassroomId={classrooms[0]?.id ?? null}
                 countryFeatures={countryFeatures}
                 songsReady={songsReady}
+                steppedDown={Boolean(inspectorLeads)}
               />
             </div>
             <div className="office-dash__rail">
               <div className="office-dash__needs">
-                <NeedsYou items={attention} />
+                <NeedsYou
+                  items={attention}
+                  isLoading={classrooms.some((c) => digests[c.id]?.loading)}
+                />
               </div>
               <div className="office-dash__review">
                 <ReviewInbox queue={work.queue} isLoading={work.isLoading} />

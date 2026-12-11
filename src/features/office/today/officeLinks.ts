@@ -7,8 +7,9 @@ import {
 import type { TodayItem } from './todayModel';
 
 /**
- * Where a Today line's action goes. Work to review opens in the Inspector
- * over the Office, keeping the page's other params (`search`: its week).
+ * Where a "Needs you" line's action goes (the Office's list, and a class
+ * Overview's). Work to review opens in the Inspector over the Office,
+ * keeping the page's other params (`search`: its week).
  */
 export const itemHref = (item: TodayItem, search = ''): string => {
   const classroomId = item.classroomId;

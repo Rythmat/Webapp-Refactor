@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { toast } from 'sonner';
 import { cn } from '@/components/utilities';
 import { TeacherRoutes } from '@/constants/routes';
 import { IconButton } from '@/daw/ui/IconButton';
@@ -29,15 +28,17 @@ import { SectionHead } from '../dashboard/SectionHead';
 import { officeSectionId } from '../frame/officeNav';
 import { isoDay, relativeDay } from '../today/todayModel';
 import { ClassCover } from '../ui/ClassCover';
+import { officeToast } from '../ui/officeToast';
+import { OFFICE_TYPE } from '../ui/styles';
 
 type Classroom = ReturnType<typeof useMyClassrooms>['classrooms'][number];
 
 const copyCode = async (code: string) => {
   try {
     await navigator.clipboard.writeText(code);
-    toast.success(`Copied join code ${code}`);
+    officeToast(`Copied join code ${code}`, { tone: 'success' });
   } catch {
-    toast.error('Could not copy — clipboard blocked');
+    officeToast('Could not copy — clipboard blocked', { tone: 'error' });
   }
 };
 
@@ -57,6 +58,10 @@ const useNextLesson = (classroomId: string) => {
     : 'Nothing scheduled';
 };
 
+/**
+ * One class: its cover, its name and when it next meets, all one link to
+ * the class; and its ⋯, shown on hover or focus (always, on touch).
+ */
 const ClassCard = ({
   classroom,
   onEdit,
@@ -74,12 +79,15 @@ const ClassCard = ({
   // because that is the one a teacher acts on (invite, from the ⋯).
   const nobody = (classroom.studentCount ?? 0) === 0;
   return (
-    <li className="group relative min-w-0">
+    // A named group: under a bare one the cover inside zooms for 700ms.
+    <li className="group/card relative min-w-0">
       <Link
         to={to}
         className={cn('flex flex-col gap-2.5 rounded-2xl', FOCUS_RING)}
       >
-        <div className="transition-transform duration-300 ease-out group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
+        {/* As quick as everything else on the page, and only where there is
+            a pointer to hover with: on touch it would latch after a tap. */}
+        <div className="transition-transform duration-150 ease-daw motion-reduce:transition-none [@media(hover:hover)]:group-hover/card:-translate-y-0.5 motion-reduce:[@media(hover:hover)]:group-hover/card:translate-y-0">
           <ClassCover
             classroomId={classroom.id}
             className="w-full rounded-2xl"
@@ -94,7 +102,7 @@ const ClassCard = ({
           </span>
         </span>
       </Link>
-      <div className="absolute right-2 top-2 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover:opacity-100 has-[[data-state=open]]:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
+      <div className="absolute right-2 top-2 opacity-0 transition-opacity duration-150 focus-within:opacity-100 group-hover/card:opacity-100 has-[[data-state=open]]:opacity-100 motion-reduce:transition-none [@media(hover:none)]:opacity-100">
         <Menu>
           <MenuTrigger asChild>
             <IconButton
@@ -103,7 +111,14 @@ const ClassCard = ({
               variant="pill"
             />
           </MenuTrigger>
-          <MenuContent align="end" sideOffset={6} className="w-52">
+          {/* From the button's left edge, into the grid: hung from its right
+              the first card's menu ran off the stage. It is drawn outside
+              the page, so it takes the Office's type itself. */}
+          <MenuContent
+            align="start"
+            sideOffset={6}
+            className={cn(OFFICE_TYPE, 'w-52')}
+          >
             <MenuItem icon={<Share2 />} onSelect={onShare}>
               Invite students
             </MenuItem>
@@ -157,11 +172,14 @@ export const ClassesSection = ({
     <section
       id={officeSectionId('classes')}
       aria-label="Classes"
-      className="flex min-w-0 scroll-mt-4 flex-col gap-3"
+      tabIndex={-1}
+      className="flex min-w-0 scroll-mt-4 flex-col gap-3 outline-none"
     >
       <SectionHead title="Classes" />
 
-      <ul className="grid grid-cols-2 gap-x-4 gap-y-6 @[32rem]/dash:grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))]">
+      {/* 8rem tracks: covers stay near 9rem at every width, smaller than
+          the hero's picture, and three abreast beside an open Inspector. */}
+      <ul className="grid grid-cols-2 gap-x-4 gap-y-6 @[28rem]/dash:grid-cols-[repeat(auto-fill,minmax(8rem,1fr))]">
         {sorted.map((c) => (
           <ClassCard
             key={c.id}

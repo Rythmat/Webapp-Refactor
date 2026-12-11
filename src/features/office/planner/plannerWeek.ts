@@ -1,10 +1,7 @@
-import {
-  getWeekDays,
-  resolveInitialWeek,
-} from '@/features/classroom/annual/calendarMath';
+import { getWeekDays } from '@/features/classroom/annual/calendarMath';
 import { toIsoDate } from '@/features/classroom/annual/schoolCalendar';
 
-// ── The Planner's week (owner, 2026-11-09) ─────────────────────────────────
+// ── The week (owner, 2026-11-09; the Office's own since 2026-12-09) ────────
 // A school week reads Monday first, weekend last; the week lives in the URL
 // as its Sunday (`?week=YYYY-MM-DD`) so a link opens the same week.
 
@@ -14,14 +11,19 @@ export interface PlannerDay {
   weekend: boolean;
 }
 
-/** The week's Sunday from `?week=`, or this school week's. */
+/**
+ * The week's Sunday from `?week=`, or else the one whose Monday to Sunday
+ * holds today (owner, 2026-12-09: the week sits under a hero that says
+ * Today, so it opens on today's week, on a Sunday and in summer too).
+ */
 export const weekFromParam = (value: string | null, today: Date): Date => {
   const m = value?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-  if (!m) return resolveInitialWeek(today);
-  const date = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
-  return Number.isNaN(date.getTime())
-    ? resolveInitialWeek(today)
-    : getWeekDays(date)[0];
+  const date = m
+    ? new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]))
+    : null;
+  if (date && !Number.isNaN(date.getTime())) return getWeekDays(date)[0];
+  const [y, mo, d] = weekParamFor(toIsoDate(today)).split('-').map(Number);
+  return new Date(y, mo - 1, d);
 };
 
 /**
@@ -63,13 +65,17 @@ export const weekParamFor = (iso: string): string => {
 // ── The week's three forms (owner, 2026-12-09) ─────────────────────────────
 // The week takes the form its own width allows, and never scrolls sideways:
 // the class column beside the days; then each class's name on a line above
-// its days, which keeps a weekday near 6rem on a laptop with the Inspector
-// open; then, on a phone, an agenda read by day.
+// its days; then, on a phone, an agenda read by day. The middle form goes
+// down to 29rem, tight as that is, because a 1280 laptop with the Inspector
+// open leaves 30.2rem (less, by a scrollbar that takes room): the lesson
+// just clicked in the grid must still be there, in its place, not re-dealt
+// into an agenda. At 29rem a weekday is about 4.8rem, or 4.2 when both
+// weekend days hold a lesson and take whole columns.
 
 export type PlannerForm = 'grid' | 'stacked' | 'agenda';
 
 export const plannerForm = (widthRem: number): PlannerForm =>
-  widthRem >= 46 ? 'grid' : widthRem >= 34 ? 'stacked' : 'agenda';
+  widthRem >= 46 ? 'grid' : widthRem >= 29 ? 'stacked' : 'agenda';
 
 /**
  * The agenda's days: those with a lesson, and today even when it has none

@@ -211,7 +211,10 @@ export const SubmissionView = ({
       <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-daw-hairline p-3">
         {waiting > 0 && (
           <span className="mr-auto text-[0.8125rem] text-daw-text-3">
-            <FixedDigits text={String(waiting)} /> left
+            {/* Read as a number, not digit by digit (each has its own cell). */}
+            <FixedDigits aria-hidden text={String(waiting)} />
+            <span aria-hidden> left</span>
+            <span className="sr-only">{waiting} left to review</span>
           </span>
         )}
         {/* One button, two readings: it stays put (and keeps the focus)

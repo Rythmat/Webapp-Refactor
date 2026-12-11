@@ -28,7 +28,7 @@ export const OfficeBottomRail = ({
   return (
     <div
       className={cn(
-        'grid min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 max-sm:grid-cols-[auto] max-sm:justify-center',
+        'office-regular office-scale grid min-w-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 max-sm:grid-cols-[auto] max-sm:justify-center',
         className,
       )}
       style={style}

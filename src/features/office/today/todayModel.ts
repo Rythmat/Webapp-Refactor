@@ -1,7 +1,9 @@
 import type { LessonStatus } from '@/features/classroom/plan/lessonStatus';
 import type { Day } from '@/features/classroom/types';
 
-// ── Today: the teacher's morning, across every class (owner, 2026-11-09) ───
+// ── The teacher's morning, across every class (owner, 2026-11-09) ──────────
+// It was the Today page's model; since 2026-12-09 it is the Office
+// dashboard's (and a class Overview's, for that one class).
 // What Google Classroom's insight cards, Khanmigo's class snapshot and
 // Seesaw's "needs your attention" queue each do well, in one pure model:
 // the next class to teach, the things waiting on the teacher, plain-sentence
@@ -21,6 +23,11 @@ export interface ClassDigest {
   /** Students waiting for the teacher to let them in. */
   pendingEnrollments: number;
   endedSessions: DigestSession[];
+  /**
+   * Its assignments, their progress or its roster are still on their way:
+   * what is due is left out until they answer, rather than miscounted.
+   */
+  loading?: boolean;
 }
 
 export interface DigestLesson {
@@ -65,7 +72,7 @@ export type TodayItemKind =
   | 'draft-soon'
   | 'nothing-planned';
 
-/** One line on Today: a plain sentence and where acting on it goes. */
+/** One line of "Needs you": a plain sentence and where acting on it goes. */
 export interface TodayItem {
   id: string;
   kind: TodayItemKind;
@@ -204,7 +211,7 @@ export const buildTodayModel = (
       });
     }
 
-    for (const a of c.openAssignments) {
+    for (const a of c.loading ? [] : c.openAssignments) {
       if (!a.dueAt) continue;
       const due = new Date(a.dueAt).getTime();
       if (Number.isNaN(due)) continue;
@@ -312,14 +319,15 @@ export type LessonVerb = 'live' | 'present' | 'edit';
  * Which of the next lesson's verbs leads, as the white pill (owner,
  * 2026-12-09): the one that fits the moment. Go Live only on the day itself
  * — it publishes and starts a session at once, which nobody wants by a slip
- * on Thursday's lesson — and before then, Edit while it is a draft and
- * Present (a run-through) once it is ready. The other two stay beside it.
+ * on Thursday's lesson or on Monday's that has gone by — and on any other
+ * day, Edit while it is a draft and Present (a run-through) once it is
+ * ready. The other two stay beside it.
  */
 export const leadVerb = (
   lesson: Pick<DigestLesson, 'date' | 'status'>,
   todayIso: string,
 ): LessonVerb =>
-  lesson.date <= todayIso
+  lesson.date === todayIso
     ? 'live'
     : lesson.status === 'draft'
       ? 'edit'

@@ -36,7 +36,7 @@ export const ClassSwitcher = ({ classroomId }: { classroomId: string }) => {
         <MenuTrigger
           aria-label={`${name}: switch class`}
           className={cn(
-            'group inline-flex h-9 min-w-0 items-center gap-2 rounded-full bg-daw-pill pl-1.5 pr-3 text-[0.8125rem] font-bold text-daw-text hover:bg-daw-hover',
+            'group inline-flex h-9 min-w-0 items-center gap-2 rounded-full bg-daw-pill pl-1.5 pr-3 text-[0.8125rem] text-daw-text hover:bg-daw-hover',
             TRANSITION,
             FOCUS_RING,
           )}

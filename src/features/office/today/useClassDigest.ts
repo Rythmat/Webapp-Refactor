@@ -15,7 +15,7 @@ export interface DigestClassroom {
 }
 
 /**
- * One class's digest for Today and its Overview, read through the same
+ * One class's digest for the Office dashboard and its Overview, read through the same
  * hooks the class's own pages use, so the numbers agree everywhere: its
  * dated lessons and their status (the Calendar's derivation) and whether
  * each has been taught today, its open assignments and how many have
@@ -24,12 +24,16 @@ export interface DigestClassroom {
 export const useClassDigest = (classroom: DigestClassroom): ClassDigest => {
   const cid = classroom.id;
   const grid = useWeekGridData(cid);
-  const { assignments } = useAssignments(cid);
-  const { listProgress } = useClassAssignmentProgress(
-    cid,
-    assignments.map((a) => a.id),
-  );
-  const { pending, active } = useEnrollments(cid);
+  const { assignments, isLoading: assignmentsLoading } = useAssignments(cid);
+  const { listProgress, isLoading: progressLoading } =
+    useClassAssignmentProgress(
+      cid,
+      assignments.map((a) => a.id),
+    );
+  const { pending, active, isLoading: rosterLoading } = useEnrollments(cid);
+  // Until the class's assignments, who has finished them and its roster
+  // have all answered, a count of who is still to finish would be wrong.
+  const loading = assignmentsLoading || progressLoading || rosterLoading;
   const { store, getActiveSessionForClassroom } = useLocalSessionStore();
   const { publishedDays } = usePublishedDays(cid);
 
@@ -40,11 +44,18 @@ export const useClassDigest = (classroom: DigestClassroom): ClassDigest => {
 
   // The lessons this class has had today: a session on them has ended. A
   // session names the published copy it ran; that copy names its lesson.
+  // Only a session that ran: one ended at once (a teacher who said no to a
+  // practice session on this device) has not taught anything.
   const todayIso = isoDay(new Date());
   const taught = new Set<string>();
   for (const s of Object.values(store.sessions)) {
     if (s.classroomId !== cid || s.status !== 'ended') continue;
-    if (isoDay(new Date(s.endedAt ?? s.updatedAt)) !== todayIso) continue;
+    const ended = s.endedAt ?? s.updatedAt;
+    if (isoDay(new Date(ended)) !== todayIso) continue;
+    const answered = Object.keys(store.responses[s.sessionId] ?? {}).length;
+    const ran =
+      new Date(ended).getTime() - new Date(s.startedAt).getTime() >= 60_000;
+    if (answered === 0 && !ran) continue;
     const lesson = publishedDays.find((pd) => pd.id === s.publishedDayId);
     if (lesson) taught.add(lesson.sourceRef);
   }
@@ -83,6 +94,7 @@ export const useClassDigest = (classroom: DigestClassroom): ClassDigest => {
     openAssignments,
     pending.length,
     endedSessions,
+    loading,
   ]);
   return useMemo(
     () => ({
@@ -94,6 +106,7 @@ export const useClassDigest = (classroom: DigestClassroom): ClassDigest => {
       openAssignments,
       pendingEnrollments: pending.length,
       endedSessions,
+      loading,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [cid, key],

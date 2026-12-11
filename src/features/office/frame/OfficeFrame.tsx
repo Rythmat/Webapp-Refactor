@@ -82,7 +82,9 @@ export const OfficeFrame = () => {
       <main
         ref={stageRef}
         id="office-stage"
-        className="relative mx-2 min-h-0 overflow-y-auto overflow-x-hidden rounded-[var(--daw-radius-lg)] bg-daw-surface-1 [scrollbar-width:thin]"
+        // scroll-py: a control tabbed to at the stage's edge keeps its
+        // focus ring clear of it.
+        className="relative mx-2 min-h-0 scroll-py-2 overflow-y-auto overflow-x-hidden rounded-[var(--daw-radius-lg)] bg-daw-surface-1 [scrollbar-width:thin]"
         style={{ gridArea: 'stage' }}
       >
         <RailSlotContext.Provider value={slots}>

@@ -40,6 +40,19 @@ describe('the Planner week', () => {
     expect(weekFromParam('nonsense', TODAY).getDate()).toBe(8);
   });
 
+  it('opens on the week that holds today, on a Sunday and in summer too', () => {
+    const isos = (today: Date) =>
+      plannerDays(weekFromParam(null, today)).map((d) => d.iso);
+    // Sunday 13 Dec closes the week of Monday 7 Dec.
+    const sunday = isos(new Date(2026, 11, 13));
+    expect(sunday[0]).toBe('2026-12-07');
+    expect(sunday[6]).toBe('2026-12-13');
+    // Mid-June: that week, not the school year's first week in August.
+    const june = isos(new Date(2027, 5, 15));
+    expect(june[0]).toBe('2027-06-14');
+    expect(june[6]).toBe('2027-06-20');
+  });
+
   it('labels the week, across a month too', () => {
     expect(plannerLabel(plannerDays(new Date(2026, 10, 25)))).toBe(
       'Nov 23 – 29, 2026',
@@ -74,10 +87,14 @@ describe('the week’s form', () => {
   it('follows the week’s own width', () => {
     expect(plannerForm(66)).toBe('grid');
     expect(plannerForm(46)).toBe('grid');
-    // A 1280 laptop with the Inspector open: the days keep their width.
-    expect(plannerForm(42)).toBe('stacked');
-    expect(plannerForm(34)).toBe('stacked');
-    expect(plannerForm(20)).toBe('agenda');
+    // A 1280 laptop with the Inspector open (rail shut 40rem, open 30):
+    // still a grid of days, so the lesson just clicked stays put.
+    expect(plannerForm(40)).toBe('stacked');
+    expect(plannerForm(30.2)).toBe('stacked');
+    // The same, with a scrollbar that takes room.
+    expect(plannerForm(29.3)).toBe('stacked');
+    // A phone.
+    expect(plannerForm(22)).toBe('agenda');
   });
 });
 

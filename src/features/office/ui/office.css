@@ -2,11 +2,39 @@
    Glacial Indifference ships a regular and a bold, and the Office never
    uses the bold: hierarchy comes from size, colour and spacing. The kit's
    buttons, micro labels and titles are bold by default, so a region that
-   opts in here draws all of them at the regular weight. On the Office
-   dashboard, the Lessons page, the rails and the Inspector. */
+   opts in here draws all of them at the regular weight: the Office's pages,
+   its rails, the Inspector, and the menus those open (a menu is drawn
+   outside the page, so it takes the class itself).
+
+   A slide drawn inside such a region keeps its own weights (.office-slide):
+   a still of a lesson must look as the class will see it. */
 .office-regular,
-.office-regular * {
+.office-regular *:not(.office-slide, .office-slide *) {
   font-weight: 400 !important;
+}
+
+/* ── The kit's type, in rem (owner, 2026-10-24: the app is scaled by its
+   root, 110%) ─────────────────────────────────────────────────────────────
+   The Studio's type tokens are px, so a kit button's 13px label stays 13px
+   beside the Office's own rem text, which the root has scaled to 14.3. Here
+   the same steps are restated in rem (px / 16), so the kit's buttons,
+   segments, keys and labels follow the scale as the rest of the page does.
+   On the Office's own two tabs, the rails and the Inspector. */
+.office-scale {
+  --daw-font-micro: 0.6875rem;
+  --daw-leading-micro: 0.875rem;
+  --daw-font-label: 0.75rem;
+  --daw-leading-label: 1rem;
+  --daw-font-body: 0.8125rem;
+  --daw-leading-body: 1.125rem;
+  --daw-font-item: 0.875rem;
+  --daw-leading-item: 1.25rem;
+  --daw-font-title: 0.875rem;
+  --daw-leading-title: 1.25rem;
+  --daw-font-coach: 0.9375rem;
+  --daw-leading-coach: 1.375rem;
+  --daw-font-heading: 1rem;
+  --daw-leading-heading: 1.375rem;
 }
 
 /* ── An Office page's own width, and its gutters (owner, 2026-12-09) ───────

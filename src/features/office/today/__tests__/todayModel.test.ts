@@ -166,6 +166,27 @@ describe('buildTodayModel', () => {
     expect(m.needsYou[2].text).toBe('2 students waiting to join Jazz Band');
   });
 
+  it('leaves out what is due while a class is still loading', () => {
+    const m = buildTodayModel(
+      [
+        digest({
+          loading: true,
+          pendingEnrollments: 1,
+          openAssignments: [
+            {
+              id: 'a1',
+              title: 'Blues form',
+              dueAt: new Date(2026, 10, 6, 17).toISOString(),
+              done: 0,
+            },
+          ],
+        }),
+      ],
+      NOW,
+    );
+    expect(m.needsYou.map((i) => i.kind)).toEqual(['enrollments']);
+  });
+
   it('asks for a class’s latest session report, not old or empty ones', () => {
     const m = buildTodayModel(
       [
@@ -338,6 +359,15 @@ describe('the next lesson’s leading verb', () => {
   it('is Go Live on the day, whatever the lesson’s state', () => {
     expect(leadVerb({ date: TODAY, status: 'draft' }, TODAY)).toBe('live');
     expect(leadVerb({ date: TODAY, status: 'published' }, TODAY)).toBe('live');
+  });
+
+  it('is never Go Live for a day gone by', () => {
+    expect(leadVerb({ date: '2026-11-06', status: 'published' }, TODAY)).toBe(
+      'present',
+    );
+    expect(leadVerb({ date: '2026-11-06', status: 'draft' }, TODAY)).toBe(
+      'edit',
+    );
   });
 
   it('is never Go Live for a later day', () => {

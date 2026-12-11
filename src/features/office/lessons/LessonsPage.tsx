@@ -7,7 +7,7 @@ import { EmptyState } from '@/daw/ui/EmptyState';
 import { useSongsReady } from '@/features/classroom/plan/useSongsReady';
 import { lessonInspectHref } from '../today/officeLinks';
 import { LessonCard } from '../ui/LessonCard';
-import { OFFICE_CARD, OFFICE_PAGE, OFFICE_PAGE_TITLE } from '../ui/styles';
+import { OFFICE_CARD, OFFICE_HOME_TITLE, OFFICE_TYPE } from '../ui/styles';
 import { AssignLessonMenu } from './AssignLessonMenu';
 import { useBuiltInLessons } from './useBuiltInLessons';
 
@@ -17,7 +17,9 @@ const GRID =
 /**
  * The lessons ready to teach (owner, 2026-11-12). Only the built-in ones for
  * now: Michael Jackson · Producer. Each is assigned to a class from under
- * its card; it opens in the Inspector to be presented or edited.
+ * its card; it opens in the Inspector to be presented or edited. It shares
+ * the Office dashboard's gutters, title and regular weight (owner,
+ * 2026-12-09), so the Office's two tabs read as one place.
  */
 export const LessonsPage = () => {
   const { pathname } = useLocation();
@@ -26,49 +28,53 @@ export const LessonsPage = () => {
   const songsReady = useSongsReady();
 
   return (
-    <div className={OFFICE_PAGE}>
-      <header className="flex flex-col gap-1.5">
-        <MicroLabel>
-          {isLoading
-            ? 'Loading'
-            : `${lessons.length} ${lessons.length === 1 ? 'lesson' : 'lessons'}`}
-        </MicroLabel>
-        <h1 className={OFFICE_PAGE_TITLE}>Lessons</h1>
-      </header>
+    <div className={`office-dash ${OFFICE_TYPE}`}>
+      <div className="office-dash__page flex flex-col gap-8">
+        <header className="flex flex-col gap-1.5">
+          <MicroLabel>
+            {isLoading
+              ? 'Loading'
+              : `${lessons.length} ${lessons.length === 1 ? 'lesson' : 'lessons'}`}
+          </MicroLabel>
+          <h1 className={OFFICE_HOME_TITLE}>Lessons</h1>
+        </header>
 
-      {isLoading ? (
-        <ul className={GRID} aria-busy>
-          <li aria-hidden className="flex flex-col gap-2.5">
-            <div className="aspect-square animate-pulse rounded-2xl bg-white/[0.04]" />
-            <div className="h-4 w-2/3 animate-pulse rounded bg-white/[0.04]" />
-          </li>
-        </ul>
-      ) : lessons.length === 0 ? (
-        <div className={OFFICE_CARD}>
-          <EmptyState
-            className="py-16"
-            titleAs="h2"
-            icon={<BookOpen />}
-            title={isError ? 'The lessons didn’t load' : 'No lessons yet'}
-            description={isError ? 'Reload the page to try again.' : undefined}
-          />
-        </div>
-      ) : (
-        <ul className={GRID}>
-          {lessons.map(({ day }) => (
-            <li key={day.id} className="flex flex-col gap-2.5">
-              <LessonCard
-                day={day}
-                eyebrow="Lesson"
-                to={lessonInspectHref(pathname, OFFICE_LESSONS_SCOPE, day.id)}
-                countryFeatures={countryFeatures}
-                songsReady={songsReady}
-              />
-              <AssignLessonMenu day={day} />
+        {isLoading ? (
+          <ul className={GRID} aria-busy>
+            <li aria-hidden className="flex flex-col gap-2.5">
+              <div className="aspect-square animate-pulse rounded-2xl bg-white/[0.04] motion-reduce:animate-none" />
+              <div className="h-4 w-2/3 animate-pulse rounded bg-white/[0.04] motion-reduce:animate-none" />
             </li>
-          ))}
-        </ul>
-      )}
+          </ul>
+        ) : lessons.length === 0 ? (
+          <div className={OFFICE_CARD}>
+            <EmptyState
+              className="py-16"
+              titleAs="h2"
+              icon={<BookOpen />}
+              title={isError ? 'The lessons didn’t load' : 'No lessons yet'}
+              description={
+                isError ? 'Reload the page to try again.' : undefined
+              }
+            />
+          </div>
+        ) : (
+          <ul className={GRID}>
+            {lessons.map(({ day }) => (
+              <li key={day.id} className="flex flex-col gap-2.5">
+                <LessonCard
+                  day={day}
+                  eyebrow="Lesson"
+                  to={lessonInspectHref(pathname, OFFICE_LESSONS_SCOPE, day.id)}
+                  countryFeatures={countryFeatures}
+                  songsReady={songsReady}
+                />
+                <AssignLessonMenu day={day} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 };

@@ -25,6 +25,7 @@ import {
 } from '@/components/ui/dialog';
 import { OFFICE_LESSONS_SCOPE } from '@/constants/officeScopes';
 import { OfficeRoutes, TeacherRoutes } from '@/constants/routes';
+import { useReturnFocus } from '@/daw/ui/useReturnFocus';
 import { useLocalPlan } from '@/features/classroom/plan/useLocalPlan';
 import { useMyClassrooms } from '@/hooks/data';
 import { newClassHref, officeSectionHref } from '../frame/officeNav';
@@ -53,6 +54,9 @@ export const OfficeCommandPalette = ({
   const navigate = useNavigate();
   const { classrooms } = useMyClassrooms();
   const { listDays } = useLocalPlan();
+  // Opened from a button or by ⌘K, not from a trigger of its own, so the
+  // dialog would leave the focus on the page's body when it shut.
+  const focus = useReturnFocus();
   const go = (to: string) => {
     onOpenChange(false);
     navigate(to);
@@ -69,7 +73,11 @@ export const OfficeCommandPalette = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="overflow-hidden p-0">
+      <DialogContent
+        className="overflow-hidden p-0 motion-reduce:!animate-none"
+        onOpenAutoFocus={focus.capture}
+        onCloseAutoFocus={focus.restore}
+      >
         <DialogTitle className="sr-only">Search the Office</DialogTitle>
         <DialogDescription className="sr-only">
           Jump to a page, a class or a lesson, or start something new.

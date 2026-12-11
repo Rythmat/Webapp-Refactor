@@ -1,8 +1,7 @@
 import { Check, ChevronDown, LayoutGrid, Plus } from 'lucide-react';
-import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useMemo, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { cn } from '@/components/utilities';
-import { TeacherRoutes } from '@/constants/routes';
 import {
   Menu,
   MenuContent,
@@ -16,44 +15,73 @@ import { CreateClassroomDialog } from '@/features/teacher/components/CreateClass
 import { useClassroom, useMyClassrooms } from '@/hooks/data';
 import { useOnClassCreated } from '../classes/useOnClassCreated';
 import { ClassCover } from '../ui/ClassCover';
-import { officeSectionHref } from './officeNav';
+import { OFFICE_TYPE } from '../ui/styles';
+import { officeSectionHref, switchClassHref } from './officeNav';
 
 /**
- * The class in the top rail's crumb, as a switcher: every class the teacher
- * runs (each opens on its Overview), All classes, and New class.
+ * The classes in the top rail, as a switcher, on every Office page (owner,
+ * 2026-12-11: it used to appear only once inside a class, so the Office
+ * itself had no way to the classes but its last section). Inside a class it
+ * names the class; on the Office's own pages it reads "Classes". Every
+ * class the teacher runs, All classes, and New class.
  */
-export const ClassSwitcher = ({ classroomId }: { classroomId: string }) => {
+export const ClassSwitcher = ({
+  classroomId,
+}: {
+  /** The class the teacher is in, or null on the Office's own pages. */
+  classroomId: string | null;
+}) => {
   const navigate = useNavigate();
-  const { data: classroom } = useClassroom(classroomId);
+  const { pathname } = useLocation();
+  const { data: classroom } = useClassroom(classroomId ?? undefined);
   const { classrooms } = useMyClassrooms();
   const [createOpen, setCreateOpen] = useState(false);
   const onCreated = useOnClassCreated();
-  const name = classroom?.name ?? 'Class';
+  const name = classroomId ? (classroom?.name ?? 'Class') : 'Classes';
+  // In the order the dashboard and the week list them.
+  const sorted = useMemo(
+    () => [...classrooms].sort((a, b) => a.name.localeCompare(b.name)),
+    [classrooms],
+  );
 
   return (
     <>
       <Menu>
         <MenuTrigger
-          aria-label={`${name}: switch class`}
+          aria-label={classroomId ? `${name}: switch class` : 'Go to a class'}
           className={cn(
-            'group inline-flex h-9 min-w-0 items-center gap-2 rounded-full bg-daw-pill pl-1.5 pr-3 text-[0.8125rem] text-daw-text hover:bg-daw-hover',
+            'group inline-flex h-9 min-w-0 items-center gap-2 rounded-full bg-daw-pill pr-3 text-[0.8125rem] text-daw-text hover:bg-daw-hover',
+            classroomId ? 'pl-1.5' : 'pl-3',
             TRANSITION,
             FOCUS_RING,
           )}
         >
-          <ClassCover
-            classroomId={classroomId}
-            className="size-6 rounded-full"
-          />
-          <span className="min-w-0 truncate">{name}</span>
+          {classroomId ? (
+            <ClassCover
+              classroomId={classroomId}
+              className="size-6 rounded-full"
+            />
+          ) : (
+            <LayoutGrid aria-hidden className="size-4 text-daw-text-2" />
+          )}
+          <span
+            className={cn('min-w-0 truncate', !classroomId && 'max-sm:sr-only')}
+          >
+            {name}
+          </span>
           <ChevronDown
             aria-hidden
             className="size-3.5 shrink-0 text-daw-text-3 transition-transform group-data-[state=open]:rotate-180"
           />
         </MenuTrigger>
-        <MenuContent align="start" sideOffset={6} className="w-64">
+        {/* Drawn outside the page, so it takes the Office's type itself. */}
+        <MenuContent
+          align="start"
+          sideOffset={6}
+          className={cn(OFFICE_TYPE, 'w-64')}
+        >
           <MenuLabel>Your classes</MenuLabel>
-          {classrooms.map((c) => (
+          {sorted.map((c) => (
             <MenuItem
               key={c.id}
               icon={
@@ -61,9 +89,7 @@ export const ClassSwitcher = ({ classroomId }: { classroomId: string }) => {
               }
               onSelect={() => {
                 if (c.id !== classroomId) {
-                  navigate(
-                    TeacherRoutes.classroomDashboard({ classroomId: c.id }),
-                  );
+                  navigate(switchClassHref(pathname, c.id));
                 }
               }}
             >

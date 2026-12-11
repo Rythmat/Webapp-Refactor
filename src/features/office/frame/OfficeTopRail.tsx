@@ -16,7 +16,8 @@ const isMac =
 
 /**
  * The top rail, as the Studio's and the Globe's: where the teacher is (the
- * Office, then the class as a switcher) on the left; search in the middle,
+ * Office, then the class as a switcher; on the Office's own pages the same
+ * switcher, to reach any class) on the left; search in the middle,
  * looking like a field so nobody needs the shortcut to find it; and on the
  * right the device badge and the class's Go Live. The account is the app
  * rail's (owner, 2026-11-10), opened from the left end.
@@ -67,7 +68,10 @@ export const OfficeTopRail = ({
           Office
         </span>
       </Link>
-      {nav.scope === 'class' && (
+      {/* The classes, from every Office page (owner, 2026-12-11): inside a
+          class it names it, after the crumb's chevron; on the Office's own
+          pages it is the way to any class, without scrolling to them. */}
+      {nav.scope === 'class' ? (
         <>
           <ChevronRight
             aria-hidden
@@ -75,6 +79,8 @@ export const OfficeTopRail = ({
           />
           <ClassSwitcher classroomId={nav.classroomId} />
         </>
+      ) : (
+        <ClassSwitcher classroomId={null} />
       )}
     </div>
 

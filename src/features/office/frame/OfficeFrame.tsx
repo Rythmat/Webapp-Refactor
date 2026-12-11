@@ -2,15 +2,17 @@ import {
   Suspense,
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
 } from 'react';
-import { Outlet, useLocation } from 'react-router-dom';
+import { Outlet, useLocation, useNavigationType } from 'react-router-dom';
 import {
   FRAME_PX,
   TOP_BAR_HEIGHT,
 } from '@/components/atlas/layout/frameGeometry';
+import { OfficeRoutes } from '@/constants/routes';
 import { DashboardContentSkeleton } from '@/layouts/DashboardLayout';
 import { OfficeInspector } from '../inspector/OfficeInspector';
 import { OfficeCommandPalette } from '../palette/OfficeCommandPalette';
@@ -31,6 +33,83 @@ const GRID: React.CSSProperties = {
   gridTemplateAreas: '"top top" "stage insp" "bottom bottom"',
   gridTemplateRows: `${TOP_BAR_HEIGHT} minmax(0,1fr) ${FRAME_PX.bottom}px`,
   gridTemplateColumns: 'minmax(0,1fr) auto',
+};
+
+/**
+ * The stage scrolls, not the window, so the browser's own scroll
+ * restoration does not reach it. A new page starts at its top; but the
+ * Office's dashboard, and any page come back to with Back, open where they
+ * were left (owner, 2026-12-11: from a class back to the Office, a teacher
+ * used to land at the top and scroll down to the classes again).
+ *
+ * The page comes back a little at a time (its classes are read as it
+ * draws), so the place is put back as soon as the page is tall enough, for
+ * up to a second, and not at all once the teacher scrolls on their own.
+ * (Checked each frame rather than by watching a wrapper's size: a wrapper
+ * round the page would break the pages that fill the stage, the editor's.)
+ */
+const useStageScroll = (
+  stageRef: React.RefObject<HTMLElement | null>,
+  pathname: string,
+) => {
+  const navigationType = useNavigationType();
+  const { hash } = useLocation();
+  const saved = useRef(new Map<string, number>());
+  const current = useRef<string | null>(null);
+
+  // Where each page is, kept as it scrolls: read when a page is left, the
+  // place would already be cut short by the next page's height.
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const onScroll = () => {
+      if (current.current) saved.current.set(current.current, stage.scrollTop);
+    };
+    stage.addEventListener('scroll', onScroll, { passive: true });
+    return () => stage.removeEventListener('scroll', onScroll);
+  }, [stageRef]);
+
+  useLayoutEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    current.current = pathname;
+
+    // A link to one of the page's sections (#week) goes there instead.
+    const target =
+      !hash && (navigationType === 'POP' || pathname === OfficeRoutes.root())
+        ? (saved.current.get(pathname) ?? 0)
+        : 0;
+    stage.scrollTo({ top: target });
+    if (target === 0) return;
+
+    // Each frame for up to a second, until the page is tall enough.
+    const until = performance.now() + 1000;
+    let frame = 0;
+    const stop = () => {
+      cancelAnimationFrame(frame);
+      stage.removeEventListener('wheel', stop);
+      stage.removeEventListener('touchstart', stop);
+      stage.removeEventListener('keydown', stop);
+    };
+    const settle = () => {
+      stage.scrollTo({ top: target });
+      if (
+        Math.abs(stage.scrollTop - target) <= 1 ||
+        performance.now() > until
+      ) {
+        stop();
+        return;
+      }
+      frame = requestAnimationFrame(settle);
+    };
+    frame = requestAnimationFrame(settle);
+    // The teacher's own scroll wins.
+    stage.addEventListener('wheel', stop, { passive: true });
+    stage.addEventListener('touchstart', stop, { passive: true });
+    stage.addEventListener('keydown', stop);
+    return stop;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pathname]);
 };
 
 export const OfficeFrame = () => {
@@ -59,10 +138,7 @@ export const OfficeFrame = () => {
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
-  // The stage scrolls, not the window: a new page starts at its top.
-  useEffect(() => {
-    stageRef.current?.scrollTo({ top: 0 });
-  }, [pathname]);
+  useStageScroll(stageRef, pathname);
 
   if (!nav) return null;
 

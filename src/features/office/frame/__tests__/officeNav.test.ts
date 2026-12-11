@@ -8,6 +8,7 @@ import {
   officeSectionHref,
   officeSectionId,
   retiredOfficeHref,
+  switchClassHref,
 } from '../officeNav';
 
 describe('officeNav', () => {
@@ -162,5 +163,30 @@ describe('isOfficePresentPath', () => {
     expect(isOfficePresentPath('/office/c1/present/d1')).toBe(true);
     expect(isOfficePresentPath('/office/c1/plan/d1')).toBe(false);
     expect(isOfficePresentPath('/office/c1/sessions/s1/projector')).toBe(false);
+  });
+});
+
+describe('switchClassHref', () => {
+  it('keeps the tab the teacher is on', () => {
+    expect(switchClassHref('/office/c1/progress', 'c2')).toBe(
+      '/office/c2/progress',
+    );
+    expect(switchClassHref('/office/c1/students', 'c2')).toBe(
+      '/office/c2/students',
+    );
+    expect(switchClassHref('/office/c1', 'c2')).toBe('/office/c2');
+  });
+
+  it('gives a deep page way to its tab', () => {
+    expect(switchClassHref('/office/c1/plan/d1', 'c2')).toBe('/office/c2/plan');
+    expect(switchClassHref('/office/c1/assignments/a1/progress', 'c2')).toBe(
+      '/office/c2/assignments',
+    );
+    expect(switchClassHref('/office/c1/sessions/s1', 'c2')).toBe('/office/c2');
+  });
+
+  it('opens a class on its Overview from the Office’s own pages', () => {
+    expect(switchClassHref('/office', 'c2')).toBe('/office/c2');
+    expect(switchClassHref('/office/lessons', 'c2')).toBe('/office/c2');
   });
 });

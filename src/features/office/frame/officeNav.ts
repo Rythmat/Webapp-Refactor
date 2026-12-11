@@ -206,3 +206,20 @@ export const isOfficePresentPath = (pathname: string): boolean =>
 /** A page drawn in the Office's frame (rails, stage, Inspector). */
 export const isOfficeFramePath = (pathname: string): boolean =>
   officeNav(pathname) !== null && !PROJECTED.test(pathname);
+
+/**
+ * Where a class opens from the switcher: on the page the teacher is on, in
+ * the other class (owner, 2026-12-11). From Progress of one class to
+ * Progress of the next is one pick, as Vercel's project switcher keeps the
+ * view; teachers install an extension for this in Google Classroom. A deep
+ * page (a lesson's editor, a session) gives way to its tab, and the Office's
+ * own pages open the class on its Overview.
+ */
+export const switchClassHref = (pathname: string, classroomId: string) => {
+  const nav = officeNav(pathname);
+  const same =
+    nav?.scope === 'class'
+      ? classTabs(classroomId).find((t) => t.id === nav.active)
+      : undefined;
+  return same?.to ?? TeacherRoutes.classroomDashboard({ classroomId });
+};

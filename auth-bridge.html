@@ -1,0 +1,16 @@
+<!doctype html>
+<!--
+  The sign-in bridge: loaded in a hidden iframe by the homepage popup on
+  musicatlas.io, to make its Auth0 password requests from the app host.
+  See src/auth/authBridge/protocol.ts.
+-->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="robots" content="noindex" />
+    <title>Music Atlas</title>
+  </head>
+  <body>
+    <script type="module" src="/src/auth/authBridge/main.ts"></script>
+  </body>
+</html>

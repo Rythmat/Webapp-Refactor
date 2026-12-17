@@ -10,6 +10,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/components/utilities';
+import { useAuthContext } from '@/contexts/AuthContext';
+import { useAuthDialog } from '@/features/authentication/components/authDialogContext';
 import { LANDING_FRAME } from '@/features/landing/frame';
 import { MagneticButton } from '@/features/landing/motion/MagneticButton';
 import { featureLinks, OPEN_APP_HREF, SHOW_NAV_PAGES } from '../content/nav';
@@ -21,14 +23,67 @@ const linkCls = cn(
   'hover:after:scale-x-100 focus-visible:after:scale-x-100',
 );
 
+/** The phone bar's CTAs: a size down, so both fit beside the logo. */
+const MOBILE_CTA = 'h-8 px-3 text-sm';
+
+/**
+ * "Login" and "Join for Free", which open the sign-in and sign-up popup
+ * (AuthDialog) over the page. Someone already signed in (on the app host)
+ * gets the single "Open" into the app instead.
+ */
+const AccountCtas = ({ mobile }: { mobile: boolean }) => {
+  const { appUser } = useAuthContext();
+  const { open } = useAuthDialog();
+  const strength = mobile ? 0 : 4;
+  const className = mobile ? MOBILE_CTA : undefined;
+
+  if (appUser) {
+    return (
+      <MagneticButton
+        to={OPEN_APP_HREF}
+        tone="light"
+        size="sm"
+        strength={strength}
+        className={className}
+      >
+        Open
+      </MagneticButton>
+    );
+  }
+
+  return (
+    <div className={cn('flex items-center', mobile ? 'gap-1.5' : 'gap-2')}>
+      <MagneticButton
+        onClick={() => open('sign-in')}
+        tone="ghost"
+        size="sm"
+        strength={strength}
+        className={className}
+      >
+        Login
+      </MagneticButton>
+      <MagneticButton
+        onClick={() => open('sign-up')}
+        tone="light"
+        size="sm"
+        strength={strength}
+        className={className}
+      >
+        Join for Free
+      </MagneticButton>
+    </div>
+  );
+};
+
 /**
  * Sticky marketing nav, shared by the landing (`/`) and every `/features/*`
  * page. Transparent over the hero, then a blurred glass bar once the window
  * scrolls (Linear-style). Logo + wordmark left; a Features mega-menu (Home,
  * module pages; neutral white — color is reserved for the music
- * color system) and a magnetic "Open" CTA right. Collapses to an animated drawer
- * on mobile; the Open CTA stays visible. While `SHOW_NAV_PAGES` is off, only
- * the logo and Open show (no Features or drawer).
+ * color system) and magnetic "Login" / "Join for Free" CTAs right, which open
+ * the sign-in / sign-up popup (needs an AuthDialogProvider, see LandingShell).
+ * Collapses to an animated drawer on mobile; the CTAs stay visible. While
+ * `SHOW_NAV_PAGES` is off, only the logo and CTAs show (no Features or drawer).
  *
  * `solid` forces the glass bar on regardless of scroll. `framed` fits the whole
  * bar to the landing's framed column (`LANDING_FRAME`), rails included, so it
@@ -88,7 +143,11 @@ export const MarketingNav = ({
           className="flex items-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
         >
           <Logo className="size-8" />
-          <span className="text-lg tracking-tight text-white">Music Atlas</span>
+          {/* Dropped on the narrowest phones to make room for both CTAs (the
+              link keeps its label). */}
+          <span className="text-lg tracking-tight text-white max-[379px]:hidden">
+            Music Atlas
+          </span>
         </Link>
 
         {/* Desktop */}
@@ -134,26 +193,12 @@ export const MarketingNav = ({
               </DropdownMenuContent>
             </DropdownMenu>
           )}
-          <MagneticButton
-            to={OPEN_APP_HREF}
-            tone="light"
-            size="sm"
-            strength={4}
-          >
-            Open
-          </MagneticButton>
+          <AccountCtas mobile={false} />
         </div>
 
         {/* Mobile */}
         <div className="flex items-center gap-2 md:hidden">
-          <MagneticButton
-            to={OPEN_APP_HREF}
-            tone="light"
-            size="sm"
-            strength={0}
-          >
-            Open
-          </MagneticButton>
+          <AccountCtas mobile />
           {SHOW_NAV_PAGES && (
             <button
               type="button"

@@ -1,3 +1,4 @@
+import type { SignInHandoff } from '@/auth/signInHandoff';
 import { GetAuthMeData } from '../MusicAtlasContext/musicAtlas.generated';
 
 /**
@@ -106,6 +107,11 @@ export type AuthContextActions = {
     email: string,
     options?: { returnTo?: string },
   ) => Promise<void>;
+  /**
+   * On the app host, finishes a sign-in the homepage popup started on
+   * musicatlas.io (see src/auth/signInHandoff.ts).
+   */
+  continueSignInHandoff: (handoff: SignInHandoff) => Promise<void>;
   /** Sign-up on Auth0's page (the class and teacher join pages use it). */
   signUp: () => Promise<void>;
   /**

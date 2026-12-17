@@ -17,12 +17,17 @@ import {
   getCurrentAppSessionId,
   setCurrentAppSessionId,
 } from '@/auth/app-session-store';
+import {
+  createDatabaseAccountThroughApp,
+  requestLoginTicketThroughApp,
+} from '@/auth/authBridge/client';
 import { runBeforeSignOut } from '@/auth/beforeSignOut';
 import { DEV_AUTH_BYPASS, DEV_BYPASS_AUTH_DATA } from '@/auth/devBypass';
 import {
   clearGoogleAutoSelectSuppression,
   suppressGoogleAutoSelect,
 } from '@/auth/google/autoSelect';
+import { redirectTo } from '@/auth/google/redirect';
 import {
   markTicketAttempt,
   passwordRealm,
@@ -42,7 +47,13 @@ import {
   type SessionErrorPayload,
 } from '@/auth/session-errors';
 import { connectSessionSSE } from '@/auth/session-sse';
+import {
+  buildSignInHandoffUrl,
+  type AuthRedirectParams,
+  type SignInHandoff,
+} from '@/auth/signInHandoff';
 import { Env } from '@/constants/env';
+import { isMarketingHost, isMarketingPath } from '@/constants/hosts';
 import { ProfileRoutes } from '@/constants/routes';
 import { meQueryKey } from '@/hooks/data/auth/meQueryKey';
 import {
@@ -182,6 +193,7 @@ export const AuthContext = createContext<AuthContextValue>({
   signInWithUsernameAndPassword: async () => {},
   signInWithProvider: async () => {},
   signInWithGoogleHint: async () => {},
+  continueSignInHandoff: async () => {},
   signUp: async () => {},
   signUpWithEmailAndPassword: async () => ({
     status: 'rejected',
@@ -228,9 +240,11 @@ export const AuthContextProvider = ({
   const musicAtlas = useGlobalMusicAtlas({ token, appSessionId });
 
   const apiBase = Env.get('VITE_MUSIC_ATLAS_API_URL', { nullable: true }) ?? '';
+  // Signing in from a sign-in page or a public page (the homepage's popups)
+  // leads into the app, not back to that page.
   const returnTo =
     continuePath ||
-    (location.pathname.startsWith('/auth')
+    (location.pathname.startsWith('/auth') || isMarketingPath(location.pathname)
       ? ProfileRoutes.root()
       : `${location.pathname}${location.search}`);
 
@@ -401,18 +415,24 @@ export const AuthContextProvider = ({
   }, [isAuth0Authenticated, syncAuth0Token, token]);
 
   const startAuthLogin = useCallback(
-    async (
-      params?: {
-        screen_hint?: 'signup' | 'login';
-        connection?: 'google-oauth2' | 'apple';
-        login_hint?: string;
-        /** From /co/authenticate: Auth0 signs in without its page. */
-        login_ticket?: string;
-        /** The database connection the ticket's credentials were checked in. */
-        realm?: string;
-      },
-      overrideReturnTo?: string,
-    ) => {
+    async (params?: AuthRedirectParams, overrideReturnTo?: string) => {
+      if (isMarketingHost()) {
+        // musicatlas.io has no sign-in of its own (constants/hosts.ts): the
+        // app host's sign-in page starts this redirect, taking over what
+        // this tab holds for it (see src/auth/signInHandoff.ts).
+        const signupProfile = peekPendingSignupProfile() ?? undefined;
+        clearPendingSignupProfile();
+        redirectTo(
+          buildSignInHandoffUrl({
+            params: params ?? {},
+            returnTo: overrideReturnTo || returnTo,
+            attempt: takeTicketAttempt() ?? undefined,
+            signupProfile,
+          }),
+        );
+        return;
+      }
+
       if (isAuth0Loading) {
         return;
       }
@@ -596,13 +616,17 @@ export const AuthContextProvider = ({
         if (ticketsUnsupported(domain)) return await onAuth0Page();
 
         const realm = passwordRealm();
-        const result = await requestLoginTicket({
-          domain,
-          clientId: Env.get('VITE_AUTH0_CLIENT_ID'),
-          realm,
-          email,
-          password,
-        });
+        // Auth0 doesn't take these requests from the marketing host (the
+        // homepage popup): the app host's bridge makes them there.
+        const result = isMarketingHost()
+          ? await requestLoginTicketThroughApp(email, password)
+          : await requestLoginTicket({
+              domain,
+              clientId: Env.get('VITE_AUTH0_CLIENT_ID'),
+              realm,
+              email,
+              password,
+            });
         if (result.ok) {
           markTicketAttempt({ email, returnTo });
           await startAuthLogin({ login_ticket: result.loginTicket, realm });
@@ -668,6 +692,41 @@ export const AuthContextProvider = ({
     [startAuthLogin],
   );
 
+  /**
+   * The app host's half of a sign-in the homepage popup started on
+   * musicatlas.io (see src/auth/signInHandoff.ts): takes over the sign-up
+   * profile and ticket sign-in the popup's tab was holding, then starts the
+   * redirect the popup asked for.
+   */
+  const continueSignInHandoff = useCallback(
+    async ({
+      params,
+      returnTo: next,
+      attempt,
+      signupProfile,
+    }: SignInHandoff) => {
+      if (signupProfile) savePendingSignupProfile(signupProfile);
+      let redirect = params;
+      if (params.login_ticket && attempt) {
+        // As in signInWithEmailAndPassword: in a browser that can't finish a
+        // ticket sign-in, Auth0's page with the email filled in instead.
+        const domain = Env.get('VITE_AUTH0_DOMAIN');
+        if (takeTicketAttempt()) rememberTicketsUnsupported(domain);
+        if (ticketsUnsupported(domain)) {
+          redirect = { screen_hint: 'login', login_hint: attempt.email };
+        } else {
+          markTicketAttempt(attempt);
+        }
+      }
+      try {
+        await startAuthLogin(redirect, next);
+      } catch {
+        setError(LOGIN_FAILED);
+      }
+    },
+    [startAuthLogin],
+  );
+
   const signUp = useCallback(async () => {
     try {
       await startAuthLogin({ screen_hint: 'signup' });
@@ -689,13 +748,17 @@ export const AuthContextProvider = ({
       }
 
       try {
-        const created = await createDatabaseAccount({
-          domain: Env.get('VITE_AUTH0_DOMAIN'),
-          clientId: Env.get('VITE_AUTH0_CLIENT_ID'),
-          connection: passwordRealm(),
-          email: profile.email,
-          password,
-        });
+        // As in signInWithEmailAndPassword: through the app host's bridge
+        // from the homepage popup.
+        const created = isMarketingHost()
+          ? await createDatabaseAccountThroughApp(profile.email, password)
+          : await createDatabaseAccount({
+              domain: Env.get('VITE_AUTH0_DOMAIN'),
+              clientId: Env.get('VITE_AUTH0_CLIENT_ID'),
+              connection: passwordRealm(),
+              email: profile.email,
+              password,
+            });
         if (!created.ok && created.reason === 'rejected') {
           return { status: 'rejected', message: created.message };
         }
@@ -941,6 +1004,7 @@ export const AuthContextProvider = ({
       signInWithUsernameAndPassword,
       signInWithProvider,
       signInWithGoogleHint,
+      continueSignInHandoff,
       signUp,
       signUpWithEmailAndPassword,
       signUpAsTeacher,
@@ -954,6 +1018,7 @@ export const AuthContextProvider = ({
     signInWithUsernameAndPassword,
     signInWithProvider,
     signInWithGoogleHint,
+    continueSignInHandoff,
     signOut,
     signUp,
     signUpWithEmailAndPassword,

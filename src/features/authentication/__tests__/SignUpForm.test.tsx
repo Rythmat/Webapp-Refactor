@@ -127,6 +127,26 @@ describe('the page', () => {
       'href',
       '/auth/sign-in?continue=/studio',
     );
+    expect(screen.getByRole('link', { name: 'Terms' })).not.toHaveAttribute(
+      'target',
+    );
+  });
+
+  it('in the homepage popup, switches to log in in place', () => {
+    const onSwitch = vi.fn();
+    render(
+      <MemoryRouter>
+        <SignUpForm popup={{ onSwitch }} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole('link', { name: 'Log in' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(onSwitch).toHaveBeenCalledOnce();
+    expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute(
+      'target',
+      '_blank',
+    );
   });
 });
 

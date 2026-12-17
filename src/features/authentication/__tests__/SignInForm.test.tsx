@@ -116,6 +116,30 @@ describe('without Google Identity Services', () => {
     ).toHaveAttribute('href', '/auth/sign-up');
     expect(auth.signUp).not.toHaveBeenCalled();
   });
+
+  it('in the homepage popup, switches to sign-up in place', () => {
+    cfg.enabled = false;
+    const onSwitch = vi.fn();
+    render(
+      <MemoryRouter>
+        <SignInForm popup={{ onSwitch }} />
+      </MemoryRouter>,
+    );
+
+    expect(
+      screen.queryByRole('link', { name: 'Create an account' }),
+    ).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
+    expect(onSwitch).toHaveBeenCalledOnce();
+    // Terms and Privacy leave the popup as it is.
+    expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute(
+      'target',
+      '_blank',
+    );
+    expect(
+      screen.getByRole('link', { name: 'Privacy Policy' }),
+    ).toHaveAttribute('target', '_blank');
+  });
 });
 
 describe('username or email and password', () => {

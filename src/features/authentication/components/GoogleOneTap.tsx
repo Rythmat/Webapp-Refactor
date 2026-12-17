@@ -13,6 +13,7 @@ import { useGoogleIdentity } from '@/auth/google/useGoogleIdentity';
 import { isMarketingHost } from '@/constants/hosts';
 import { AuthRoutes, ProfileRoutes } from '@/constants/routes';
 import { useAuthContext } from '@/contexts/AuthContext';
+import { useAuthDialogMode } from './authDialogContext';
 
 /**
  * Google One Tap on the landing and marketing pages, for signed-out visitors
@@ -23,6 +24,10 @@ import { useAuthContext } from '@/contexts/AuthContext';
  * A tap starts the Auth0 Google login with the picked email as `login_hint`.
  * On musicatlas.io, which has no sign-in, it first hands over to the app
  * host's sign-in page (see hintHandoff).
+ *
+ * It steps aside while the Login / Join for Free popup is open: the popup's
+ * sign-in form runs Google sign-in itself, and GIS serves one surface at a
+ * time. It takes over again once the popup closes.
  */
 export const GoogleOneTap = () => {
   const {
@@ -31,6 +36,7 @@ export const GoogleOneTap = () => {
     appUser,
     signInWithGoogleHint,
   } = useAuthContext();
+  const popupOpen = useAuthDialogMode() !== null;
   // Quiet for the rest of the tab session after signing out.
   const [quiet] = useState(() => isOneTapQuiet());
   const handledRef = useRef(false);
@@ -61,7 +67,8 @@ export const GoogleOneTap = () => {
       !isBootstrapLoading &&
       !isAuth0Authenticated &&
       !appUser &&
-      !quiet,
+      !quiet &&
+      !popupOpen,
     load: 'idle',
     oneTap: true,
     promptDelayMs: 1500,

@@ -13,7 +13,7 @@
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "generate:api": "tsx -r dotenv/config .swagger/generate.ts",
     "knip": "knip",
-    "lint": "no-hats package.json && prettier . --check && eslint . --max-warnings 0 && tsc -b",
+    "lint": "no-hats package.json && prettier . --check && eslint . --max-warnings 0 && node --max-old-space-size=8192 node_modules/typescript/bin/tsc -b",
     "predev": "stay-fresh check --install && npm run generate:api",
     "prepare": "node .husky/install.mjs",
     "preview": "vite preview",

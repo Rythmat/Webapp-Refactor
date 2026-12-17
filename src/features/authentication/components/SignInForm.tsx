@@ -37,6 +37,11 @@ import {
   AUTH_PRIMARY_BUTTON,
   AUTH_TEXT_LINK,
 } from '@/layouts/AuthLayout/authStyles';
+import {
+  AuthFormSwitch,
+  legalLinkTarget,
+  type AuthFormPopup,
+} from './AuthFormSwitch';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
 type Pending = 'password' | 'google' | 'auth0';
@@ -51,8 +56,10 @@ type Pending = 'password' | 'google' | 'auth0';
  * Every way in still ends at /auth/callback with Auth0 tokens: the password
  * form's ticket and a Google pick (its email goes to Auth0's Google login as
  * `login_hint`, see signInWithGoogleHint) both ride Auth0's usual redirect.
+ *
+ * The homepage's Login popup (AuthDialog) shows it too, with `popup` set.
  */
-export const SignInForm = () => {
+export const SignInForm = ({ popup }: { popup?: AuthFormPopup } = {}) => {
   const {
     signInWithEmailAndPassword,
     signInOnAuth0Page,
@@ -300,16 +307,13 @@ export const SignInForm = () => {
 
         <p className="mt-1 text-sm text-white/55">
           New to Music Atlas?{' '}
-          <Link
-            className={cn(
-              AUTH_TEXT_LINK,
-              pending && 'pointer-events-none opacity-50',
-            )}
-            aria-disabled={pending ? true : undefined}
+          <AuthFormSwitch
+            popup={popup}
+            disabled={Boolean(pending)}
             to={{ pathname: AuthRoutes.signUp(), search: location.search }}
           >
             Create an account
-          </Link>
+          </AuthFormSwitch>
         </p>
       </div>
 
@@ -330,11 +334,19 @@ export const SignInForm = () => {
 
       <p className="mt-8 max-w-[340px] text-xs leading-relaxed text-white/40">
         By continuing, you agree to our{' '}
-        <Link className={AUTH_TEXT_LINK} to={LegalRoutes.termsOfService()}>
+        <Link
+          className={AUTH_TEXT_LINK}
+          to={LegalRoutes.termsOfService()}
+          {...legalLinkTarget(popup)}
+        >
           Terms
         </Link>{' '}
         and{' '}
-        <Link className={AUTH_TEXT_LINK} to={LegalRoutes.privacyPolicy()}>
+        <Link
+          className={AUTH_TEXT_LINK}
+          to={LegalRoutes.privacyPolicy()}
+          {...legalLinkTarget(popup)}
+        >
           Privacy Policy
         </Link>
         .

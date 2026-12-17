@@ -37,6 +37,11 @@ import {
   type SignUpProblems,
   type SignUpValues,
 } from '../signUpProfile';
+import {
+  AuthFormSwitch,
+  legalLinkTarget,
+  type AuthFormPopup,
+} from './AuthFormSwitch';
 import { BirthdayPicker } from './BirthdayPicker';
 
 const EMPTY: SignUpValues = {
@@ -93,8 +98,11 @@ const Field = ({
  * Auth0 from the page and signed straight in (see
  * signUpWithEmailAndPassword); the name, nickname and birthday are saved to
  * it once it's signed in. Under-13s are turned away here and again by the API.
+ *
+ * The homepage's Join for Free popup (AuthDialog) shows it too, with `popup`
+ * set.
  */
-export const SignUpForm = () => {
+export const SignUpForm = ({ popup }: { popup?: AuthFormPopup } = {}) => {
   const { signUpWithEmailAndPassword } = useAuthContext();
   const location = useLocation();
 
@@ -328,16 +336,13 @@ export const SignUpForm = () => {
 
         <p className="mt-1 text-sm text-white/55">
           Already have an account?{' '}
-          <Link
-            className={cn(
-              AUTH_TEXT_LINK,
-              pending && 'pointer-events-none opacity-50',
-            )}
-            aria-disabled={pending || undefined}
+          <AuthFormSwitch
+            popup={popup}
+            disabled={pending}
             to={{ pathname: AuthRoutes.signIn(), search: location.search }}
           >
             Log in
-          </Link>
+          </AuthFormSwitch>
         </p>
       </div>
 
@@ -347,11 +352,19 @@ export const SignUpForm = () => {
 
       <p className="mt-8 max-w-[340px] text-xs leading-relaxed text-white/40">
         By creating an account, you agree to our{' '}
-        <Link className={AUTH_TEXT_LINK} to={LegalRoutes.termsOfService()}>
+        <Link
+          className={AUTH_TEXT_LINK}
+          to={LegalRoutes.termsOfService()}
+          {...legalLinkTarget(popup)}
+        >
           Terms
         </Link>{' '}
         and{' '}
-        <Link className={AUTH_TEXT_LINK} to={LegalRoutes.privacyPolicy()}>
+        <Link
+          className={AUTH_TEXT_LINK}
+          to={LegalRoutes.privacyPolicy()}
+          {...legalLinkTarget(popup)}
+        >
           Privacy Policy
         </Link>
         .

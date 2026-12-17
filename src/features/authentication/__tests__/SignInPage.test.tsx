@@ -3,6 +3,10 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  buildSignInHandoffUrl,
+  type SignInHandoff,
+} from '@/auth/signInHandoff';
 import { SignInPage } from '../SignInPage';
 
 /**
@@ -15,6 +19,7 @@ const auth = vi.hoisted(() => ({
   isAuth0Loading: false,
   isAuth0Authenticated: false,
   signInWithGoogleHint: vi.fn(async () => {}),
+  continueSignInHandoff: vi.fn(async () => {}),
 }));
 vi.mock('@/contexts/AuthContext', () => ({ useAuthContext: () => auth }));
 vi.mock('../components/SignInForm', () => ({
@@ -80,6 +85,79 @@ describe('SignInPage', () => {
   it('falls back to the form when the attempt errors', () => {
     auth.error = 'Google sign-in failed. Please try again.';
     renderAt(hintFor('ada@gmail.com'));
+    expect(screen.getByTestId('sign-in-form')).toBeInTheDocument();
+  });
+});
+
+/**
+ * The homepage popup's sign-in handed over from musicatlas.io
+ * (`#sign_in=…`, see signInHandoff) goes straight on to Auth0, once, and
+ * leaves nothing in the URL; from anywhere else it's ignored.
+ */
+describe('SignInPage with a handoff from the homepage popup', () => {
+  const HANDOFF: SignInHandoff = {
+    params: {
+      login_ticket: 'ticket-1',
+      realm: 'Username-Password-Authentication',
+    },
+    returnTo: '/home',
+    attempt: { email: 'ada@example.com', returnTo: '/home' },
+  };
+
+  const setReferrer = (value: string) =>
+    Object.defineProperty(document, 'referrer', {
+      value,
+      configurable: true,
+    });
+
+  const handoffAt = (t = Date.now()) =>
+    new URL(buildSignInHandoffUrl(HANDOFF, t)).hash;
+
+  beforeEach(() => setReferrer('https://musicatlas.io/'));
+  afterEach(() => setReferrer(''));
+
+  it('continues a fresh handoff once and strips it from the URL', () => {
+    renderAt(`/auth/sign-in${handoffAt()}`);
+    expect(screen.getByRole('status')).toHaveTextContent('Signing you in…');
+    expect(auth.continueSignInHandoff).toHaveBeenCalledOnce();
+    expect(auth.continueSignInHandoff).toHaveBeenCalledWith(HANDOFF);
+    expect(auth.signInWithGoogleHint).not.toHaveBeenCalled();
+    expect(screen.getByTestId('hash').textContent).toBe('');
+  });
+
+  it('ignores one from anywhere but the marketing host (but still strips it)', () => {
+    setReferrer('https://evil.example/');
+    renderAt(`/auth/sign-in${handoffAt()}`);
+    expect(screen.getByTestId('sign-in-form')).toBeInTheDocument();
+    expect(auth.continueSignInHandoff).not.toHaveBeenCalled();
+    expect(screen.getByTestId('hash').textContent).toBe('');
+  });
+
+  it('ignores a stale one', () => {
+    renderAt(`/auth/sign-in${handoffAt(Date.now() - 10 * 60_000)}`);
+    expect(screen.getByTestId('sign-in-form')).toBeInTheDocument();
+    expect(auth.continueSignInHandoff).not.toHaveBeenCalled();
+  });
+
+  it('waits for Auth0 to load', () => {
+    auth.isAuth0Loading = true;
+    const view = renderAt(`/auth/sign-in${handoffAt()}`);
+    expect(auth.continueSignInHandoff).not.toHaveBeenCalled();
+    auth.isAuth0Loading = false;
+    view.rerender(
+      <StrictMode>
+        <MemoryRouter initialEntries={['/auth/sign-in']}>
+          <SignInPage />
+        </MemoryRouter>
+      </StrictMode>,
+    );
+    expect(auth.continueSignInHandoff).toHaveBeenCalledOnce();
+  });
+
+  it('does not restart sign-in for someone already signed in', () => {
+    auth.isAuth0Authenticated = true;
+    renderAt(`/auth/sign-in${handoffAt()}`);
+    expect(auth.continueSignInHandoff).not.toHaveBeenCalled();
     expect(screen.getByTestId('sign-in-form')).toBeInTheDocument();
   });
 });

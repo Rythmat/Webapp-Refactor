@@ -24,6 +24,14 @@ import {
   suppressGoogleAutoSelect,
 } from '@/auth/google/autoSelect';
 import {
+  markTicketAttempt,
+  passwordRealm,
+  rememberTicketsUnsupported,
+  requestLoginTicket,
+  takeTicketAttempt,
+  ticketsUnsupported,
+} from '@/auth/passwordLogin';
+import {
   onSessionError,
   type SessionErrorPayload,
 } from '@/auth/session-errors';
@@ -49,8 +57,11 @@ import {
   AuthContextValue,
   CreateStudentParams,
   CreateTeacherParams,
+  PasswordSignInResult,
   UserRole,
 } from './types';
+
+const LOGIN_FAILED = 'Login attempt failed. Please try again.';
 
 const getApiErrorMessage = (value: unknown): string | null => {
   if (!value || typeof value !== 'object') {
@@ -141,7 +152,11 @@ export const AuthContext = createContext<AuthContextValue>({
   isBootstrapLoading: false,
   appUser: null,
   setToken: () => {},
-  signInWithEmailAndPassword: async () => {},
+  signInWithEmailAndPassword: async () => ({
+    status: 'rejected',
+    message: LOGIN_FAILED,
+  }),
+  signInOnAuth0Page: async () => {},
   signInWithUsernameAndPassword: async () => {},
   signInWithProvider: async () => {},
   signInWithGoogleHint: async () => {},
@@ -365,6 +380,10 @@ export const AuthContextProvider = ({
         screen_hint?: 'signup' | 'login';
         connection?: 'google-oauth2' | 'apple';
         login_hint?: string;
+        /** From /co/authenticate: Auth0 signs in without its page. */
+        login_ticket?: string;
+        /** The database connection the ticket's credentials were checked in. */
+        realm?: string;
       },
       overrideReturnTo?: string,
     ) => {
@@ -380,6 +399,9 @@ export const AuthContextProvider = ({
           ...(params?.screen_hint ? { screen_hint: params.screen_hint } : {}),
           ...(params?.connection ? { connection: params.connection } : {}),
           ...(params?.login_hint ? { login_hint: params.login_hint } : {}),
+          ...(params?.login_ticket
+            ? { login_ticket: params.login_ticket, realm: params.realm }
+            : {}),
         },
       });
     },
@@ -512,15 +534,66 @@ export const AuthContextProvider = ({
     );
   }, [meQuery.error, meQuery.isError]);
 
-  const signInWithEmailAndPassword = useCallback(
-    async (_email: string, _password: string) => {
+  const signInOnAuth0Page = useCallback(
+    async (email?: string) => {
       try {
-        await startAuthLogin({ screen_hint: 'login' });
+        await startAuthLogin({
+          screen_hint: 'login',
+          ...(email ? { login_hint: email } : {}),
+        });
       } catch {
-        setError('Login attempt failed. Please try again.');
+        setError(LOGIN_FAILED);
       }
     },
     [startAuthLogin],
+  );
+
+  const signInWithEmailAndPassword = useCallback(
+    async (email: string, password: string): Promise<PasswordSignInResult> => {
+      if (isAuth0Loading) {
+        // startAuthLogin would do nothing yet.
+        return {
+          status: 'rejected',
+          message: 'Sign-in is still starting. Please try again in a moment.',
+        };
+      }
+      const domain = Env.get('VITE_AUTH0_DOMAIN');
+      const onAuth0Page = async (): Promise<PasswordSignInResult> => {
+        await startAuthLogin({ screen_hint: 'login', login_hint: email });
+        return { status: 'redirecting' };
+      };
+
+      try {
+        // A ticket sign-in from this tab that never came back (Auth0 stopped
+        // on its own error page): this browser can't finish them.
+        if (takeTicketAttempt()) rememberTicketsUnsupported(domain);
+        if (ticketsUnsupported(domain)) return await onAuth0Page();
+
+        const realm = passwordRealm();
+        const result = await requestLoginTicket({
+          domain,
+          clientId: Env.get('VITE_AUTH0_CLIENT_ID'),
+          realm,
+          email,
+          password,
+        });
+        if (result.ok) {
+          markTicketAttempt({ email, returnTo });
+          await startAuthLogin({ login_ticket: result.loginTicket, realm });
+          return { status: 'redirecting' };
+        }
+        if (result.reason === 'rejected') {
+          return { status: 'rejected', message: result.message };
+        }
+        console.warn(
+          `Password sign-in from our form is unavailable (${result.detail}); continuing on Auth0's page.`,
+        );
+        return await onAuth0Page();
+      } catch {
+        return { status: 'rejected', message: LOGIN_FAILED };
+      }
+    },
+    [isAuth0Loading, returnTo, startAuthLogin],
   );
 
   const signInWithUsernameAndPassword = useCallback(
@@ -732,6 +805,7 @@ export const AuthContextProvider = ({
       ...dataValue,
       setToken,
       signInWithEmailAndPassword,
+      signInOnAuth0Page,
       signInWithUsernameAndPassword,
       signInWithProvider,
       signInWithGoogleHint,
@@ -743,6 +817,7 @@ export const AuthContextProvider = ({
   }, [
     dataValue,
     signInWithEmailAndPassword,
+    signInOnAuth0Page,
     signInWithUsernameAndPassword,
     signInWithProvider,
     signInWithGoogleHint,

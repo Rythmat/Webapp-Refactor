@@ -1,4 +1,11 @@
-import { Layers, Network, PanelRight, type LucideIcon } from 'lucide-react';
+import {
+  BookOpen,
+  Layers,
+  Network,
+  PanelRight,
+  Route,
+  type LucideIcon,
+} from 'lucide-react';
 import type { InspectorPanelId } from '@/components/atlas/navigation/atlasFrame';
 
 /**
@@ -36,5 +43,22 @@ export const RAIL_PANELS: readonly RailPanel[] = [
   },
 ];
 
+/** Tours: a view tab on the rail rather than an icon (navigation/sections.ts). */
+export const TOURS_PANEL: RailPanel = {
+  id: 'tours',
+  title: 'Tours',
+  hint: 'Tours: pathways and guided tours through music history',
+  icon: Route,
+};
+
+/** Story, the student's own tours: a view tab too (owner, 2026-11-16). */
+export const STORY_PANEL: RailPanel = {
+  id: 'story',
+  title: 'Story',
+  hint: 'Story: build your own tour of the Globe',
+  icon: BookOpen,
+};
+
 export const railPanel = (id: InspectorPanelId): RailPanel =>
-  RAIL_PANELS.find((p) => p.id === id) ?? RAIL_PANELS[0];
+  [...RAIL_PANELS, TOURS_PANEL, STORY_PANEL].find((p) => p.id === id) ??
+  RAIL_PANELS[0];

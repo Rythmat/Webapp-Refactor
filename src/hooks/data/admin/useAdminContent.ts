@@ -65,12 +65,20 @@ export type InstrumentContentKind =
  */
 export type MusicLiteracyContentKind = 'music_literacy';
 
+/**
+ * Studio Production lessons (docs/studio-lesson-content-kind.md): the DAW
+ * lessons the console's lesson editor writes. Repo files on the dev server
+ * for now; the API joins when it adds the kind.
+ */
+export type StudioLessonContentKind = 'studio_lesson';
+
 export type ContentKind =
   | LegacyContentKind
   | RecordContentKind
   | VocabularyContentKind
   | InstrumentContentKind
-  | MusicLiteracyContentKind;
+  | MusicLiteracyContentKind
+  | StudioLessonContentKind;
 
 export type ContentStatus = 'draft' | 'published' | 'archived';
 
@@ -338,6 +346,31 @@ async function fetchWithAuth<T = unknown>(
 
   if (!res.ok) throw await contentApiErrorFrom(res);
 
+  const text = await res.text();
+  return text ? (SuperJSON.parse(text) as T) : (undefined as T);
+}
+
+/**
+ * DEV, repo mode: a read from the content API itself, the shared store,
+ * past the repo server the console saves to. For the song editor's "Load
+ * the content store's copy": edits saved there while the console saved to
+ * the store, before it was switched to repo mode (owner, 2026-11-15).
+ * Sends no artifacts header: that is the repo server's word, not this API's.
+ */
+export async function contentStoreRead<T = unknown>(
+  path: string,
+  token: string,
+): Promise<T> {
+  const base = Env.get('VITE_MUSIC_ATLAS_API_URL', { nullable: true }) ?? '';
+  const appSessionId = getCurrentAppSessionId();
+  const res = await fetch(`${base}/api/admin/content${path}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${token}`,
+      ...(appSessionId ? { 'X-App-Session': appSessionId } : {}),
+    },
+  });
+  if (!res.ok) throw await contentApiErrorFrom(res);
   const text = await res.text();
   return text ? (SuperJSON.parse(text) as T) : (undefined as T);
 }

@@ -201,6 +201,31 @@ describe('publishDay firewall (Rule 1)', () => {
     expect(ix.shareable).toBe(true);
   });
 
+  it('carries a hand-in’s audience, and nothing else on it (owner, 2026-11-13)', () => {
+    const day = makeDay();
+    day.cells.presentPerform.presentation.interactions = [
+      {
+        id: 'ix-handin',
+        type: 'showcase',
+        question: { en: 'Hand in what you’ve done so far' },
+        shareable: true,
+        showcase: { audience: 'teacher', stray: 'x' } as never,
+      },
+      {
+        id: 'ix-share',
+        type: 'showcase',
+        question: { en: 'Share your project' },
+        shareable: false,
+      },
+    ];
+    const [handIn, share] =
+      publishDay(day).cells.presentPerform.presentation.interactions!;
+    expect(handIn?.showcase).toEqual({ audience: 'teacher' });
+    // An offer is never projected (Rule 2), whatever it said.
+    expect(handIn?.shareable).toBe(false);
+    expect(share?.showcase).toBeUndefined();
+  });
+
   it('force-overrides shareable=false on any check-in interaction', () => {
     const snapshot = publishDay(makeDay());
     const reflect = snapshot.cells.respondReflectReset;
@@ -350,6 +375,44 @@ describe('publishDay deck projection', () => {
     expect(projected.accent).toBe('#a78bfa');
     expect(projected.hidePhaseLabel).toBe(true);
     expect(findForbiddenSubstring(snapshot)).toBeNull();
+  });
+
+  it('carries a slide section through publish, and only a real one', () => {
+    const day = makeDeckDay();
+    const s0 = day.deck!.slides[0] as unknown as Record<string, unknown>;
+    const s1 = day.deck!.slides[1] as unknown as Record<string, unknown>;
+    s0.section = 'connect';
+    s1.section = 'SECRET teacher note';
+    const snapshot = publishDay(day);
+    const slides = snapshot.deck!.slides as unknown as Record<
+      string,
+      unknown
+    >[];
+    expect(slides[0].section).toBe('connect');
+    expect('section' in slides[1]).toBe(false);
+    expect(JSON.stringify(snapshot)).not.toContain('SECRET');
+  });
+
+  it("carries a Showcase globe's focus as two numbers, and nothing else", () => {
+    const day = makeDeckDay();
+    const s0 = day.deck!.slides[0] as unknown as Record<string, unknown>;
+    const s1 = day.deck!.slides[1] as unknown as Record<string, unknown>;
+    s0.media = {
+      type: 'globePreview',
+      markers: [{ location: [41.59, -87.35] }],
+      focus: [41.59, -87.35],
+    };
+    s1.media = {
+      type: 'globePreview',
+      focus: [1, 'SECRET teacher note'],
+    };
+    const snapshot = publishDay(day);
+    const slides = snapshot.deck!.slides as unknown as {
+      media?: { focus?: unknown };
+    }[];
+    expect(slides[0].media?.focus).toEqual([41.59, -87.35]);
+    expect(slides[1].media && 'focus' in slides[1].media).toBe(false);
+    expect(JSON.stringify(snapshot)).not.toContain('SECRET');
   });
 
   it('carries per-block textStyle through publish (whitelisted keys only, firewall clean)', () => {

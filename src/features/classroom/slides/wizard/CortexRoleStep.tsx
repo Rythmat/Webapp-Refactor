@@ -1,30 +1,27 @@
-import { Globe2, Music, SlidersHorizontal } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { roleAvailable } from '../cortex/buildDeck';
-import type { CortexLessonPlan, GroupRole } from '../cortex/types';
-import { EYEBROW, FIELD, PANEL } from './wizardStyles';
+import { AppIcons, AppListIcons } from '@/components/icons/appIcons';
+import { MICRO_LABEL } from '@/components/kit';
+import { Select } from '@/daw/ui/Select';
+import { OFFICE_CARD } from '@/features/office/ui/styles';
+import { groupRolesFor, roleAvailable } from '../cortex/buildDeck';
+import type { CortexLessonPlan, GroupChoice } from '../cortex/types';
 
 /**
- * Step 2 — the Group Project. The teacher picks one role and the whole class
- * does it together. Each card says what this focus gives the role, and a role
- * the focus cannot support is shown with the reason, not hidden.
+ * Step 2 — the Group Project. The class votes for one of the roles on their
+ * devices (owner, 2026-11-16), or the teacher picks one; either way the whole
+ * class does it together. Each card says what this focus gives the role, and
+ * a role the focus cannot support is shown with the reason, not hidden.
  */
 
-const PremiumBadge = () => (
-  <span className="rounded-full border border-white/15 px-2 py-0.5 text-xs text-white/55">
-    Needs Premium
-  </span>
-);
-
 interface RoleCardProps {
-  role: GroupRole;
+  role: GroupChoice;
   selected: boolean;
   disabled: boolean;
   icon: ReactNode;
   title: string;
   summary: string;
-  detail: ReactNode;
-  onSelect: (role: GroupRole) => void;
+  detail?: ReactNode;
+  onSelect: (role: GroupChoice) => void;
 }
 
 const RoleCard = ({
@@ -38,7 +35,7 @@ const RoleCard = ({
   onSelect,
 }: RoleCardProps) => (
   <div
-    className={`${PANEL} flex flex-col gap-3 p-4 transition-colors ${
+    className={`${OFFICE_CARD} flex flex-col gap-3 p-4 transition-colors ${
       selected ? 'border-white/50 bg-white/[0.06]' : ''
     } ${disabled ? 'opacity-50' : ''}`}
   >
@@ -56,16 +53,16 @@ const RoleCard = ({
       </span>
       <span className="text-sm text-white/55">{summary}</span>
     </button>
-    <div className="text-sm">{detail}</div>
+    {detail && <div className="text-sm">{detail}</div>}
   </div>
 );
 
 export interface CortexRoleStepProps {
   plan: CortexLessonPlan;
-  role: GroupRole | null;
+  role: GroupChoice | null;
   tutorialId: string | undefined;
   performerRef: string | undefined;
-  onRole: (role: GroupRole) => void;
+  onRole: (role: GroupChoice) => void;
   onTutorial: (id: string) => void;
   onPerformer: (ref: string) => void;
 }
@@ -87,17 +84,28 @@ export const CortexRoleStep = ({
 
   return (
     <div className="flex flex-col gap-3">
-      <span className={EYEBROW}>The whole class does one</span>
+      <span className={MICRO_LABEL}>The whole class does one</span>
       <div
         role="radiogroup"
         aria-label="Group Project"
         className="grid gap-3 md:grid-cols-3"
       >
+        <div className="md:col-span-3">
+          <RoleCard
+            role="vote"
+            selected={role === 'vote'}
+            disabled={groupRolesFor(plan, 'vote').length < 2}
+            icon={<AppIcons.classroom className="h-4 w-4" />}
+            title="Class votes"
+            summary="The class votes on their devices for the Group Project below they want; you go to the one they pick."
+            onSelect={onRole}
+          />
+        </div>
         <RoleCard
           role="promoter"
           selected={role === 'promoter'}
           disabled={!roleAvailable(plan, 'promoter')}
-          icon={<Globe2 className="h-4 w-4" />}
+          icon={<AppIcons.globe className="h-4 w-4" />}
           title="Promoter"
           summary="Find connections on the Globe and build a mind map."
           onSelect={onRole}
@@ -120,29 +128,25 @@ export const CortexRoleStep = ({
           role="producer"
           selected={role === 'producer'}
           disabled={!roleAvailable(plan, 'producer')}
-          icon={<SlidersHorizontal className="h-4 w-4" />}
+          icon={<AppIcons.studio className="h-4 w-4" />}
           title="Producer"
           summary="Follow a production tutorial in the Studio."
           onSelect={onRole}
           detail={
             tutorial ? (
               <div className="flex flex-col gap-2">
-                <select
-                  aria-label="Studio tutorial"
+                <Select
+                  label="Studio tutorial"
                   value={tutorial.tutorial.id}
-                  onChange={(e) => onTutorial(e.target.value)}
-                  className={FIELD}
-                >
-                  {producer.map((o) => (
-                    <option key={o.tutorial.id} value={o.tutorial.id}>
-                      {o.tutorial.title}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={onTutorial}
+                  options={producer.map((o) => ({
+                    value: o.tutorial.id,
+                    label: o.tutorial.title,
+                  }))}
+                />
                 <span className="inline-flex flex-wrap items-center gap-2 text-white/55">
                   {tutorial.tutorial.estMinutes} min
                   {tutorial.genre ? ` · picked for ${tutorial.genre}` : ''}
-                  {tutorial.tutorial.needsPremium && <PremiumBadge />}
                 </span>
               </div>
             ) : (
@@ -154,30 +158,22 @@ export const CortexRoleStep = ({
           role="performer"
           selected={role === 'performer'}
           disabled={!roleAvailable(plan, 'performer')}
-          icon={<Music className="h-4 w-4" />}
+          icon={<AppListIcons.artists className="h-4 w-4" />}
           title="Performer"
           summary="Work through a Learn lesson together as a class."
           onSelect={onRole}
           detail={
             lesson ? (
               <div className="flex flex-col gap-2">
-                <select
-                  aria-label="Learn lesson"
+                <Select
+                  label="Learn lesson"
                   value={lesson.activityRef}
-                  onChange={(e) => onPerformer(e.target.value)}
-                  className={FIELD}
-                >
-                  {performer.map((o) => (
-                    <option key={o.activityRef} value={o.activityRef}>
-                      {o.label.en}
-                    </option>
-                  ))}
-                </select>
-                {lesson.needsPremium && (
-                  <span>
-                    <PremiumBadge />
-                  </span>
-                )}
+                  onValueChange={onPerformer}
+                  options={performer.map((o) => ({
+                    value: o.activityRef,
+                    label: o.label.en,
+                  }))}
+                />
               </div>
             ) : (
               <span className="text-white/55">

@@ -14,6 +14,7 @@
 import { GraduationCap } from 'lucide-react';
 import { useProgressSummary } from '@/hooks/data/progress/useProgressSummary';
 import type { DaySnapshot } from '../publish/publishDay';
+import type { InteractionResponsePayload } from '../types';
 import {
   buildCurriculumCoverage,
   collectDeckLessonRefs,
@@ -21,13 +22,18 @@ import {
 
 export interface CurriculumCoveragePanelProps {
   snapshot: DaySnapshot | undefined;
+  /** The class's answers, so a vote's untaken Group Projects drop out. */
+  responsesByEnrollment?: Readonly<
+    Record<string, Readonly<Record<string, InteractionResponsePayload>>>
+  >;
 }
 
 export const CurriculumCoveragePanel = ({
   snapshot,
+  responsesByEnrollment,
 }: CurriculumCoveragePanelProps) => {
   const { data: summary } = useProgressSummary();
-  const refs = collectDeckLessonRefs(snapshot);
+  const refs = collectDeckLessonRefs(snapshot, responsesByEnrollment);
   if (refs.length === 0) return null;
   const rows = buildCurriculumCoverage(refs, summary?.lessons ?? []);
 
@@ -35,7 +41,7 @@ export const CurriculumCoveragePanel = ({
     <section className="flex flex-col gap-3 rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5">
       <div className="flex flex-col gap-0.5">
         <h2 className="inline-flex items-center gap-2 text-base font-medium">
-          <GraduationCap className="h-4 w-4 text-[#7ecfcf]" />
+          <GraduationCap className="h-4 w-4 text-white/60" />
           Curriculum coverage
         </h2>
         <p className="text-xs text-white/40">
@@ -60,7 +66,7 @@ export const CurriculumCoveragePanel = ({
             </div>
             <div className="h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
               <div
-                className="h-full rounded-full bg-[#7ecfcf]"
+                className="h-full rounded-full bg-white"
                 style={{ width: `${row.pct}%` }}
               />
             </div>

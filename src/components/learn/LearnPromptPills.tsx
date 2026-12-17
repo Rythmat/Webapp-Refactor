@@ -16,6 +16,7 @@ import {
   GENRE_SECTIONS,
   type GenreSectionId,
 } from '@/features/learn/learnPromptSuggestions';
+import { LIGHT_OPTIONS, lightFilterOf } from '@/features/songs/songGate';
 
 /** The kinds of Learn material the bar's pills narrow it to, in the nav's
  *  order; names alone, no icons (owner, 2026-10-25). */
@@ -114,7 +115,17 @@ export const GenreSectionPills = ({
  * pills (owner, 2026-10-25). They set the URL (?difficulty=, ?genre=,
  * ?saved=), which the song list below follows (SongLibraryBody's `clear`).
  */
-export const SongFilterPills = () => {
+export const SongFilterPills = ({
+  genre = true,
+  light = false,
+}: {
+  /** The Genre pill: off on /songs, where Genre is a view (owner,
+   *  2026-11-11). */
+  genre?: boolean;
+  /** The Light pill (?light=green|red): the console's Songs library only,
+   *  where each song shows its light (songGate.ts). */
+  light?: boolean;
+} = {}) => {
   const [params, setParams] = useSearchParams();
   const set = (key: string, value: string) =>
     setParams(
@@ -138,18 +149,28 @@ export const SongFilterPills = () => {
         options={DIFFICULTY_OPTIONS}
         onChange={(v) => set('difficulty', v)}
       />
-      <PromptFilterPill
-        label="Genre"
-        value={params.get('genre') ?? 'all'}
-        options={GENRE_OPTIONS}
-        onChange={(v) => set('genre', v)}
-      />
+      {genre && (
+        <PromptFilterPill
+          label="Genre"
+          value={params.get('genre') ?? 'all'}
+          options={GENRE_OPTIONS}
+          onChange={(v) => set('genre', v)}
+        />
+      )}
       <PromptFilterPill
         label="Saved"
         value={params.get('saved') ?? 'all'}
         options={SAVED_OPTIONS}
         onChange={(v) => set('saved', v)}
       />
+      {light && (
+        <PromptFilterPill
+          label="Light"
+          value={lightFilterOf(params.get('light'))}
+          options={LIGHT_OPTIONS}
+          onChange={(v) => set('light', v)}
+        />
+      )}
     </div>
   );
 };

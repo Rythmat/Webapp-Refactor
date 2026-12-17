@@ -5,6 +5,9 @@
  *
  * e.g. "Covered: Unit nov-jazz · JAZZ:L1 §A Melody (4/6) · Theory dorian / G (3/6)"
  */
+import { getSong } from '@/curriculum/data/songs';
+import { untakenBranchIds } from '../slides/branches';
+import { describeRef } from '../slides/describeRef';
 import type { SlideDeck } from '../slides/types';
 import type { Interaction, InteractionResponsePayload } from '../types';
 import { isAtlasResultComplete } from './buildSlideProgress';
@@ -52,8 +55,17 @@ const labelForActivityRef = (
   if (parts[0] === 'song' && parts[2] === 'lesson') {
     return { kind: 'song-lesson', label: 'Song theory lesson' };
   }
-  return { kind: 'other', label: ref };
+  // Globe, Studio, Arcade and the rest: by name, not by raw ref.
+  const { module, title } = describeRef(ref, { getSong });
+  return { kind: 'other', label: `${MODULE_NAME[module]} · ${title}` };
 };
+
+const MODULE_NAME = {
+  learn: 'Learn',
+  studio: 'Studio',
+  globe: 'Globe',
+  arcade: 'Arcade',
+} as const;
 
 export const buildSessionCoverage = (input: {
   deck: SlideDeck | null | undefined;
@@ -79,8 +91,10 @@ export const buildSessionCoverage = (input: {
 
   if (deck) {
     const byId = new Map(interactions.map((i) => [i.id, i]));
+    // The Group Projects the class voted past (owner, 2026-11-16).
+    const untaken = untakenBranchIds(deck, responsesByEnrollment);
     for (const slide of deck.slides) {
-      if (slide.kind !== 'app-route') continue;
+      if (slide.kind !== 'app-route' || untaken.has(slide.id)) continue;
       const ix = byId.get(slide.interactionId);
       if (!ix?.atlas) continue;
       const ref = ix.atlas.activityRef;

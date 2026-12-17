@@ -11,6 +11,7 @@ import {
   interactionsForSlide,
   slideAt,
 } from '../../slides/deck';
+import type { ProjectPlace } from '../../slides/projectPlaces';
 import type {
   Interaction,
   InteractionResponsePayload,
@@ -21,6 +22,7 @@ import { InteractionInput } from '../interactions';
 import { AppRouteLaunch } from '../interactions/AppRouteLaunch';
 import type { SessionState } from '../sessionsStore';
 import { LOCAL_SESSION_CLOCK, type SessionClock } from '../useServerClock';
+import { buildVoteSlot } from './voteSlot';
 
 interface StudentSlideViewProps {
   snapshot: DaySnapshot;
@@ -42,6 +44,8 @@ interface StudentSlideViewProps {
   canAdvance?: boolean;
   /** The server's clock (the clock check): what Echo's round starts follow. */
   clock?: SessionClock;
+  /** Open an Individual Project place inside the lesson (live/workspace). */
+  onOpenPlace?: (place: ProjectPlace, href?: string) => void;
 }
 
 /**
@@ -65,6 +69,7 @@ export const StudentSlideView = ({
   onNext,
   canAdvance = true,
   clock = LOCAL_SESSION_CLOCK,
+  onOpenPlace,
 }: StudentSlideViewProps) => {
   // Rule 11's reading column, chosen by width AND pointer — a touch device
   // cannot hit the scaled canvas's controls. See the hook.
@@ -91,6 +96,12 @@ export const StudentSlideView = ({
 
   const interactions = interactionsForSlide(snapshot, slide);
   const live = { state, clock, slideId: slide.id };
+  const voteId =
+    slide.kind === 'interaction' && slide.branches?.length
+      ? interactions[0]?.id
+      : undefined;
+  const voted = voteId ? submissions[voteId] : undefined;
+  const ownVote = voted?.kind === 'choice' ? (voted.choices[0] ?? null) : null;
 
   const inputSlot = (interaction: Interaction) => (
     <InteractionInput
@@ -185,6 +196,23 @@ export const StudentSlideView = ({
               input: inputSlot,
               launch: launchSlot,
               pairAction: pairActionSlot,
+              openPlace: onOpenPlace,
+              // The class's vote: a card is theirs to vote for, never the
+              // class's counts (owner, 2026-11-16).
+              vote: buildVoteSlot({
+                snapshot,
+                slide,
+                responsesByEnrollment: {},
+                sharedInteractionIds: [],
+                mine: ownVote,
+                pickAction: 'vote',
+                ...(voteId && state.status !== 'ended'
+                  ? {
+                      onPick: (option: number) =>
+                        onSubmit(voteId)({ kind: 'choice', choices: [option] }),
+                    }
+                  : {}),
+              }),
             }}
           />
         </motion.div>
@@ -215,7 +243,7 @@ export const StudentSlideView = ({
               <ChevronRight className="h-4 w-4" />
             </button>
             {!canAdvance && slideIndex < total - 1 && (
-              <span className="text-[11px] text-amber-300/80">
+              <span className="text-[0.75rem] text-daw-text-3">
                 Finish this to continue · Termina para continuar
               </span>
             )}

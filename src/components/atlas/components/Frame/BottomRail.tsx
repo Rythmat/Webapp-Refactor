@@ -1,6 +1,5 @@
 import { LayoutGrid, Pause, Play } from 'lucide-react';
 import { prefetchRing } from '@/components/atlas/components/Ring/prefetchRing';
-import { prefetchRiver } from '@/components/atlas/components/River/prefetchRiver';
 import {
   ATLAS_PILL_ZONE,
   ATLAS_SEGMENT,
@@ -15,47 +14,100 @@ import {
 } from '@/components/atlas/navigation/atlasFrame';
 import {
   ATLAS_SECTIONS,
+  sectionFrame,
   sectionOf,
   type AtlasSectionId,
 } from '@/components/atlas/navigation/sections';
 import {
   useAtlasFrame,
   useAtlasNavigate,
+  useAtlasStopSelector,
 } from '@/components/atlas/navigation/useAtlasNavigate';
 import {
   useAtlasDispatch,
   useAtlasSelector,
 } from '@/components/atlas/state/atlasStore';
+import { useStoryMode } from '@/components/atlas/story/storyMode';
 import { cn } from '@/lib/utils';
 import { usePanelAvailability, useTogglePanel } from './usePanels';
 
+const loadTours = () =>
+  import('@/components/atlas/components/Panels/ToursPanel');
+const prefetchTours = () => void loadTours();
+const loadStory = () =>
+  import('@/components/atlas/components/Panels/StoryPanel');
+const prefetchStory = () => void loadStory();
+
 /** The views' names on a phone, where the rail is narrow. */
-const SHORT: Record<AtlasSectionId, string> = {
+const SHORT: Partial<Record<AtlasSectionId, string>> = {
   explore: 'Map',
   ring: 'Ring',
-  eras: 'Eras',
-  regions: 'Places',
+  tours: 'Tours',
+  story: 'Story',
 };
 
 /**
- * The views, as the Studio's Create · Mix · Score: the map, the timeline of
- * the world's regions, and that timeline opened into regions and cities.
- * Switching keeps the stop and adds no step to Back.
+ * The views, as the Studio's Create · Mix · Score: the map, the ring of
+ * connections, the map with its tours (pathways and guided tours, a
+ * running one included), and the map in Story mode, the student's own
+ * Story docked at its foot (story/storyMode.ts). Switching keeps the stop
+ * and adds no step to Back, but leaving Tours puts its panel away and ends a
+ * running journey. Story mode stays on Connections, so the student can add
+ * what they find there; Explore and Tours end it.
  */
 function ViewTabs({ short }: { short: boolean }) {
-  const active = useAtlasFrame(sectionOf);
+  const shown = useAtlasFrame(sectionOf);
+  const choice = useAtlasFrame((frame) => frame.panel);
+  const storyMode = useStoryMode();
+  const inJourney = useAtlasStopSelector(
+    (stop) => stop.kind === 'pathway' || stop.kind === 'tour',
+  );
+  const active =
+    shown !== 'explore'
+      ? shown
+      : inJourney
+        ? 'tours'
+        : storyMode
+          ? 'story'
+          : shown;
   const navigate = useAtlasNavigate();
+  const open = (id: AtlasSectionId) => {
+    // The Tours list and the Story panel go with their tabs.
+    const putAway =
+      choice === 'tours' || choice === 'story' ? { panel: null } : {};
+    if (id === 'story') {
+      if (inJourney) navigate.go({ kind: 'home' });
+      navigate.setStoryMode(true, {
+        ...(choice === 'tours' && { panel: null }),
+        ...sectionFrame(id),
+      });
+    } else if (storyMode && id !== 'ring') {
+      navigate.setStoryMode(false, { ...putAway, ...sectionFrame(id) });
+    } else if (id === 'tours' || id === active) {
+      navigate.toSection(id);
+    } else if (inJourney) {
+      navigate.go({ kind: 'home' }, { frame: sectionFrame(id) });
+    } else {
+      navigate.setFrame({
+        ...sectionFrame(id),
+        ...(choice === 'tours' && { panel: null }),
+      });
+    }
+  };
   return (
     <nav aria-label="Globe sections" className={ATLAS_PILL_ZONE}>
       {ATLAS_SECTIONS.map((section) => {
-        const label = short ? SHORT[section.id] : section.label;
-        const river = section.id === 'eras' || section.id === 'regions';
-        const ring = section.id === 'ring';
-        const prefetch = river
-          ? prefetchRiver
-          : ring
+        const label = short
+          ? (SHORT[section.id] ?? section.label)
+          : section.label;
+        const prefetch =
+          section.id === 'ring'
             ? prefetchRing
-            : undefined;
+            : section.id === 'tours'
+              ? prefetchTours
+              : section.id === 'story'
+                ? prefetchStory
+                : undefined;
         return (
           <button
             key={section.id}
@@ -63,7 +115,7 @@ function ViewTabs({ short }: { short: boolean }) {
             aria-label={short ? section.label : undefined}
             className={cn(ATLAS_SEGMENT, short && 'px-3')}
             type="button"
-            onClick={() => navigate.toSection(section.id)}
+            onClick={() => open(section.id)}
             onFocus={prefetch}
             onPointerEnter={prefetch}
           >

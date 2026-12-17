@@ -36,15 +36,16 @@ function SignIn() {
   );
 }
 
-function renderAt(entry: string) {
+function renderAt(entry: string, studentOnly = false) {
   return render(
     <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path={AuthRoutes.signIn.definition} element={<SignIn />} />
+        <Route path={AuthRoutes.root.definition} element={<p>sent away</p>} />
         <Route
           path="*"
           element={
-            <ProtectedPage>
+            <ProtectedPage studentOnly={studentOnly}>
               <p>the page</p>
             </ProtectedPage>
           }
@@ -58,6 +59,7 @@ afterEach(() => {
   cleanup();
   auth.value.isAuth0Authenticated = false;
   auth.value.appUser = null;
+  auth.value.role = 'student';
 });
 
 describe('ProtectedPage', () => {
@@ -78,5 +80,24 @@ describe('ProtectedPage', () => {
     auth.value.appUser = { id: 'u1' };
     renderAt('/studio?project=p1');
     expect(screen.getByText('the page')).toBeTruthy();
+  });
+
+  it.each(['student', 'artist'])(
+    'opens a student-only page to a %s',
+    (role) => {
+      auth.value.isAuth0Authenticated = true;
+      auth.value.appUser = { id: 'u1' };
+      auth.value.role = role;
+      renderAt('/profile', true);
+      expect(screen.getByText('the page')).toBeTruthy();
+    },
+  );
+
+  it('keeps a teacher out of a student-only page', () => {
+    auth.value.isAuth0Authenticated = true;
+    auth.value.appUser = { id: 'u1' };
+    auth.value.role = 'teacher';
+    renderAt('/profile', true);
+    expect(screen.getByText('sent away')).toBeTruthy();
   });
 });

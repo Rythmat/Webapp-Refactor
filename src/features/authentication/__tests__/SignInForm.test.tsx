@@ -116,9 +116,9 @@ describe('without Google Identity Services', () => {
   });
 });
 
-describe('email and password', () => {
+describe('username or email and password', () => {
   const fill = (email: string, password: string) => {
-    fireEvent.change(screen.getByLabelText('Email'), {
+    fireEvent.change(screen.getByLabelText('Username/Email'), {
       target: { value: email },
     });
     fireEvent.change(screen.getByLabelText('Password'), {
@@ -130,7 +130,7 @@ describe('email and password', () => {
     cfg.enabled = false;
     renderForm();
     const order = [
-      screen.getByLabelText('Email'),
+      screen.getByLabelText('Username/Email'),
       screen.getByLabelText('Password'),
       screen.getByRole('button', { name: 'Log in' }),
       screen.getByRole('button', { name: /continue with google/i }),
@@ -161,6 +161,22 @@ describe('email and password', () => {
     expect(
       screen.getByRole('button', { name: /continue with google/i }),
     ).toBeDisabled();
+  });
+
+  it('takes a username as well as an email', () => {
+    cfg.enabled = false;
+    renderForm();
+    const field = screen.getByLabelText('Username/Email');
+    // An email-type field would refuse a username before it was sent.
+    expect(field).toHaveAttribute('type', 'text');
+    expect(field).toHaveAttribute('autocomplete', 'username');
+    fill('ada_lovelace', 'correct horse');
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+
+    expect(auth.signInWithEmailAndPassword).toHaveBeenCalledWith(
+      'ada_lovelace',
+      'correct horse',
+    );
   });
 
   it('shows why a sign-in was turned down and goes back to the password', async () => {

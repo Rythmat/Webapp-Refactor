@@ -114,9 +114,10 @@ const mapMe = (value: unknown): AuthAppUser | null => {
   return {
     ...payload,
     id: payload.id,
+    // A missing role means the API's default for a new account.
     role: (typeof payload.role === 'string'
       ? (payload.role as UserRole)
-      : 'student') as UserRole,
+      : 'artist') as UserRole,
     email: (payload.email as string | null) ?? null,
     fullName: (payload.fullName as string | null) ?? null,
     nickname,

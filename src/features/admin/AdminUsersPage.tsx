@@ -288,6 +288,7 @@ export const AdminUsersPage = () => {
             <SelectItem value="admin">Admin</SelectItem>
             <SelectItem value="editor">Content editor</SelectItem>
             <SelectItem value="teacher">Teacher</SelectItem>
+            <SelectItem value="artist">Artist</SelectItem>
             <SelectItem value="student">Student</SelectItem>
           </SelectContent>
         </Select>

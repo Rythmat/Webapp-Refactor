@@ -168,7 +168,7 @@ export const SignInForm = () => {
     if (pending) return;
     const address = email.trim();
     if (!address || !password) {
-      setFormError('Enter your email and password.');
+      setFormError('Enter your username or email and your password.');
       return;
     }
     actedRef.current = true;
@@ -230,17 +230,19 @@ export const SignInForm = () => {
           >
             <div className="flex flex-col gap-1.5 text-left">
               <label className="px-1 text-sm text-white/70" htmlFor={emailId}>
-                Email
+                Username/Email
               </label>
+              {/* Text, not email: the browser would refuse a username. */}
               <input
                 id={emailId}
                 className={AUTH_INPUT}
-                type="email"
-                name="email"
+                type="text"
+                inputMode="email"
+                name="username"
                 autoComplete="username"
                 autoCapitalize="none"
+                autoCorrect="off"
                 spellCheck={false}
-                placeholder="you@example.com"
                 required
                 value={email}
                 {...emailInput}

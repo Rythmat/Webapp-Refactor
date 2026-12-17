@@ -1,6 +1,7 @@
 import { Navigate } from 'react-router-dom';
 import { FullScreenLoading } from '@/components/FullScreenLoading';
 import { useAuthContext } from '@/contexts/AuthContext/hooks/useAuthContext';
+import { hasStudentExperience } from '@/contexts/AuthContext/roles';
 import { AdminRoutes, AuthRoutes, ProfileRoutes } from '../constants/routes';
 
 export const WildcardPage = () => {
@@ -17,7 +18,7 @@ export const WildcardPage = () => {
     return <Navigate to={ProfileRoutes.root()} />;
   }
 
-  if (role === 'student') {
+  if (hasStudentExperience(role)) {
     return <Navigate to={ProfileRoutes.root()} />;
   }
 

@@ -1,5 +1,5 @@
 import { lazy, Suspense } from 'react';
-import { Navigate, Outlet } from 'react-router';
+import { Navigate, Outlet, useParams } from 'react-router';
 import {
   OfficeRoutes,
   RetiredOfficeRoutes,
@@ -146,6 +146,11 @@ export const teacherPages = () => {
             path: TeacherRoutes.classrooms.definition,
             element: <Navigate to={OfficeRoutes.root()} replace />,
           },
+          {
+            // Everything else under /teacher moved to the Office.
+            path: '*',
+            element: <Navigate to={OfficeRoutes.root()} replace />,
+          },
         ],
       },
     ],
@@ -164,6 +169,14 @@ export const teacherPages = () => {
  * teacherOnly → ClassroomDashboard), since React Router can't nest an
  * absolute `/office` child under the `/teacher` parent.
  */
+/** An unknown page of a class: its Overview. */
+const ClassOverviewRedirect = () => {
+  const { classroomId = '' } = useParams<{ classroomId: string }>();
+  return (
+    <Navigate to={TeacherRoutes.classroomDashboard({ classroomId })} replace />
+  );
+};
+
 export const officePages = () => {
   return {
     path: OfficeRoutes.root.definition,
@@ -202,6 +215,11 @@ export const officePages = () => {
               {
                 path: RetiredOfficeRoutes.review.definition,
                 element: <RetiredOfficePage page="review" />,
+              },
+              {
+                // Without it, `library` would read as a class id.
+                path: RetiredOfficeRoutes.library.definition,
+                element: <Navigate to={OfficeRoutes.lessons()} replace />,
               },
               {
                 // Every page of one class, behind its role guard. Child paths
@@ -246,6 +264,11 @@ export const officePages = () => {
                   {
                     path: TeacherRoutes.reports.definition,
                     element: <SessionReportsListPage />,
+                  },
+                  {
+                    // A page the class no longer has opens its Overview.
+                    path: '*',
+                    element: <ClassOverviewRedirect />,
                   },
                 ],
               },

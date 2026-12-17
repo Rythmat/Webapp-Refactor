@@ -650,6 +650,8 @@ export const RetiredOfficeRoutes = {
   planner: createRouteDefinition('/planner', { prefix: officePrefix }),
   /** Was the work waiting for the teacher: now the dashboard's inbox. */
   review: createRouteDefinition('/review', { prefix: officePrefix }),
+  /** Was the hidden Library (retired 2026-12-17): now Lessons. */
+  library: createRouteDefinition('/library', { prefix: officePrefix }),
 };
 
 /**

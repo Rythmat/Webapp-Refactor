@@ -7,7 +7,7 @@
  * labels/icons match the editor.
  */
 import type { InteractionType } from '../../../types';
-import { INTERACTION_TYPES } from '../../InteractionEditor';
+import { INTERACTION_TYPES } from '../inspector/InteractionEditor';
 
 interface ResponsesTabProps {
   onPick: (type: InteractionType) => void;

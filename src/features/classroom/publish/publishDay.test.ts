@@ -13,7 +13,7 @@
  * must survive publish — see the `tears_of_a_clown` case.
  */
 import { describe, expect, it } from 'vitest';
-import { emptyInteraction } from '../plan/InteractionEditor';
+import { emptyInteraction } from '../plan/deckEditor/inspector/InteractionEditor';
 import type { Slide } from '../slides/types';
 import type { Cell, Day, Interaction } from '../types';
 import {

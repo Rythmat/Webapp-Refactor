@@ -7,12 +7,9 @@ import {
 } from '@/constants/routes';
 import { AppContext } from '@/contexts/AppContext';
 import { ProtectedPage } from '@/contexts/AuthContext';
-import { CalendarRedirect } from '@/features/office/class/plan/CalendarRedirect';
 import { RetiredOfficePage } from '@/features/office/frame/RetiredOfficePage';
-import { OFFICE_LIBRARY_ENABLED } from '@/features/office/officeFlags';
 import { DashboardContentSkeleton } from '@/layouts/DashboardLayout';
 import { ClassroomDashboard } from '@/layouts/DashboardLayout/ClassroomDashboard';
-import { LegacyClassroomRedirect } from './workspace/LegacyClassroomRedirect';
 
 const StudentsPage = lazy(() =>
   import('@/features/office/class/StudentsPage').then(({ StudentsPage }) => ({
@@ -59,12 +56,6 @@ const OfficePage = lazy(() =>
   })),
 );
 
-const LibraryPage = lazy(() =>
-  import('@/features/office/library/LibraryPage').then(({ LibraryPage }) => ({
-    default: LibraryPage,
-  })),
-);
-
 const LessonsPage = lazy(() =>
   import('@/features/office/lessons/LessonsPage').then(({ LessonsPage }) => ({
     default: LessonsPage,
@@ -83,12 +74,6 @@ const ProgressPage = lazy(() =>
   })),
 );
 
-const GradesRedirect = lazy(() =>
-  import('./workspace/GradesRedirect').then(({ GradesRedirect }) => ({
-    default: GradesRedirect,
-  })),
-);
-
 // Teacher-facing deep pages — reused from src/features/classroom/ but
 // registered under the /teacher/* prefix so URLs stay teacher-scoped.
 const PresentationMode = lazy(() =>
@@ -97,23 +82,9 @@ const PresentationMode = lazy(() =>
   ),
 );
 
-const DayEditor = lazy(() =>
+const LessonEditor = lazy(() =>
   import('@/features/classroom/plan/deckEditor/SlideDeckEditor').then(
     ({ SlideDeckEditor }) => ({ default: SlideDeckEditor }),
-  ),
-);
-
-const DeckWizardPage = lazy(() =>
-  import('@/features/classroom/slides/wizard/DeckWizardPage').then(
-    ({ DeckWizardPage }) => ({ default: DeckWizardPage }),
-  ),
-);
-
-const PreviewRedirect = lazy(() =>
-  import('@/features/office/class/plan/PreviewRedirect').then(
-    ({ PreviewRedirect }) => ({
-      default: PreviewRedirect,
-    }),
   ),
 );
 
@@ -177,19 +148,13 @@ export const teacherPages = () => {
           },
         ],
       },
-      {
-        // Back-compat: classrooms moved from /teacher/classroom/:id/* to
-        // /office/:id/* (see officePages); old links land on the same page.
-        path: TeacherRoutes.legacyClassroom.definition,
-        element: <LegacyClassroomRedirect />,
-      },
     ],
   };
 };
 
 /**
  * The teacher's Office (owner, 2026-11-09): an LMS in the Studio's frame.
- * Its own pages (the Office dashboard, Lessons, Library) and every class
+ * Its own pages (the Office dashboard and Lessons) and every class
  * under it at `/office/:classroomId/...` draw in `OfficeFrame` — top rail,
  * stage, Inspector, bottom rail — inside the app's shell, which keeps its
  * left rail. The projected surfaces (Present, Projector) leave the frame.
@@ -235,14 +200,6 @@ export const officePages = () => {
                 element: <LessonsPage />,
               },
               {
-                path: OfficeRoutes.library.definition,
-                element: OFFICE_LIBRARY_ENABLED ? (
-                  <LibraryPage />
-                ) : (
-                  <Navigate to={OfficeRoutes.root()} replace />
-                ),
-              },
-              {
                 path: RetiredOfficeRoutes.review.definition,
                 element: <RetiredOfficePage page="review" />,
               },
@@ -258,12 +215,6 @@ export const officePages = () => {
                     element: <ClassPlanPage />,
                   },
                   {
-                    // The calendar is one of Plan's views now; its old tab
-                    // opens Plan on Month.
-                    path: TeacherRoutes.annualPlan.definition,
-                    element: <CalendarRedirect />,
-                  },
-                  {
                     path: TeacherRoutes.assignments.definition,
                     element: <ClassAssignmentsPage />,
                   },
@@ -275,24 +226,10 @@ export const officePages = () => {
                     path: TeacherRoutes.progress.definition,
                     element: <ProgressPage />,
                   },
-                  {
-                    // The retired Grades tab lands on Progress.
-                    path: TeacherRoutes.grades.definition,
-                    element: <GradesRedirect />,
-                  },
                   // Deep pages: each brings its own column.
                   {
-                    path: TeacherRoutes.deckWizard.definition,
-                    element: <DeckWizardPage />,
-                  },
-                  {
                     path: TeacherRoutes.dayEditor.definition,
-                    element: <DayEditor />,
-                  },
-                  {
-                    // Preview is retired: old links open the editor.
-                    path: TeacherRoutes.dayPreview.definition,
-                    element: <PreviewRedirect />,
+                    element: <LessonEditor />,
                   },
                   {
                     path: TeacherRoutes.assignmentProgress.definition,

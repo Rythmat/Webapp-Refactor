@@ -6,7 +6,7 @@
  * no dangling reference is ever produced.
  */
 import type { Interaction } from '../../types';
-import { InteractionEditor } from '../InteractionEditor';
+import { InteractionEditor } from './inspector/InteractionEditor';
 
 interface SlideInteractionPanelProps {
   interactions: Interaction[];

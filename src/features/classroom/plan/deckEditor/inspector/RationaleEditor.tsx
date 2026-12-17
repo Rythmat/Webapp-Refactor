@@ -2,8 +2,8 @@ import { ChevronDown, Lock, Tag } from 'lucide-react';
 import { useState } from 'react';
 import { MICRO_LABEL, MicroLabel } from '@/components/kit';
 import { Select } from '@/daw/ui/Select';
-import { useCloBank } from '../content/hooks';
-import type { CellRationale, LocalizedText } from '../types';
+import { useCloBank } from '../../../content/hooks';
+import type { CellRationale, LocalizedText } from '../../../types';
 import { cloLabel, LearningGoalPicker } from './LearningGoalPicker';
 
 /** The "(none)" option's value: Radix Select takes no empty string. */
@@ -31,12 +31,13 @@ interface RationaleEditorProps {
 }
 
 /**
- * Collapsible teacher-only rationale editor. Rendered under each phase in
- * DayEditor. Every field lands in `Cell.rationale` and is structurally
- * unreachable from the projected board — Rule 1 firewall test proves this.
+ * Collapsible teacher-only rationale editor, in the lesson editor's
+ * Inspector for the selected slide's section. Every field lands in
+ * `Cell.rationale` and is structurally unreachable from the projected
+ * board — Rule 1 firewall test proves this.
  *
- * The panel starts collapsed to keep the DayEditor lean; teachers who want
- * to fill in standards / IMPACT tags / notes expand it per-phase.
+ * The panel starts collapsed to keep the editor lean; teachers who want to
+ * fill in standards / IMPACT tags / notes expand it per section.
  */
 export const RationaleEditor = ({
   rationale,

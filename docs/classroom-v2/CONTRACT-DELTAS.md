@@ -1,7 +1,7 @@
 # Classroom v2 — contract deltas
 
-Running list of every backend change the Teacher Office needs, in the order the phases of
-[`docs/prompts/teacher-office-complete.md`](../prompts/teacher-office-complete.md) require them.
+Running list of every backend change the Teacher Office needs, in the order its build phases
+required them (the phase prompt it was written against is retired).
 
 **How to use this file.** Each phase that needs a server change appends its rows here _and_
 writes the schema into [`openapi.yaml`](./openapi.yaml). Every row names the client feature

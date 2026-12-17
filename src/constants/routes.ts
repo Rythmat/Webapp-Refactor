@@ -524,16 +524,6 @@ export const TeacherRoutes = {
   }),
 
   /**
-   * Retired per-classroom URL space (`/teacher/classroom/:classroomId/*`).
-   * Router-only: it redirects to the same page under `/office/:classroomId`.
-   */
-  legacyClassroom: createRouteDefinition<{
-    classroomId: string;
-  }>('/classroom/:classroomId/*', {
-    prefix: teacherPrefix,
-  }),
-
-  /**
    * Per-classroom teacher dashboard. Teachers navigate here from a card on
    * the Office (or directly if they own exactly one classroom).
    */
@@ -559,34 +549,11 @@ export const TeacherRoutes = {
     prefix: officePrefix,
   }),
 
-  /** Interactive-session deck wizard — template-first slide deck setup.
-   *  Static segment outranks dayEditor's `:dayId` param in route matching. */
-  deckWizard: createRouteDefinition<{
-    classroomId: string;
-  }>('/:classroomId/plan/live-deck', {
-    prefix: officePrefix,
-  }),
-
   /** Day editor — authoring surface for a single Day. */
   dayEditor: createRouteDefinition<{
     classroomId: string;
     dayId: string;
   }>('/:classroomId/plan/:dayId', {
-    prefix: officePrefix,
-  }),
-
-  /** Retired (owner, 2026-11-12): redirects to the Day's editor. */
-  dayPreview: createRouteDefinition<{
-    classroomId: string;
-    dayId: string;
-  }>('/:classroomId/plan/:dayId/preview', {
-    prefix: officePrefix,
-  }),
-
-  /** Calendar — the classroom's scheduled lessons by month / week. */
-  annualPlan: createRouteDefinition<{
-    classroomId: string;
-  }>('/:classroomId/plan/annual', {
     prefix: officePrefix,
   }),
 
@@ -620,13 +587,6 @@ export const TeacherRoutes = {
   progress: createRouteDefinition<{
     classroomId: string;
   }>('/:classroomId/progress', {
-    prefix: officePrefix,
-  }),
-
-  /** Retired Grades tab — redirects to `progress`. */
-  grades: createRouteDefinition<{
-    classroomId: string;
-  }>('/:classroomId/grades', {
     prefix: officePrefix,
   }),
 
@@ -676,7 +636,6 @@ export const OfficeRoutes = {
   /** The lessons ready to teach (built in: Michael Jackson · Producer). */
   lessons: createRouteDefinition('/lessons', { prefix: officePrefix }),
   /** Saved lessons, seeds, activities, learning goals and themes. */
-  library: createRouteDefinition('/library', { prefix: officePrefix }),
 };
 
 /**
@@ -736,16 +695,6 @@ export const ClassroomRoutes = {
     collectionId: string;
     lessonId: string;
   }>('/:classroomId/collections/:collectionId/lessons/:lessonId', {
-    prefix: classroomPrefix,
-  }),
-
-  /**
-   * Student and teacher assignments list for a classroom. This URL is the
-   * student's view; the teacher's mirror lives at `TeacherRoutes.assignments`.
-   */
-  assignments: createRouteDefinition<{
-    classroomId: string;
-  }>('/:classroomId/assignments', {
     prefix: classroomPrefix,
   }),
 

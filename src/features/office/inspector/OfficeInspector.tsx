@@ -12,13 +12,6 @@ import {
 import { OFFICE_TYPE } from '../ui/styles';
 import { AssignmentInspector } from './AssignmentInspector';
 import { LessonInspector } from './LessonInspector';
-import {
-  ActivityInspector,
-  GoalInspector,
-  IdeaInspector,
-  SeedInspector,
-  ThemeInspector,
-} from './LibraryInspectors';
 import { StudentInspector } from './StudentInspector';
 import { WorkInspector } from './WorkInspector';
 
@@ -27,11 +20,6 @@ const TITLE: Record<InspectTarget['kind'], string> = {
   student: 'Student',
   assignment: 'Assignment',
   work: 'Review',
-  seed: 'Lesson seed',
-  activity: 'Activity',
-  theme: 'Theme',
-  goal: 'Learning goal',
-  idea: 'Idea',
 };
 
 const Body = ({ target }: { target: InspectTarget }) => {
@@ -66,16 +54,6 @@ const Body = ({ target }: { target: InspectTarget }) => {
       return (
         <WorkInspector classroomId={target.classroomId} workId={target.id} />
       );
-    case 'seed':
-      return <SeedInspector key={key} id={target.id} />;
-    case 'activity':
-      return <ActivityInspector key={key} id={target.id} />;
-    case 'theme':
-      return <ThemeInspector key={key} id={target.id} />;
-    case 'goal':
-      return <GoalInspector key={key} id={target.id} />;
-    case 'idea':
-      return <IdeaInspector key={key} id={target.id} />;
   }
 };
 

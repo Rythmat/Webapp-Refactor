@@ -7,8 +7,8 @@
  */
 import { Check, Plus, Search, X } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { useCloBank } from '../content/hooks';
-import type { Clo } from '../content/types';
+import { useCloBank } from '../../../content/hooks';
+import type { Clo } from '../../../content/types';
 
 export const cloLabel = (clo: Clo): string =>
   clo.type === 'content-language'

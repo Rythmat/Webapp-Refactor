@@ -24,15 +24,6 @@ export const PHASES = [
 
 export type PhaseKey = (typeof PHASES)[number];
 
-/** Full internal display names for teacher-facing surfaces. */
-export const PHASE_FULL_NAMES: Record<PhaseKey, string> = {
-  connectRegulate: 'Connect / Regulate',
-  groupPractice: 'Group Practice',
-  creativeProjects: 'Creative Projects',
-  presentPerform: 'Present / Perform',
-  respondReflectReset: 'Respond / Reflect / Reset',
-};
-
 /**
  * Student-facing labels. These are the only phase labels that reach the
  * projected board via `buildStudentView`. Each carries an English label plus

@@ -33,7 +33,7 @@ export const SECTION_PHASE: Readonly<Record<SlideSection, PhaseKey>> = {
 };
 
 /** The section a phase's slides fall in when nothing says otherwise. */
-export const PHASE_SECTION: Readonly<Record<PhaseKey, SlideSection>> = {
+const PHASE_SECTION: Readonly<Record<PhaseKey, SlideSection>> = {
   connectRegulate: 'connect',
   groupPractice: 'groupProject',
   creativeProjects: 'individualProject',
@@ -64,7 +64,7 @@ export const SECTION_HINT: Readonly<Record<SlideSection, string>> = {
 export const isSlideSection = (value: unknown): value is SlideSection =>
   typeof value === 'string' && (SECTIONS as readonly string[]).includes(value);
 
-export const sectionIndex = (section: SlideSection): number =>
+const sectionIndex = (section: SlideSection): number =>
   SECTIONS.indexOf(section);
 
 /** 1-based, for "1 · Connect". */

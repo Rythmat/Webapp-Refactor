@@ -139,37 +139,3 @@ export interface ActivityLessonSeed extends LessonSeedBase {
   anchor: { phase: PhaseKey; activity: Activity };
 }
 export type LessonSeed = DayLessonSeed | ActivityLessonSeed;
-
-export interface IdeaBankFormat {
-  id: string;
-  title: string;
-  description: string;
-  possibleUses?: string[];
-  createOptions: string[];
-  enduringUnderstandings: string[];
-}
-export interface IdeaBank {
-  recurringFormats: IdeaBankFormat[];
-  slideDeckTemplate: {
-    title: string;
-    slides: { slide: number; title: string; content: string }[];
-  };
-  crossCuttingThemes: { category: string; items: string[] }[];
-  contentThreads: string[];
-  activityTypes: { name: string; description: string }[];
-  anthemBank: {
-    songs: string[];
-    prompt: string;
-    createOptions: string[];
-    enduringUnderstandings: string[];
-  };
-}
-
-export interface Anthem {
-  id: string;
-  title: string;
-  artist: string;
-  year?: number;
-  themeIds: string[];
-  notes?: string;
-}

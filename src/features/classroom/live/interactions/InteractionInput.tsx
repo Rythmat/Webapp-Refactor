@@ -1,6 +1,6 @@
 /**
  * Type-switch wrapper that picks the correct input component per Interaction.
- * Used by the DayEditor preview page + LiveSessionPage + AssignmentDayRunner.
+ * Used by LiveSessionPage and AssignmentDayRunner.
  *
  * `echo` plays along with the class, so it needs the live session (`live`);
  * its screen, engine and sounds load on their own, only when one is shown.

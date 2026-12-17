@@ -1,5 +1,4 @@
 import { OfficeRoutes, TeacherRoutes } from '@/constants/routes';
-import { OFFICE_LIBRARY_ENABLED } from '../officeFlags';
 import { parseReviewKey } from '../review/reviewModel';
 import { INSPECT_PARAM, formatInspect, workTarget } from './useOfficeInspector';
 
@@ -11,14 +10,13 @@ import { INSPECT_PARAM, formatInspect, workTarget } from './useOfficeInspector';
 // agree.
 //
 // The Office's own pages are two (owner, 2026-12-09): the Office, one
-// dashboard that took in Today, Classes, the Planner and Review, and Lessons
-// (plus the Library while its flag is on). The three pages it absorbed are
+// dashboard that took in Today, Classes, the Planner and Review, and Lessons.
+// The three pages it absorbed are
 // its sections now, each with an anchor a link can land on.
 
 export type OfficeTabId =
   | 'today'
   | 'lessons'
-  | 'library'
   | 'overview'
   | 'plan'
   | 'assignments'
@@ -47,7 +45,6 @@ const OFFICE_PAGES: Record<string, OfficeTabId> = {
   // The built-in lessons' editor (`/office/lessons/plan/:dayId`) stays under
   // the Lessons tab: OFFICE_LESSONS_SCOPE is this segment.
   lessons: 'lessons',
-  library: 'library',
 };
 
 /** The dashboard's sections, by the anchor a link lands on (`/office#week`). */
@@ -104,16 +101,6 @@ export const officeTabs = (): OfficeTab[] => [
     short: 'Lessons',
     to: OfficeRoutes.lessons(),
   },
-  ...(OFFICE_LIBRARY_ENABLED
-    ? [
-        {
-          id: 'library' as const,
-          label: 'Library',
-          short: 'Library',
-          to: OfficeRoutes.library(),
-        },
-      ]
-    : []),
 ];
 
 export const classTabs = (classroomId: string): OfficeTab[] => [

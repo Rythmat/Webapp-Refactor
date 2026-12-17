@@ -2,8 +2,8 @@
  * `buildStudentView` — THE FIREWALL.
  *
  * This is the single, canonical selector that emits the data shape shown on
- * any student-facing surface (Presentation Mode's Board / Focus / Launch, and
- * in v2 the student device view of a live session). Everything a student can
+ * any student-facing surface (Present's slides and the student device view of
+ * a live session). Everything a student can
  * see is a function of the output of this file. Anything not produced here is
  * structurally unreachable from student surfaces — not filtered out at render
  * time, but never included in the first place.

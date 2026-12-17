@@ -1,10 +1,10 @@
 import { BookOpen, CalendarDays, List, Plus, Search, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useCountryFeatures } from '@/components/ClassroomLayout/globe/RegionPolygonThumb';
 import { MicroLabel } from '@/components/kit';
 import { cn } from '@/components/utilities';
-import { OfficeRoutes } from '@/constants/routes';
+import { OfficeRoutes, TeacherRoutes } from '@/constants/routes';
 import { Button } from '@/daw/ui/Button';
 import { ConfirmDialog } from '@/daw/ui/ConfirmDialog';
 import { EmptyState } from '@/daw/ui/EmptyState';
@@ -20,9 +20,9 @@ import { useAnnualPlan } from '@/features/classroom/annual/useAnnualPlan';
 import { useAssignments } from '@/features/classroom/assignments/useAssignments';
 import { useGoLive } from '@/features/classroom/live/useGoLive';
 import { useLocalSessionStore } from '@/features/classroom/live/useLocalSessionStore';
-import { NewLessonDialog } from '@/features/classroom/plan/NewLessonDialog';
 import { UnassignedDaysTray } from '@/features/classroom/plan/UnassignedDaysTray';
 import { deriveLessonStatus } from '@/features/classroom/plan/lessonStatus';
+import { newBlankDay } from '@/features/classroom/plan/newBlankDay';
 import { useLocalPlan } from '@/features/classroom/plan/useLocalPlan';
 import { useSavedLessons } from '@/features/classroom/plan/useSavedLessons';
 import { useSongsReady } from '@/features/classroom/plan/useSongsReady';
@@ -60,7 +60,7 @@ export const planView = (value: string | null): PlanView =>
  * calendar — one page with List · Week · Month on the bottom rail, the way
  * Common Planner shows the same lessons in every view. A lesson opens in the
  * Inspector beside it; New makes a lesson or browses the Lessons tab. `?view=`
- * keeps the view; `?new=1` opens New lesson.
+ * keeps the view; `?new=1` makes a blank lesson and opens it in the editor.
  */
 export const ClassPlanPage = () => {
   const { classroomId: cid = '' } = useParams<{ classroomId: string }>();
@@ -75,7 +75,7 @@ export const ClassPlanPage = () => {
   const { publishedDays } = usePublishedDays(cid);
   const { assignments } = useAssignments(cid);
   const { getActiveSessionForClassroom } = useLocalSessionStore();
-  const { nonSchoolMap } = useAnnualPlan(cid);
+  const { nonSchoolMap, suggestLessonDate } = useAnnualPlan(cid);
   const saved = useSavedLessons();
   const goLive = useGoLive(cid);
   const countryFeatures = useCountryFeatures();
@@ -84,19 +84,43 @@ export const ClassPlanPage = () => {
   const [status, setStatus] = useState<StatusFilter>('all');
   const [savedOnly, setSavedOnly] = useState(false);
   const [query, setQuery] = useState('');
-  const [newOpen, setNewOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [toDelete, setToDelete] = useState<Day | null>(null);
 
-  // The Office, ⌘K and Overview link here with ?new=1; consume it so Back and a
-  // reload don't reopen the dialog.
+  // New lesson: a blank lesson on the next school day with no lesson yet,
+  // opened in the editor. (The New lesson dialog and the Cortex wizard are
+  // retired, owner 2026-11-10; Cortex lives in the editor's content picker.)
+  const createLesson = useCallback(
+    (replace = false) => {
+      if (!canEdit) return;
+      const day = newBlankDay();
+      const taken = listDays(cid)
+        .map((d) => d.scheduledDate)
+        .filter((d): d is string => Boolean(d));
+      saveDay({ ...day, scheduledDate: suggestLessonDate(taken) ?? null });
+      navigate(TeacherRoutes.dayEditor({ classroomId: cid, dayId: day.id }), {
+        replace,
+      });
+    },
+    [canEdit, cid, listDays, saveDay, suggestLessonDate, navigate],
+  );
+
+  // The Office, ⌘K and Overview link here with ?new=1. Once the plan has
+  // loaded (so the next free day is right), make the lesson once and replace
+  // this entry, so Back doesn't make another.
+  const madeFromLink = useRef(false);
   useEffect(() => {
-    if (params.get('new') !== '1') return;
-    setNewOpen(true);
+    if (params.get('new') !== '1' || !isHydrated || madeFromLink.current)
+      return;
+    madeFromLink.current = true;
+    if (canEdit) {
+      createLesson(true);
+      return;
+    }
     const next = new URLSearchParams(params);
     next.delete('new');
     setParams(next, { replace: true });
-  }, [params, setParams]);
+  }, [params, setParams, isHydrated, canEdit, createLesson]);
 
   const setView = (next: PlanView) =>
     setParams(
@@ -173,8 +197,8 @@ export const ClassPlanPage = () => {
             <MenuContent align="end" sideOffset={6} className="w-60">
               <MenuItem
                 icon={<Plus />}
-                description="A blank lesson, or one from a seed"
-                onSelect={() => setNewOpen(true)}
+                description="A blank lesson on the next free day"
+                onSelect={() => createLesson()}
               >
                 New lesson
               </MenuItem>
@@ -228,7 +252,7 @@ export const ClassPlanPage = () => {
                 <Button
                   variant="primary"
                   size="lg"
-                  onClick={() => setNewOpen(true)}
+                  onClick={() => createLesson()}
                 >
                   <Plus aria-hidden />
                   New lesson
@@ -303,11 +327,6 @@ export const ClassPlanPage = () => {
         </>
       )}
 
-      <NewLessonDialog
-        classroomId={cid}
-        isOpen={newOpen}
-        onOpenChange={setNewOpen}
-      />
       <ClassSettings
         classroomId={cid}
         open={settingsOpen}

@@ -7,8 +7,8 @@
 import { ImagePlus, Music, X, Youtube } from 'lucide-react';
 import { useState } from 'react';
 import { SlideMediaPanel } from '../../slides/parts/SlideMediaPanel';
+import { SongPickerDialog } from '../../slides/pickers/SongPickerDialog';
 import type { SlideMedia } from '../../slides/types';
-import { SongPickerDialog } from '../../slides/wizard/SongPickerDialog';
 import type { StudentLanguage } from '../../types';
 
 interface SlideMediaEditorProps {

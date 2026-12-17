@@ -65,9 +65,6 @@ export const isCellPopulated = (cell: Cell): boolean =>
       cell.presentation.interactions?.some((i) => !isStarterInteraction(i)),
   );
 
-export const isDayPopulated = (day: Day): boolean =>
-  PHASES.some((p) => isCellPopulated(day.cells[p]));
-
 const atlasToTiles = (
   resources: AtlasResource[],
   keyPrefix: string,

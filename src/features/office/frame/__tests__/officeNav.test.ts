@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { OFFICE_LIBRARY_ENABLED } from '../../officeFlags';
 import {
   isOfficeFramePath,
   isOfficePresentPath,
@@ -36,16 +35,11 @@ describe('officeNav', () => {
       scope: 'office',
       active: 'lessons',
     });
-    expect(officeNav('/office/library')?.active).toBe('library');
   });
 
-  it('has two pages, and the Library while it is switched on', () => {
+  it('has two pages', () => {
     const ids = officeNav('/office')?.tabs.map((t) => t.id);
-    expect(ids).toEqual(
-      OFFICE_LIBRARY_ENABLED
-        ? ['today', 'lessons', 'library']
-        : ['today', 'lessons'],
-    );
+    expect(ids).toEqual(['today', 'lessons']);
   });
 
   it('reads a retired page as the Office, never as a classroom', () => {

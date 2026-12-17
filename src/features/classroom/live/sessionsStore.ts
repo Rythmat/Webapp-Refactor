@@ -662,11 +662,6 @@ export const applyMessageForUser = (
   return msg;
 };
 
-export const startSessionFromDayForUser = (
-  userId: string | null,
-  input: StartSessionInput,
-): SessionState => startSessionForUser(userId, input);
-
 // ─── Socket message layer (Sprint 5+) ──────────────────────────────────────
 // The classroom_session PartyKit party fans out server-persisted state
 // changes as flat `{ type, ..., at }` messages. `applySessionSocketMessage`

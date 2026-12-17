@@ -1,9 +1,9 @@
 import { Suspense } from 'react';
 import { Navigate, Outlet, useParams } from 'react-router-dom';
 import { OfficeRoutes } from '@/constants/routes';
-import { ReadOnlyBanner } from '@/features/teacher/workspace/ReadOnlyBanner';
 import { useClassroomRole } from '@/hooks/data';
 import { DashboardContentSkeleton } from '@/layouts/DashboardLayout';
+import { ReadOnlyBanner } from './ReadOnlyBanner';
 
 /**
  * Every page of one class, behind one guard. It checks the ROLE, not

@@ -25,10 +25,10 @@ import {
 } from '../../slides/sections';
 import type { Slide } from '../../slides/types';
 import type { CellRationale, Interaction } from '../../types';
-import { ActivityBankPicker } from '../ActivityBankPicker';
-import { RationaleEditor } from '../RationaleEditor';
 import { AppRoutePanel } from './AppRoutePanel';
 import { SlideInteractionPanel } from './SlideInteractionPanel';
+import { ActivityBankPicker } from './inspector/ActivityBankPicker';
+import { RationaleEditor } from './inspector/RationaleEditor';
 
 interface RationaleSidePanelProps {
   slide: Slide;

@@ -76,7 +76,6 @@ import type {
   InteractionType,
   StudentLanguage,
 } from '../../types';
-import { emptyInteraction } from '../InteractionEditor';
 import { useLocalPlan } from '../useLocalPlan';
 import { EditorTopBar } from './EditorTopBar';
 import { Filmstrip } from './Filmstrip';
@@ -86,6 +85,7 @@ import { SlideCanvas } from './SlideCanvas';
 import { TextFormatMenu } from './TextFormatMenu';
 import { ContentPickerDialog } from './contentPicker/ContentPickerDialog';
 import type { PickedTile, SlideMediaEmbed } from './contentPicker/catalog';
+import { emptyInteraction } from './inspector/InteractionEditor';
 import { LessonContentPicker } from './lessonPicker/LessonContentPicker';
 import type { SectionAddOption } from './sectionMenu';
 import '../../presentation.css';

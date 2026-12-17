@@ -7,11 +7,10 @@
 import { useMemo } from 'react';
 import type { PhaseKey } from '../phases';
 import { ACTIVITIES } from './activities';
-import { ANTHEMS } from './anthems';
 import { CLOS } from './clos';
 import { LESSON_SEEDS } from './seeds';
 import { THEMES } from './themes';
-import type { Activity, Anthem, Clo, LessonSeed, Theme } from './types';
+import type { Activity, Clo, LessonSeed, Theme } from './types';
 import { usePersonalContent } from './usePersonalContent';
 
 export interface ThemeBank {
@@ -95,20 +94,3 @@ export const useLessonSeedBank = (): LessonSeedBank => {
     };
   }, [personal]);
 };
-
-export interface AnthemBank {
-  anthems: Anthem[];
-  byId: (id: string) => Anthem | undefined;
-  byThemeId: (themeId: string) => Anthem[];
-}
-
-export const useAnthemBank = (): AnthemBank =>
-  useMemo(
-    () => ({
-      anthems: ANTHEMS,
-      byId: (id) => ANTHEMS.find((a) => a.id === id),
-      byThemeId: (themeId) =>
-        ANTHEMS.filter((a) => a.themeIds.includes(themeId)),
-    }),
-    [],
-  );

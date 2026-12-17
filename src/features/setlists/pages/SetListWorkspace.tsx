@@ -34,7 +34,7 @@ import { SCREEN_SIZES } from '@/constants/theme';
 import { semitonesToTonic } from '@/curriculum/songLibrary/transpose';
 import type { Song } from '@/curriculum/types/songLibrary';
 import { Button } from '@/daw/ui/Button';
-import { SongPickerDialog } from '@/features/classroom/slides/wizard/SongPickerDialog';
+import { SongPickerDialog } from '@/features/classroom/slides/pickers/SongPickerDialog';
 import type { PrismModeSlug } from '@/hooks/data';
 import { useMediaQuery } from '@/hooks/useMediaQuery';
 import { colorForKeyMode } from '@/lib/modeColorShift';

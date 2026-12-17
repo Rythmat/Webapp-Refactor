@@ -1,7 +1,6 @@
 /**
- * Pure deck-editing primitives for the DayEditor freeform slide editor
- * (Phase 4). Every produced Slide stays strictly within the projectSlide
- * whitelist (publish/publishDay.ts) so nothing silently drops at publish.
+ * Pure deck-editing primitives for the lesson editor (`SlideDeckEditor`).
+ * Every produced Slide stays strictly within the projectSlide whitelist (publish/publishDay.ts) so nothing silently drops at publish.
  */
 import type { PhaseKey } from '../phases';
 import type { Cell, Day, Interaction, LocalizedText } from '../types';

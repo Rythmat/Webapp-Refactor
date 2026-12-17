@@ -15,13 +15,6 @@ export const INSPECT_KINDS = [
   // Inspector). Its id is `<assignmentId>/<enrollmentId>`, so what follows
   // `work:` is the review queue's key.
   'work',
-  // The Library's items belong to no class: their `classroomId` is
-  // LIBRARY_SCOPE.
-  'seed',
-  'activity',
-  'theme',
-  'goal',
-  'idea',
 ] as const;
 export type InspectKind = (typeof INSPECT_KINDS)[number];
 
@@ -36,9 +29,6 @@ export interface InspectTarget {
 }
 
 export const INSPECT_PARAM = 'inspect';
-
-/** The scope Library items carry in place of a class id. */
-export const LIBRARY_SCOPE = 'library';
 
 export const formatInspect = (target: InspectTarget): string =>
   `${target.kind}:${target.classroomId}/${target.id}`;

@@ -181,12 +181,6 @@ const ClassroomHomePage = lazy(() =>
   })),
 );
 
-const AssignmentsPage = lazy(() =>
-  import('./assignments/AssignmentsPage').then(({ AssignmentsPage }) => ({
-    default: AssignmentsPage,
-  })),
-);
-
 const AssignmentDayRunner = lazy(() =>
   import('./assignments/AssignmentDayRunner').then(
     ({ AssignmentDayRunner }) => ({
@@ -374,10 +368,6 @@ export const classroomPages = () => {
       {
         path: ClassroomRoutes.home.definition,
         element: <ClassroomHomePage />,
-      },
-      {
-        path: ClassroomRoutes.assignments.definition,
-        element: <AssignmentsPage />,
       },
       {
         path: ClassroomRoutes.assignmentDayRun.definition,

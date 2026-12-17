@@ -126,7 +126,7 @@ export function TeacherCard({
       <div className="flex shrink-0 items-center gap-2">
         {open.length > 1 && (
           <Link
-            to={ClassroomRoutes.assignments({ classroomId: first.classroomId })}
+            to={ClassroomRoutes.home({ classroomId: first.classroomId })}
             className={cn(
               'rounded-full px-3 py-1.5 text-[0.8125rem] text-daw-text-3 hover:text-daw-text',
               FOCUS_RING,

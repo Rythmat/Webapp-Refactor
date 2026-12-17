@@ -167,13 +167,6 @@ export const COPY = {
   resetTitle: { en: 'Reset the room', es: 'Ordena el salón' },
 } satisfies Record<string, LocalizedText>;
 
-export const todayWith = (
-  focus: Pick<LessonFocus, 'label'>,
-): LocalizedText => ({
-  en: `Today: ${focus.label}`,
-  es: `Hoy: ${focus.label}`,
-});
-
 export const groupTitle = (role: GroupRole): LocalizedText => ({
   en: `${COPY.groupTitle.en}: ${ROLE_NAME[role].en}`,
   es: `${COPY.groupTitle.es}: ${ROLE_NAME[role].es}`,

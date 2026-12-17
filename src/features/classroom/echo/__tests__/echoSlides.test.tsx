@@ -35,7 +35,9 @@ vi.mock('@/curriculum/musicLiteracy/literacyRun', () => ({
 }));
 
 const { publishDay } = await import('../../publish/publishDay');
-const { emptyInteraction } = await import('../../plan/InteractionEditor');
+const { emptyInteraction } = await import(
+  '../../plan/deckEditor/inspector/InteractionEditor'
+);
 const { StudentSlideView } = await import('../../live/slides/StudentSlideView');
 const { ProjectorDeckView } = await import(
   '../../live/slides/ProjectorDeckView'

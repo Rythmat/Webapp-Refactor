@@ -18,20 +18,24 @@ import {
   type LiteracyTonic,
 } from '@/content/musicLiteracy/schemas';
 import { Segmented, Select } from '@/daw/ui';
-import { DEFAULT_ECHO_INTERACTION } from '../echo/types';
-import { FeelingsPreview } from '../feelings/FeelingsPicker';
+import { DEFAULT_ECHO_INTERACTION } from '../../../echo/types';
+import { FeelingsPreview } from '../../../feelings/FeelingsPicker';
 import {
   FEELINGS_LEVELS,
   FEELINGS_LEVEL_HINT,
   FEELINGS_LEVEL_LABEL,
-} from '../feelings/feelings';
+} from '../../../feelings/feelings';
 import {
   MODULE_CAPABILITIES,
   type AtlasExpects,
   type AtlasModule,
-} from '../msp/capabilities';
-import { CHECK_IN_QUESTION } from '../slides/cortex/copy';
-import type { FeelingsLevel, Interaction, InteractionType } from '../types';
+} from '../../../msp/capabilities';
+import { CHECK_IN_QUESTION } from '../../../slides/cortex/copy';
+import type {
+  FeelingsLevel,
+  Interaction,
+  InteractionType,
+} from '../../../types';
 
 export const INTERACTION_TYPES: {
   value: InteractionType;
@@ -130,7 +134,7 @@ interface InteractionEditorProps {
 /**
  * Teacher-facing interaction list editor for one phase Cell. Add / remove /
  * reorder / edit any of the 5 built-in interaction types. Persistence lives
- * upstream (`DayEditor` autosaves the whole Day).
+ * upstream (the lesson editor autosaves the whole Day).
  */
 export const InteractionEditor = ({
   interactions,

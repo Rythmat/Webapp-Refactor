@@ -9,7 +9,7 @@
 import { BarChart3, ChevronDown, Printer } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { useActivityBank, useCloBank } from '../content/hooks';
-import { cloLabel } from '../plan/LearningGoalPicker';
+import { cloLabel } from '../plan/deckEditor/inspector/LearningGoalPicker';
 import { useTeacherConfig } from '../settings/useTeacherConfig';
 import type { Day } from '../types';
 import {

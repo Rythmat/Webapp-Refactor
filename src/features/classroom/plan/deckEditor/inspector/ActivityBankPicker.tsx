@@ -11,11 +11,11 @@ import { MicroLabel, microLabel } from '@/components/kit';
 import { Button } from '@/daw/ui/Button';
 import { Sheet } from '@/daw/ui/DawDialog';
 import { OFFICE_CARD } from '@/features/office/ui/styles';
-import { useActivityBank } from '../content/hooks';
-import type { Activity } from '../content/types';
-import { usePersonalContent } from '../content/usePersonalContent';
-import type { PhaseKey } from '../phases';
-import { phaseSectionsLabel } from '../slides/sections';
+import { useActivityBank } from '../../../content/hooks';
+import type { Activity } from '../../../content/types';
+import { usePersonalContent } from '../../../content/usePersonalContent';
+import type { PhaseKey } from '../../../phases';
+import { phaseSectionsLabel } from '../../../slides/sections';
 
 /** A text field in the Studio's look. */
 const FIELD =

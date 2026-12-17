@@ -1,19 +1,17 @@
 /**
  * Rule 2 — Response-privacy firewall tests.
  *
- * Two invariants:
- *   (a) Student A's client state must never contain student B's response
- *       payloads. Enforced by `buildParticipantView`.
- *   (b) Projector-view payloads must contain no participant identifiers, and
- *       `check-in` interactions must NEVER surface on the projector.
- *       Enforced by `buildProjectorView`.
+ * Projector-view payloads must contain no participant identifiers, and
+ * `check-in` interactions must NEVER surface on the projector. Enforced by
+ * `buildProjectorView`.
  *
- * See docs/classroom-v2/ws-protocol.md "Projector sockets" for the
- * server-side half of Rule 2.
+ * The other half of Rule 2 — a student never receives another student's
+ * responses — is the server's: the classroom-session party never sends peer
+ * responses to student sockets (src/daw/collab/server/classroom_session/party.ts,
+ * docs/classroom-v2/ws-protocol.md "Student sockets").
  */
 import { describe, expect, it } from 'vitest';
 import type { Interaction, InteractionResponse } from '../types';
-import { buildParticipantView } from './buildParticipantView';
 import { buildProjectorView } from './buildProjectorView';
 
 const IDENTIFIER_MARKERS = ['enrollmentid', 'displayname'];
@@ -63,70 +61,6 @@ const makeResponse = (
   payload: { kind: 'text', text: 'placeholder' },
   createdAt: '2026-07-15T14:23:00Z',
   ...overrides,
-});
-
-// ============================================================
-// Rule 2a — buildParticipantView
-// ============================================================
-
-describe('buildParticipantView firewall (Rule 2a)', () => {
-  it("never includes another participant's response payload", () => {
-    const responses = [
-      makeResponse({
-        interactionId: 'ix-text',
-        enrollmentId: 'en-alice',
-        payload: { kind: 'text', text: 'alice-answer' },
-      }),
-      makeResponse({
-        interactionId: 'ix-text',
-        enrollmentId: 'en-bob',
-        payload: { kind: 'text', text: 'bob-answer' },
-      }),
-    ];
-
-    const aliceView = buildParticipantView(responses, 'en-alice');
-    const serialized = JSON.stringify(aliceView);
-
-    expect(serialized).toContain('alice-answer');
-    expect(serialized).not.toContain('bob-answer');
-    expect(serialized).not.toContain('en-bob');
-  });
-
-  it('scopes to a single interaction when interactionId is provided', () => {
-    const responses = [
-      makeResponse({
-        interactionId: 'ix-text',
-        enrollmentId: 'en-alice',
-        payload: { kind: 'text', text: 'alice-text' },
-      }),
-      makeResponse({
-        interactionId: 'ix-choice',
-        enrollmentId: 'en-alice',
-        payload: { kind: 'choice', choices: [0] },
-      }),
-    ];
-
-    const view = buildParticipantView(responses, 'en-alice', 'ix-text');
-    expect(view.responses).toHaveLength(1);
-    expect(view.responses[0].payload).toEqual({
-      kind: 'text',
-      text: 'alice-text',
-    });
-  });
-
-  it('emits only the whitelisted response fields', () => {
-    const responses = [
-      makeResponse({
-        interactionId: 'ix-text',
-        enrollmentId: 'en-alice',
-        payload: { kind: 'text', text: 'alice' },
-      }),
-    ];
-
-    const view = buildParticipantView(responses, 'en-alice');
-    const keys = Object.keys(view.responses[0]).sort();
-    expect(keys).toEqual(['createdAt', 'id', 'interactionId', 'payload']);
-  });
 });
 
 // ============================================================

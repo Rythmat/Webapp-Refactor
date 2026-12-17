@@ -9,7 +9,7 @@ import {
   type UnitTemplate,
 } from '@/features/classroom/annual/curriculumTemplate';
 import { seededDayFromStub } from '@/features/classroom/annual/stubMaterialization';
-import { DeckPreview } from '@/features/classroom/slides/wizard/DeckPreview';
+import { DeckPreview } from '@/features/classroom/slides/preview/DeckPreview';
 
 /**
  * Teach, as the Music Atlas curriculum: the canonical year's units, each

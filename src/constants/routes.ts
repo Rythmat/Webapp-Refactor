@@ -47,6 +47,12 @@ export const AuthRoutes = {
   signIn: createRouteDefinition('/sign-in', { prefix: authPrefix }),
 
   /**
+   * The route to create an account with an email and password (our own form;
+   * the account is created in Auth0 from the page).
+   */
+  signUp: createRouteDefinition('/sign-up', { prefix: authPrefix }),
+
+  /**
    * OAuth callback route used by Auth0 redirect processing.
    */
   callback: createRouteDefinition('/callback', { prefix: authPrefix }),

@@ -62,7 +62,7 @@ const rejectionMessage = (
   }
 };
 
-const authOrigin = (domain: string) =>
+export const authOrigin = (domain: string) =>
   /^https?:\/\//.test(domain) ? domain : `https://${domain}`;
 
 /** Checks the credentials with Auth0 and returns a login ticket for them. */

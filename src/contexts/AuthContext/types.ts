@@ -62,6 +62,17 @@ export type CreateStudentParams = {
   birthDate: Date;
 };
 
+/** What the sign-up form sends (see signUpWithEmailAndPassword). */
+export type PasswordSignUpInput = {
+  email: string;
+  password: string;
+  fullName: string;
+  /** Already defaulted to the first name when the user left it empty. */
+  nickname: string;
+  /** `YYYY-MM-DD`. */
+  birthDate: string;
+};
+
 /** How an email/password sign-in went. */
 export type PasswordSignInResult =
   /** On its way to Auth0 (and back to /auth/callback). */
@@ -95,7 +106,18 @@ export type AuthContextActions = {
     email: string,
     options?: { returnTo?: string },
   ) => Promise<void>;
+  /** Sign-up on Auth0's page (the class and teacher join pages use it). */
   signUp: () => Promise<void>;
+  /**
+   * Creates the account with Auth0 from our own form, then signs in like
+   * signInWithEmailAndPassword. The name, nickname and birthday are saved to
+   * the new account once it's signed in (see src/auth/passwordSignup.ts).
+   * Where our form can't create the account, continues on Auth0's sign-up
+   * page with the email filled in.
+   */
+  signUpWithEmailAndPassword: (
+    input: PasswordSignUpInput,
+  ) => Promise<PasswordSignInResult>;
   signUpAsTeacher: (input: CreateTeacherParams) => Promise<void>;
   signUpAsStudent: (input: CreateStudentParams) => Promise<void>;
   signOut: () => Promise<void>;

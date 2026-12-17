@@ -32,6 +32,12 @@ import {
   ticketsUnsupported,
 } from '@/auth/passwordLogin';
 import {
+  clearPendingSignupProfile,
+  createDatabaseAccount,
+  peekPendingSignupProfile,
+  savePendingSignupProfile,
+} from '@/auth/passwordSignup';
+import {
   onSessionError,
   type SessionErrorPayload,
 } from '@/auth/session-errors';
@@ -58,10 +64,25 @@ import {
   CreateStudentParams,
   CreateTeacherParams,
   PasswordSignInResult,
+  PasswordSignUpInput,
   UserRole,
 } from './types';
 
 const LOGIN_FAILED = 'Login attempt failed. Please try again.';
+const SIGNUP_FAILED = 'Sign-up failed. Please try again.';
+
+/** The API's error text: `{ error }` / `{ message }` JSON, or plain text. */
+const readApiError = async (response: Response): Promise<string | null> => {
+  const text = (await response.text().catch(() => '')).trim();
+  if (!text) return null;
+  try {
+    const body = JSON.parse(text) as { message?: unknown; error?: unknown };
+    const message = body.message ?? body.error;
+    return typeof message === 'string' && message.trim() ? message : null;
+  } catch {
+    return text.length <= 300 ? text : null;
+  }
+};
 
 const getApiErrorMessage = (value: unknown): string | null => {
   if (!value || typeof value !== 'object') {
@@ -162,6 +183,10 @@ export const AuthContext = createContext<AuthContextValue>({
   signInWithProvider: async () => {},
   signInWithGoogleHint: async () => {},
   signUp: async () => {},
+  signUpWithEmailAndPassword: async () => ({
+    status: 'rejected',
+    message: SIGNUP_FAILED,
+  }),
   signUpAsTeacher: async () => {},
   signUpAsStudent: async () => {},
   signOut: async () => {},
@@ -651,6 +676,112 @@ export const AuthContextProvider = ({
     }
   }, [startAuthLogin]);
 
+  const signUpWithEmailAndPassword = useCallback(
+    async ({
+      password,
+      ...profile
+    }: PasswordSignUpInput): Promise<PasswordSignInResult> => {
+      if (isAuth0Loading) {
+        return {
+          status: 'rejected',
+          message: 'Sign-up is still starting. Please try again in a moment.',
+        };
+      }
+
+      try {
+        const created = await createDatabaseAccount({
+          domain: Env.get('VITE_AUTH0_DOMAIN'),
+          clientId: Env.get('VITE_AUTH0_CLIENT_ID'),
+          connection: passwordRealm(),
+          email: profile.email,
+          password,
+        });
+        if (!created.ok && created.reason === 'rejected') {
+          return { status: 'rejected', message: created.message };
+        }
+
+        // Saved once this tab is signed in to the new account (see the
+        // effect that sends it to /auth/complete-signup/artist).
+        savePendingSignupProfile(profile);
+
+        if (!created.ok) {
+          console.warn(
+            `Sign-up from our form is unavailable (${created.detail}); continuing on Auth0's page.`,
+          );
+          await startAuthLogin({
+            screen_hint: 'signup',
+            login_hint: profile.email,
+          });
+          return { status: 'redirecting' };
+        }
+
+        const signedIn = await signInWithEmailAndPassword(
+          profile.email,
+          password,
+        );
+        return signedIn.status === 'rejected'
+          ? {
+              status: 'rejected',
+              message: `Your account was created, but signing in didn’t work: ${signedIn.message} Try logging in.`,
+            }
+          : signedIn;
+      } catch {
+        return { status: 'rejected', message: SIGNUP_FAILED };
+      }
+    },
+    [isAuth0Loading, signInWithEmailAndPassword, startAuthLogin],
+  );
+
+  // A sign-up from our form left its profile in this tab: save it to the
+  // account now signed in. Once per page load; a server error leaves it for
+  // the next load (it expires on its own), anything the API refuses drops it.
+  const signupProfileSentRef = useRef(false);
+  const refetchMe = meQuery.refetch;
+  useEffect(() => {
+    if (signupProfileSentRef.current || !token || !meQuery.data) return;
+    const profile = peekPendingSignupProfile();
+    if (!profile) return;
+
+    const email = mapMe(meQuery.data)?.email;
+    if (email && email.toLowerCase() !== profile.email.toLowerCase()) {
+      // Signed in to some other account on the way: not this one's profile.
+      clearPendingSignupProfile();
+      return;
+    }
+
+    signupProfileSentRef.current = true;
+    void (async () => {
+      try {
+        const response = await fetch(`${apiBase}/auth/complete-signup/artist`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${token}`,
+            ...(appSessionId ? { 'X-App-Session': appSessionId } : {}),
+          },
+          credentials: 'include',
+          body: JSON.stringify(profile),
+        });
+        if (response.ok) {
+          clearPendingSignupProfile();
+          await refetchMe();
+          return;
+        }
+        if (response.status < 500) {
+          clearPendingSignupProfile();
+          const message = await readApiError(response);
+          console.error('Saving the sign-up profile failed:', message);
+          showError(
+            message ??
+              'Your account is ready, but we couldn’t save your profile.',
+          );
+        }
+      } catch (caught) {
+        console.error('Saving the sign-up profile failed:', caught);
+      }
+    })();
+  }, [apiBase, appSessionId, meQuery.data, refetchMe, token]);
+
   const signUpAsTeacher = useCallback(
     async (input: CreateTeacherParams) => {
       if (!isAuth0Authenticated) {
@@ -811,6 +942,7 @@ export const AuthContextProvider = ({
       signInWithProvider,
       signInWithGoogleHint,
       signUp,
+      signUpWithEmailAndPassword,
       signUpAsTeacher,
       signUpAsStudent,
       signOut,
@@ -824,6 +956,7 @@ export const AuthContextProvider = ({
     signInWithGoogleHint,
     signOut,
     signUp,
+    signUpWithEmailAndPassword,
     signUpAsTeacher,
     signUpAsStudent,
   ]);

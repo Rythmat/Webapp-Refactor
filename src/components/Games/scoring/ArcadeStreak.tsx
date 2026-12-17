@@ -1,11 +1,11 @@
 // ── The arcade streak, as every game shows it ──────────────────────────────
 // A game's page counts the streak (useArcadeStreakReward) and hands it down
-// through ArcadeStreakContext; the shared game header draws it in a strip
-// right under the bar, where every game shows it in the same place, with the
-// goal spelled out (five in a row earns XP) and the XP this visit has earned.
-// A won streak drops a banner from the strip: the XP it earned, confetti,
-// and the reward sound, unless the game plays a win of its own (Chroma's
-// arpeggio). Play carries on under it.
+// through ArcadeStreakContext; the shared game header draws it on the bar's
+// right, where every game shows it in the same place, with the goal spelled
+// out (five in a row earns XP) and the XP this visit has earned. A won streak
+// drops a banner from the bar: the XP it earned, confetti, and the reward
+// sound, unless the game plays a win of its own (Chroma's arpeggio). Play
+// carries on under it. White on the app's black, like all Arcade chrome.
 
 import {
   createContext,
@@ -70,20 +70,18 @@ export function useStreakCelebration(
   return win && win.id === celebratingId ? win : null;
 }
 
-const LIT_GEM =
-  'linear-gradient(160deg, #e9d5ff 0%, #38bdf8 50%, #7c3aed 100%)';
-const CONFETTI_COLORS = ['#e9d5ff', '#a78bfa', '#38bdf8', '#7c3aed', '#f0abfc'];
+const CONFETTI_COLORS = ['#ffffff', '#e4e4e7', '#a1a1aa', '#d4d4d8'];
 
 function Gem({ lit }: { lit: boolean }) {
   return (
     <span
       style={{
         display: 'inline-block',
-        width: 17,
-        height: 19,
+        width: 11,
+        height: 12.5,
         clipPath: 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)',
-        background: lit ? LIT_GEM : 'rgba(255,255,255,0.14)',
-        transform: lit ? 'scale(1.12)' : 'none',
+        background: lit ? '#ffffff' : 'rgba(255,255,255,0.14)',
+        transform: lit ? 'scale(1.1)' : 'none',
         transition: 'background 0.25s ease, transform 0.25s ease',
       }}
     />
@@ -172,11 +170,9 @@ function WinBanner({ win }: { win: StreakWin }) {
           gap: 4,
           padding: '14px 28px',
           borderRadius: 16,
-          border: '1.5px solid #a78bfa',
-          background:
-            'linear-gradient(180deg, rgba(76,29,149,0.94), rgba(16,16,32,0.94))',
-          boxShadow:
-            '0 0 32px rgba(167,139,250,0.45), 0 8px 32px rgba(0,0,0,0.45)',
+          border: '1px solid rgba(255,255,255,0.12)',
+          background: 'rgba(26,26,30,0.96)',
+          boxShadow: '0 8px 32px rgba(0,0,0,0.5)',
           textAlign: 'center',
           maxWidth: 'calc(100% - 32px)',
         }}
@@ -184,10 +180,10 @@ function WinBanner({ win }: { win: StreakWin }) {
         <span
           style={{
             fontSize: 11,
-            fontWeight: 700,
+            fontWeight: 400,
             letterSpacing: 2.5,
             textTransform: 'uppercase',
-            color: '#c4b5fd',
+            color: 'rgba(255,255,255,0.6)',
           }}
         >
           Streak complete!
@@ -195,12 +191,9 @@ function WinBanner({ win }: { win: StreakWin }) {
         <span
           style={{
             fontSize: win.status === 'granted' ? 30 : 13,
-            fontWeight: 800,
-            color: win.status === 'granted' ? '#f5f3ff' : '#ddd6fe',
-            textShadow:
-              win.status === 'granted'
-                ? '0 0 18px rgba(167,139,250,0.9)'
-                : 'none',
+            fontWeight: 400,
+            color:
+              win.status === 'granted' ? '#ffffff' : 'rgba(255,255,255,0.8)',
           }}
         >
           {winXpLine(win)}
@@ -211,11 +204,13 @@ function WinBanner({ win }: { win: StreakWin }) {
 }
 
 /**
- * The streak strip under a game's header: a gem for every answer in a row,
- * the goal, and the XP this visit has earned; and the banner when a streak
- * is won. Nothing when the page counts no streak.
+ * The streak on a game's header bar: a gem for every answer in a row, the
+ * count, and (where there's room) the goal and the XP this visit has earned;
+ * and the banner when a streak is won, dropped from the bar (the meter isn't
+ * positioned, so the banner spans the bar). Nothing when the page counts no
+ * streak.
  */
-export function StreakStrip() {
+export function StreakMeter() {
   const streak = useArcadeStreak();
   const ownWinSound = streak?.ownWinSound ?? false;
   const celebrating = useStreakCelebration(streak?.win ?? null, () => {
@@ -224,32 +219,31 @@ export function StreakStrip() {
   if (!streak) return null;
   const { count, target, sessionXp, unit } = streak;
   const shown = celebrating ? target : count;
+  const goal = `${target}${unit ? ` ${unit}` : ''} in a row earns XP${
+    sessionXp > 0 ? ` · +${sessionXp} XP this visit` : ''
+  }`;
   return (
     <div
-      className="relative z-30 flex w-full shrink-0 flex-wrap items-center justify-center gap-x-5 gap-y-1 border-b border-zinc-800 bg-[#131316] px-4 py-2.5"
-      data-streak-strip
+      className="flex shrink-0 items-center gap-2.5"
+      title={goal}
+      data-streak-meter
     >
       <div
         role="status"
         aria-label={`Streak ${shown} of ${target}`}
-        className="flex items-center gap-2.5"
+        className="flex items-center gap-2"
       >
-        <span className="text-[11px] font-bold uppercase tracking-[0.2em] text-violet-200/85">
-          Streak
-        </span>
-        <div className="flex gap-2">
+        <div className="flex gap-1">
           {Array.from({ length: target }).map((_, i) => (
             <Gem key={i} lit={i < shown} />
           ))}
         </div>
-        <span className="min-w-[38px] text-sm font-bold tabular-nums text-violet-100">
-          {shown} / {target}
+        <span className="text-[0.8125rem] font-normal text-white">
+          {shown}/{target}
         </span>
       </div>
-      <span className="text-xs text-zinc-400">
-        {target}
-        {unit ? ` ${unit}` : ''} in a row earns XP
-        {sessionXp > 0 ? ` · +${sessionXp} XP this visit` : ''}
+      <span className="hidden text-[0.75rem] text-white/50 2xl:inline">
+        {goal}
       </span>
       {celebrating && <WinBanner win={celebrating} />}
     </div>

@@ -234,7 +234,7 @@ function NoteSlot({
         alignItems: 'center',
         justifyContent: 'center',
         fontSize: 10,
-        fontWeight: 700,
+        fontWeight: 400,
         color,
         transition: 'all 0.18s ease',
         letterSpacing: 0.5,
@@ -310,7 +310,7 @@ function IntervalButtons({
             backgroundColor: 'rgba(167,139,250,0.08)',
             color: '#ddd6fe',
             fontSize: 11,
-            fontWeight: 600,
+            fontWeight: 400,
             cursor: 'pointer',
             letterSpacing: 0.5,
             transition: 'all 0.18s ease',
@@ -694,7 +694,7 @@ export default function Chroma({ onCorrect, onWrong }: ChromaProps = {}) {
                         : 'transparent',
                       color: selected ? cfg.color : 'rgba(255,255,255,0.45)',
                       fontSize: 11,
-                      fontWeight: 600,
+                      fontWeight: 400,
                       cursor: 'pointer',
                       transition: 'all 0.18s ease',
                       letterSpacing: 0.5,
@@ -748,7 +748,7 @@ export default function Chroma({ onCorrect, onWrong }: ChromaProps = {}) {
                         : 'transparent',
                       color: selected ? '#ddd6fe' : 'rgba(255,255,255,0.45)',
                       fontSize: 11,
-                      fontWeight: 600,
+                      fontWeight: 400,
                       cursor: 'pointer',
                       transition: 'all 0.18s ease',
                     }}
@@ -770,7 +770,7 @@ export default function Chroma({ onCorrect, onWrong }: ChromaProps = {}) {
                 backgroundColor: 'rgba(167,139,250,0.14)',
                 color: '#ddd6fe',
                 fontSize: 13,
-                fontWeight: 700,
+                fontWeight: 400,
                 cursor: audioReady ? 'pointer' : 'progress',
                 opacity: audioReady ? 1 : 0.55,
                 letterSpacing: 2,
@@ -811,7 +811,7 @@ export default function Chroma({ onCorrect, onWrong }: ChromaProps = {}) {
                 backgroundColor: 'rgba(167,139,250,0.14)',
                 color: '#ddd6fe',
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 400,
                 cursor: 'pointer',
                 letterSpacing: 2,
                 textTransform: 'uppercase',
@@ -837,7 +837,7 @@ export default function Chroma({ onCorrect, onWrong }: ChromaProps = {}) {
               style={{
                 fontSize: 12,
                 color: '#f87171',
-                fontWeight: 600,
+                fontWeight: 400,
                 margin: 0,
               }}
             >
@@ -868,7 +868,7 @@ export default function Chroma({ onCorrect, onWrong }: ChromaProps = {}) {
                 <span
                   style={{
                     fontSize: 10,
-                    fontWeight: 700,
+                    fontWeight: 400,
                     color: '#ddd6fe',
                     letterSpacing: 0.5,
                   }}
@@ -903,7 +903,7 @@ export default function Chroma({ onCorrect, onWrong }: ChromaProps = {}) {
                     <span
                       style={{
                         fontSize: 10,
-                        fontWeight: 700,
+                        fontWeight: 400,
                         color: '#fca5a5',
                         letterSpacing: 0.5,
                       }}
@@ -932,7 +932,7 @@ export default function Chroma({ onCorrect, onWrong }: ChromaProps = {}) {
                 backgroundColor: 'rgba(248,113,113,0.1)',
                 color: '#fca5a5',
                 fontSize: 12,
-                fontWeight: 700,
+                fontWeight: 400,
                 cursor: 'pointer',
                 letterSpacing: 2,
                 textTransform: 'uppercase',

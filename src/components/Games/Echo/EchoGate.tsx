@@ -130,7 +130,7 @@ export function EchoGate({
             newHighScore ? (
               <span
                 data-echo-new-high-score
-                className="echo-pop inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold text-[#101012]"
+                className="echo-pop inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-normal text-[#101012]"
                 style={{ backgroundColor: keyColor }}
               >
                 <Trophy aria-hidden className="size-3" />
@@ -175,7 +175,7 @@ export function EchoGate({
         type="button"
         data-echo-make-your-song
         onClick={onMakeYourSong}
-        className="relative mt-1 inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-white px-7 text-base font-semibold text-[#101012] transition-transform hover:scale-105"
+        className="relative mt-1 inline-flex h-12 shrink-0 items-center gap-2 rounded-full bg-white px-7 text-base font-normal text-[#101012] transition-transform hover:scale-105"
       >
         <Music aria-hidden className="size-5" />
         Make Your Song
@@ -206,7 +206,7 @@ function Stat({
         {icon}
         {label}
       </span>
-      <span className="text-3xl font-semibold tabular-nums text-[#e8e8f0]">
+      <span className="text-3xl font-normal tabular-nums text-[#e8e8f0]">
         {value}
       </span>
       {badge}

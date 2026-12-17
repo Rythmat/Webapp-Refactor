@@ -10,6 +10,7 @@ import type { PlaybackEvent } from '@/contexts/PlaybackContext/helpers';
 import {
   formatNoteName,
   MIDI_ROOT_TO_KEY,
+  spellChord,
 } from '@/curriculum/engine/genreGeneration/enharmonicEngine';
 import {
   formatChord,
@@ -83,6 +84,25 @@ const CHORD_INTERVALS: Record<ChordType, number[]> = {
  */
 function rootName(rootPc: number) {
   return formatNoteName(MIDI_ROOT_TO_KEY[((rootPc % 12) + 12) % 12]);
+}
+
+/**
+ * An answer card's name for a screen reader: its keys, low to high, spelled
+ * as the chord from its root (A C♯ E, never A D♭ E). The picture shows the
+ * same keys, so the name gives nothing away.
+ */
+function choiceLabel({ midi, spec }: ChordOption, index: number) {
+  const spelled = new Map<number, string>();
+  if (spec) {
+    const intervals = CHORD_INTERVALS[spec.type];
+    spellChord(rootName(spec.rootPc), intervals).forEach((name, i) =>
+      spelled.set((((spec.rootPc + intervals[i]) % 12) + 12) % 12, name),
+    );
+  }
+  const keys = midi.map(
+    (m) => spelled.get(((m % 12) + 12) % 12) ?? rootName(m),
+  );
+  return `Choice ${index + 1}: keys ${keys.join(', ')}`;
 }
 
 type CreateRoundArgs = {
@@ -337,7 +357,7 @@ const BTN: React.CSSProperties = {
   WebkitBackdropFilter: 'blur(10px)',
   color: '#e8e8f0',
   fontSize: 12,
-  fontWeight: 600,
+  fontWeight: 400,
   cursor: 'pointer',
   letterSpacing: 2,
   textTransform: 'uppercase',
@@ -643,7 +663,7 @@ export function BoardChoiceGame({
           <span
             style={{
               fontSize: 18,
-              fontWeight: 700,
+              fontWeight: 400,
               color: '#e8e8f0',
               letterSpacing: 2,
               textTransform: 'uppercase',
@@ -656,7 +676,7 @@ export function BoardChoiceGame({
           <span
             style={{
               fontSize: 13,
-              fontWeight: 700,
+              fontWeight: 400,
               color: '#e8e8f0',
               letterSpacing: 1,
               padding: '2px 10px',
@@ -694,7 +714,7 @@ export function BoardChoiceGame({
             <span
               style={{
                 fontSize: 11,
-                fontWeight: 600,
+                fontWeight: 400,
                 color: 'rgba(255,255,255,0.45)',
                 letterSpacing: 2,
                 textTransform: 'uppercase',
@@ -747,7 +767,7 @@ export function BoardChoiceGame({
             <span
               style={{
                 fontSize: 11,
-                fontWeight: 600,
+                fontWeight: 400,
                 color: 'rgba(255,255,255,0.45)',
                 letterSpacing: 2,
                 textTransform: 'uppercase',
@@ -811,7 +831,7 @@ export function BoardChoiceGame({
           <p
             style={{
               fontSize: 64,
-              fontWeight: 800,
+              fontWeight: 400,
               color: '#e8e8f0',
               margin: 0,
               fontVariantNumeric: 'tabular-nums',
@@ -835,7 +855,7 @@ export function BoardChoiceGame({
           <p
             style={{
               fontSize: 24,
-              fontWeight: 800,
+              fontWeight: 400,
               color: '#e8e8f0',
               letterSpacing: 3,
               textTransform: 'uppercase',
@@ -847,7 +867,7 @@ export function BoardChoiceGame({
           <p
             style={{
               fontSize: 28,
-              fontWeight: 800,
+              fontWeight: 400,
               color: '#e8e8f0',
               margin: 0,
             }}
@@ -858,7 +878,7 @@ export function BoardChoiceGame({
             <span
               style={{
                 fontSize: 14,
-                fontWeight: 600,
+                fontWeight: 400,
                 marginLeft: 6,
                 color: 'rgba(255,255,255,0.5)',
               }}
@@ -908,7 +928,7 @@ export function BoardChoiceGame({
             margin: '0 auto',
           }}
         >
-          {round.options.map((option) => {
+          {round.options.map((option, index) => {
             const isSelected = option.id === selectedOptionId;
             const isCorrect = option.isCorrect;
             const showResult = Boolean(selectedOptionId);
@@ -950,6 +970,7 @@ export function BoardChoiceGame({
                 type="button"
                 onClick={() => handleOptionSelect(option.id)}
                 disabled={Boolean(selectedOptionId) || gameOver}
+                aria-label={choiceLabel(option, index)}
                 style={{
                   display: 'flex',
                   flexDirection: 'column',
@@ -998,7 +1019,7 @@ export function BoardChoiceGame({
           title="Board Choice"
           stats={[
             { label: 'Score', value: score },
-            { label: 'Multiplier', value: `x${multiplier}` },
+            { label: 'Multiplier', value: `×${multiplier}` },
           ]}
         />
 

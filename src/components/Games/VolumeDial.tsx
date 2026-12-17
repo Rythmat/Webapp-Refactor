@@ -1,7 +1,8 @@
 import { useCallback, useRef } from 'react';
 
 // A rotary volume knob for arcade-game header bars. Drag it (or scroll over it)
-// to set a 0–1 value; the indicator sweeps from -135° to +135°.
+// to set a 0–1 value; the indicator sweeps from -135° to +135°. `compact` is
+// the header bar's: the knob alone, 28px, its level in the label and title.
 const DIAL_MIN_ANGLE = -135;
 const DIAL_MAX_ANGLE = 135;
 
@@ -10,9 +11,11 @@ interface VolumeDialProps {
   value: number;
   /** Called with the new 0–1 value as the knob is turned. */
   onChange: (v: number) => void;
+  /** The knob alone, sized for the header bar. */
+  compact?: boolean;
 }
 
-export function VolumeDial({ value, onChange }: VolumeDialProps) {
+export function VolumeDial({ value, onChange, compact }: VolumeDialProps) {
   const knobRef = useRef<HTMLButtonElement>(null);
   const angle = DIAL_MIN_ANGLE + value * (DIAL_MAX_ANGLE - DIAL_MIN_ANGLE);
   const pct = Math.round(value * 100);
@@ -55,32 +58,42 @@ export function VolumeDial({ value, onChange }: VolumeDialProps) {
     [onChange, value],
   );
 
+  const knob = (
+    <button
+      ref={knobRef}
+      type="button"
+      onPointerDown={handlePointerDown}
+      onWheel={handleWheel}
+      aria-label={`Volume ${pct}%`}
+      title={compact ? `Volume ${pct}%` : undefined}
+      className={`relative shrink-0 cursor-grab touch-none rounded-full border border-white/10 bg-black/30 shadow-inner transition-colors hover:border-white/30 active:cursor-grabbing ${
+        compact ? 'size-7' : 'h-11 w-11 backdrop-blur-sm'
+      }`}
+    >
+      <div
+        className="absolute inset-0"
+        style={{ transform: `rotate(${angle}deg)` }}
+      >
+        <span
+          className={`absolute left-1/2 -translate-x-1/2 rounded-full bg-white ${
+            compact ? 'top-[2px] h-2 w-0.5' : 'top-[3px] h-3 w-0.5'
+          }`}
+        />
+      </div>
+      <span className="absolute left-1/2 top-1/2 h-1 w-1 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/30" />
+    </button>
+  );
+
+  if (compact) return knob;
   return (
     <div className="flex items-center gap-2.5">
       <div className="flex flex-col items-end">
-        <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
+        <span className="text-[10px] font-normal uppercase tracking-wider text-white/50">
           Volume
         </span>
-        <span className="text-sm font-medium tabular-nums text-white">
-          {pct}%
-        </span>
+        <span className="text-sm font-medium text-white">{pct}%</span>
       </div>
-      <button
-        ref={knobRef}
-        type="button"
-        onPointerDown={handlePointerDown}
-        onWheel={handleWheel}
-        aria-label={`Volume ${pct}%`}
-        className="relative h-11 w-11 shrink-0 cursor-grab touch-none rounded-full border border-white/10 bg-black/30 shadow-inner backdrop-blur-sm transition-colors hover:border-emerald-400/40 active:cursor-grabbing"
-      >
-        <div
-          className="absolute inset-0"
-          style={{ transform: `rotate(${angle}deg)` }}
-        >
-          <span className="absolute left-1/2 top-[3px] h-3 w-0.5 -translate-x-1/2 rounded-full bg-emerald-400 shadow-[0_0_6px_rgba(52,211,153,0.8)]" />
-        </div>
-        <span className="absolute left-1/2 top-1/2 h-1.5 w-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-zinc-600" />
-      </button>
+      {knob}
     </div>
   );
 }

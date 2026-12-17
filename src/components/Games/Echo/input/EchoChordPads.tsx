@@ -96,7 +96,7 @@ export function EchoChordPads({
               />
               <span
                 aria-hidden
-                className="text-[clamp(26px,3.4vw,46px)] font-semibold leading-none tabular-nums"
+                className="text-[clamp(26px,3.4vw,46px)] font-normal leading-none tabular-nums"
               >
                 {number}
               </span>
@@ -110,7 +110,7 @@ export function EchoChordPads({
             {showKeys && key && (
               <kbd
                 aria-hidden
-                className="mb-2 shrink-0 rounded-md border border-current bg-black/15 px-1.5 font-sans text-[11px] leading-[18px] opacity-60"
+                className="mb-2 shrink-0 rounded-md border border-current bg-black/15 px-1.5 [font-family:inherit] text-[11px] leading-[18px] opacity-60"
               >
                 {key}
               </kbd>

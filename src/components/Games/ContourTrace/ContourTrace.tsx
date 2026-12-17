@@ -1,4 +1,3 @@
-import { ArrowLeft } from 'lucide-react';
 import {
   useEffect,
   useRef,
@@ -20,7 +19,6 @@ import {
 } from '@/components/JamRoom/jamSoundFont';
 import { StarsCanvas } from '@/components/ui/stars-canvas';
 import { ArcadeGameHeader } from '../ArcadeGameHeader';
-import { VolumeDial } from '../VolumeDial';
 import { useGameAudio, type GameAudioEngine } from '../useGameAudio';
 
 // --- Constants ---
@@ -131,7 +129,6 @@ interface StarNode {
 interface ConstellationsProps {
   onComplete?: (result: { accuracy: number }) => void;
   onRoundStart?: () => void;
-  onExit?: () => void;
   /**
    * Decorative overlay (the tubes cursor) rendered inside the play field only —
    * the caller passes it here rather than layering it over the whole game so it
@@ -280,7 +277,6 @@ let nextGenId = 0;
 export default function Constellations({
   onComplete: _onComplete,
   onRoundStart,
-  onExit,
   bodyOverlay,
 }: ConstellationsProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -477,7 +473,7 @@ export default function Constellations({
       // Note label — always shown at the center of the star so players
       // can see which note it represents before hitting it.
       const fontSize = Math.max(8, radius * 1.1);
-      ctx.font = `bold ${fontSize}px 'Glacial Indifference', system-ui, sans-serif`;
+      ctx.font = `${fontSize}px 'Glacial Indifference', system-ui, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       // Show only the pitch class (e.g. "C", "Eb") — drop the octave number.
@@ -896,35 +892,10 @@ export default function Constellations({
     <div className="relative flex h-full w-full min-h-0 flex-col overflow-hidden">
       <ArcadeGameHeader
         title="Constellations"
-        left={
-          onExit && (
-            <button
-              onClick={onExit}
-              className="flex items-center gap-1.5 text-sm text-zinc-400 hover:text-white transition-colors"
-            >
-              <ArrowLeft size={16} />
-              Back to Arcade
-            </button>
-          )
+        stats={
+          phase === 'playing' ? [{ label: 'Stars', value: score }] : undefined
         }
-        right={
-          <div className="flex items-center gap-6 rounded-xl border border-white/5 bg-black/20 px-5 py-3 backdrop-blur-sm">
-            {phase === 'playing' && (
-              <>
-                <div className="flex flex-col items-end">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                    Stars
-                  </span>
-                  <span className="text-xl font-medium tabular-nums text-white">
-                    {score}
-                  </span>
-                </div>
-                <div className="h-8 w-px bg-white/10" />
-              </>
-            )}
-            <VolumeDial value={volume} onChange={setVolume} />
-          </div>
-        }
+        volume={{ value: volume, onChange: setVolume }}
       />
 
       {/* Body — fills the space below the header. The canvas area is absolutely
@@ -952,7 +923,7 @@ export default function Constellations({
           {/* Scale display — sits near the top of the play field, centered. */}
           {phase === 'playing' && activeScale && (
             <div className="pointer-events-none absolute inset-x-0 top-0 z-[2] flex flex-col items-center pt-4 text-center">
-              <div className="text-xl font-semibold text-white">
+              <div className="text-xl font-normal text-white">
                 {activeScale.title}
               </div>
               {(difficulty === 'easy' || difficulty === 'medium') && (

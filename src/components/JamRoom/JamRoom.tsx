@@ -372,7 +372,7 @@ function JamRoomInner() {
       >
         <div className="flex flex-col items-center gap-3 text-center">
           <AlertCircle size={48} className="text-red-400" />
-          <h1 className="text-2xl font-semibold text-white">Room not found</h1>
+          <h1 className="text-2xl font-normal text-white">Room not found</h1>
           <p className="text-sm text-zinc-500 max-w-xs">
             This room doesn't exist or has been closed. Rooms are only available
             while the host is connected.
@@ -424,7 +424,7 @@ function JamRoomInner() {
             </button>
             <div className="flex items-center gap-2 mb-3">
               <Disc3 size={18} className="text-purple-400" />
-              <h2 className="text-sm font-semibold text-white">
+              <h2 className="text-sm font-normal text-white">
                 Bring the Jam to the Studio
               </h2>
             </div>
@@ -460,7 +460,7 @@ function JamRoomInner() {
           >
             <div className="flex items-center gap-2 mb-3">
               <Disc3 size={18} className="text-purple-400" />
-              <h2 className="text-sm font-semibold text-white">
+              <h2 className="text-sm font-normal text-white">
                 Jam moved to the Studio
               </h2>
             </div>
@@ -563,7 +563,7 @@ function JamRoomInner() {
         <div className="flex items-center gap-3">
           {/* Connection badge — pill style */}
           {isConnected ? (
-            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-emerald-900/50 text-emerald-400 border border-emerald-800">
+            <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-normal uppercase bg-emerald-900/50 text-emerald-400 border border-emerald-800">
               <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Live
             </span>
@@ -590,7 +590,7 @@ function JamRoomInner() {
                 />
               ) : (
                 <span
-                  className="text-[8px] font-bold"
+                  className="text-[8px] font-normal"
                   style={{ color: localColor }}
                 >
                   {localPlayer.userName.charAt(0).toUpperCase()}
@@ -613,7 +613,7 @@ function JamRoomInner() {
                   />
                 ) : (
                   <span
-                    className="text-[8px] font-bold"
+                    className="text-[8px] font-normal"
                     style={{ color: p.color }}
                   >
                     {p.userName.charAt(0).toUpperCase()}

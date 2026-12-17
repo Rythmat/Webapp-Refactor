@@ -144,7 +144,7 @@ export const GamePlayer = () => {
                 <div className="text-sm text-muted-foreground">
                   Session Progress
                 </div>
-                <div className="text-lg font-semibold">{progressText}</div>
+                <div className="text-lg font-normal">{progressText}</div>
               </div>
               <Button variant="outline" onClick={restartSession}>
                 Restart Session
@@ -164,7 +164,7 @@ export const GamePlayer = () => {
           <Card>
             <CardHeader className="space-y-1">
               <div className="flex items-center justify-between gap-4">
-                <CardTitle className="text-xl font-semibold">
+                <CardTitle className="text-xl font-normal">
                   Great work!
                 </CardTitle>
                 <Button variant="outline" onClick={restartSession}>

@@ -174,7 +174,7 @@ export function GroovePads({
                 />
               )}
               <span
-                className="relative grid place-items-center rounded-full bg-white font-bold text-[#101012]"
+                className="relative grid place-items-center rounded-full bg-white font-normal text-[#101012]"
                 style={{
                   width: Math.max(28, 52 * scale),
                   height: Math.max(28, 52 * scale),
@@ -184,7 +184,7 @@ export function GroovePads({
                 {letter}
               </span>
               <span
-                className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-xs font-semibold uppercase tracking-wide"
+                className="pointer-events-none absolute left-1/2 -translate-x-1/2 whitespace-nowrap text-xs font-normal uppercase tracking-wide"
                 style={{ top: size + 6, color }}
               >
                 {laneName(groove, lane)}
@@ -209,7 +209,7 @@ export function GroovePads({
                   e.preventDefault();
                   onPress('cymbal', e.timeStamp, true);
                 }}
-                className="absolute z-10 grid place-items-center rounded-full border-2 bg-white font-bold text-[#101012]"
+                className="absolute z-10 grid place-items-center rounded-full border-2 bg-white font-normal text-[#101012]"
                 style={{
                   left: (at.x - box.left) * scale - size / 2,
                   top: (at.y - box.top) * scale - size / 2,

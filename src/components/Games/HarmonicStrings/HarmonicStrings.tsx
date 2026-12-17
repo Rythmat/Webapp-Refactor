@@ -8,7 +8,7 @@ import {
   partialInterval,
 } from '@/lib/music/harmonicSeries';
 import { ArcadeGameHeader } from '../ArcadeGameHeader';
-import { VolumeDial } from '../VolumeDial';
+import { ARCADE_SEGMENT } from '../arcadeChrome';
 
 // --- Constants ---
 
@@ -229,40 +229,26 @@ export default function HarmonicStrings({ onComplete }: HarmonicStringsProps) {
             {(['explore', 'quiz'] as GameMode[]).map((m) => (
               <button
                 key={m}
+                type="button"
+                aria-pressed={mode === m}
                 onClick={() => {
                   setMode(m);
                   setQuizResult(null);
                   stopHarmonic();
                 }}
-                className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${
-                  mode === m
-                    ? 'bg-white text-black'
-                    : 'text-zinc-500 hover:text-white'
-                }`}
+                className={ARCADE_SEGMENT}
               >
                 {m.charAt(0).toUpperCase() + m.slice(1)}
               </button>
             ))}
           </>
         }
-        right={
-          <div className="flex items-center gap-6 rounded-xl border border-white/5 bg-black/20 px-5 py-3 backdrop-blur-sm">
-            {mode === 'quiz' && (
-              <>
-                <div className="flex flex-col items-end">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                    Score
-                  </span>
-                  <span className="text-xl font-medium tabular-nums text-white">
-                    {score}/{rounds}
-                  </span>
-                </div>
-                <div className="h-8 w-px bg-white/10" />
-              </>
-            )}
-            <VolumeDial value={volume} onChange={setVolume} />
-          </div>
+        stats={
+          mode === 'quiz'
+            ? [{ label: 'Score', value: `${score}/${rounds}` }]
+            : undefined
         }
+        volume={{ value: volume, onChange: setVolume }}
       />
 
       {/* Body */}

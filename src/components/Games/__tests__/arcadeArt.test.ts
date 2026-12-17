@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ART_KINDS, buildArtScene } from '@/lib/art';
@@ -78,6 +78,64 @@ describe("the Arcade's covers", () => {
         'login-bg',
         "'friend'",
       ]) {
+        expect(source.includes(banned), `${file}: ${banned}`).toBe(false);
+      }
+    }
+  });
+
+  it('never sets Glacial bold in the Arcade (owner, 2026-12-05)', () => {
+    const bold =
+      /font-(semibold|bold|extrabold|black)\b|fontWeight[:=]\s*["'{]?(bold|[6-9]00)\b|ctx\.font\s*=\s*[`'"](bold|[6-9]00)\b/;
+    const walk = (dir: string): string[] =>
+      readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+        const path = join(dir, entry.name);
+        if (entry.isDirectory())
+          return entry.name === '__tests__' ? [] : walk(path);
+        return /\.(tsx?|css)$/.test(entry.name) ? [path] : [];
+      });
+    const src = join(process.cwd(), 'src/components');
+    for (const file of [
+      ...walk(join(src, 'Games')),
+      ...walk(join(src, 'JamRoom')),
+    ]) {
+      const lines = readFileSync(file, 'utf8').split('\n');
+      lines.forEach((line, i) => {
+        expect(bold.test(line), `${file}:${i + 1}: ${line.trim()}`).toBe(false);
+      });
+    }
+  });
+
+  it('keeps the header bar and Major Arcanum’s chrome white (owner, 2026-12-05)', () => {
+    const root = join(process.cwd(), 'src/components/Games');
+    // A warning stays amber: the level map's "couldn't be saved" line.
+    const allowed: Record<string, string[]> = {
+      'MajorArcanum/LevelMap.tsx': ['amber-'],
+    };
+    for (const file of [
+      'ArcadeGameHeader.tsx',
+      'arcadeChrome.ts',
+      'scoring/ArcadeStreak.tsx',
+      'VolumeDial.tsx',
+      'GrooveLab/GrooveLab.tsx',
+      'MajorArcanum/GameHeader.tsx',
+      'MajorArcanum/LevelMap.tsx',
+      'MajorArcanum/RunResult.tsx',
+      'MajorArcanum/PauseMenu.tsx',
+      'MajorArcanum/CircleOfFifthsSelector.tsx',
+      'MajorArcanum/canvasRenderer.ts',
+    ]) {
+      const source = readFileSync(join(root, file), 'utf8');
+      for (const banned of [
+        '#7ecfcf',
+        'emerald-',
+        'cyan-',
+        'violet-',
+        'purple-',
+        '#a78bfa',
+        '#d2404a',
+        'amber-',
+      ]) {
+        if (allowed[file]?.includes(banned)) continue;
         expect(source.includes(banned), `${file}: ${banned}`).toBe(false);
       }
     }

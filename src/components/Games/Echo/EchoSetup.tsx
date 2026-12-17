@@ -200,7 +200,7 @@ export function EchoSetup({
               </span>
               <span
                 data-echo-chosen-key
-                className="font-semibold leading-none"
+                className="font-normal leading-none"
                 style={{ color: chosen.color, fontSize: size * 0.12 }}
               >
                 {chosen.label}
@@ -384,7 +384,7 @@ export function EchoSetup({
             onClick={() =>
               onStart(level, { tonic, mode }, { audience, leader })
             }
-            className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-base font-semibold text-[#101012] transition-transform hover:scale-105"
+            className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-base font-normal text-[#101012] transition-transform hover:scale-105"
           >
             <Play aria-hidden className="size-4" fill="currentColor" />
             {presenting ? 'Present Echo' : 'Play Echo'}

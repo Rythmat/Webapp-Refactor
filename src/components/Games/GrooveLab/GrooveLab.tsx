@@ -25,7 +25,7 @@ import {
   type GrooveLabLevel,
 } from '@/curriculum/engine/grooveLab/levels';
 import { ArcadeGameHeader } from '../ArcadeGameHeader';
-import { VolumeDial } from '../VolumeDial';
+import { ARCADE_DIVIDER, ARCADE_SEGMENT } from '../arcadeChrome';
 import { useArcadeStreak, winXpLine } from '../scoring/ArcadeStreak';
 import { GridPlay } from './GridPlay';
 import { GrooveLabAudio } from './GrooveLabAudio';
@@ -160,13 +160,12 @@ export default function GrooveLab({
     <div className="flex h-full w-full flex-col overflow-hidden bg-[#101012]">
       <ArcadeGameHeader
         title="Groove Lab"
+        context={`Level ${level} · ${LEVEL_SPECS[level].title}${
+          LEVEL_SPECS[level].fullTempo ? '' : ' · learning tempo'
+        }`}
         controls={
           <>
-            <div
-              role="radiogroup"
-              aria-label="View"
-              className="flex h-8 items-center rounded-full ring-1 ring-inset ring-white/10"
-            >
+            <div role="radiogroup" aria-label="View" className="flex">
               {(
                 [
                   ['grid', 'Grid', Grid3x3],
@@ -186,23 +185,15 @@ export default function GrooveLab({
                       Math.min(level, progress.open[id]) as GrooveLabLevel,
                     )
                   }
-                  className={cn(
-                    'inline-flex h-full items-center gap-1.5 rounded-full px-3 text-xs transition-colors',
-                    view === id
-                      ? 'bg-white text-[#101012]'
-                      : 'text-white/60 hover:text-white',
-                  )}
+                  className={ARCADE_SEGMENT}
                 >
-                  <Icon className="size-3.5" />
+                  <Icon />
                   {label}
                 </button>
               ))}
             </div>
-            <div
-              role="group"
-              aria-label="Level"
-              className="flex items-center gap-1"
-            >
+            <span aria-hidden className={ARCADE_DIVIDER} />
+            <div role="group" aria-label="Level" className="flex">
               {GROOVE_LAB_LEVELS.map((n) => {
                 const locked = n > open;
                 return (
@@ -216,39 +207,27 @@ export default function GrooveLab({
                     data-level={n}
                     onClick={() => level !== n && choose(view, n)}
                     className={cn(
-                      'inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs transition-colors',
+                      ARCADE_SEGMENT,
+                      'gap-1 px-2.5',
                       // The second five: the same at full tempo.
                       n === FIRST_FULL_TEMPO_LEVEL && 'ml-2',
-                      level === n
-                        ? 'bg-[#7ecfcf] font-semibold text-[#101012]'
-                        : 'border border-white/10 text-white/70 hover:text-white',
-                      locked && 'cursor-not-allowed opacity-40',
                     )}
                   >
-                    {locked && <Lock className="size-3" aria-hidden />}L{n}
+                    {locked && <Lock className="!size-3" aria-hidden />}L{n}
                   </button>
                 );
               })}
             </div>
           </>
         }
-        right={
-          <div className="flex items-center rounded-xl border border-white/5 bg-black/20 px-5 py-3 backdrop-blur-sm">
-            <VolumeDial
-              value={volume}
-              onChange={(v) => {
-                setVolume(v);
-                audio.setVolume(v);
-              }}
-            />
-          </div>
-        }
+        volume={{
+          value: volume,
+          onChange: (v) => {
+            setVolume(v);
+            audio.setVolume(v);
+          },
+        }}
       />
-
-      <p className="pt-3 text-center text-xs uppercase tracking-wider text-white/40">
-        Level {level} · {LEVEL_SPECS[level].title}
-        {LEVEL_SPECS[level].fullTempo ? '' : ' · learning tempo'}
-      </p>
 
       <div className="relative flex min-h-0 flex-1 flex-col overflow-y-auto">
         {view === 'grid' ? (
@@ -284,10 +263,10 @@ export default function GrooveLab({
               data-testid="groove-cleared"
               className="w-full max-w-md rounded-2xl border border-white/10 bg-[#151518] p-6 text-center text-white shadow-2xl"
             >
-              <p className="text-sm uppercase tracking-wider text-[#7ecfcf]">
+              <p className="text-sm uppercase tracking-wider text-white/60">
                 Streak complete!
               </p>
-              <h2 className="mt-2 text-3xl font-semibold">
+              <h2 className="mt-2 text-3xl font-normal">
                 Level {cleared.level} cleared!
               </h2>
               {streak?.win && (
@@ -318,7 +297,7 @@ export default function GrooveLab({
                         (cleared.level + 1) as GrooveLabLevel,
                       )
                     }
-                    className="inline-flex h-10 items-center rounded-full bg-white px-5 text-sm font-semibold text-[#101012]"
+                    className="inline-flex h-10 items-center rounded-full bg-white px-5 text-sm font-normal text-[#101012]"
                   >
                     Next level
                   </button>
@@ -333,7 +312,7 @@ export default function GrooveLab({
                         ],
                       )
                     }
-                    className="inline-flex h-10 items-center rounded-full bg-white px-5 text-sm font-semibold text-[#101012]"
+                    className="inline-flex h-10 items-center rounded-full bg-white px-5 text-sm font-normal text-[#101012]"
                   >
                     Try the {cleared.view === 'grid' ? 'pads' : 'grid'}
                   </button>

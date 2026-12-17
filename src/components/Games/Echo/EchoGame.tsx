@@ -31,6 +31,7 @@ import { ECHO_STOP_ID } from '@/curriculum/musicLiteracy/literacyPath';
 import { markStopDone } from '@/curriculum/musicLiteracy/stopDone';
 import { useAwardArcadeExperience } from '@/hooks/data/experience/useAwardExperience';
 import { ArcadeGameHeader } from '../ArcadeGameHeader';
+import { ARCADE_CHIP, ARCADE_SEGMENT } from '../arcadeChrome';
 import { EchoGate, SECTION_TITLE } from './EchoGate';
 import { EchoSettingsSheet } from './EchoSettingsSheet';
 import { EchoSetup } from './EchoSetup';
@@ -317,12 +318,12 @@ export default function EchoGame({ makeSeed = newSeed }: EchoGameProps) {
                 aria-pressed={paused}
                 data-echo-pause-button
                 onClick={() => setPaused((p) => !p)}
-                className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs text-white/70 transition-colors hover:text-white"
+                className={ARCADE_SEGMENT}
               >
                 {paused ? (
-                  <Play aria-hidden className="size-3.5" fill="currentColor" />
+                  <Play aria-hidden fill="currentColor" />
                 ) : (
-                  <Pause aria-hidden className="size-3.5" fill="currentColor" />
+                  <Pause aria-hidden fill="currentColor" />
                 )}
                 {paused ? 'Play' : 'Pause'}
               </button>
@@ -334,7 +335,7 @@ export default function EchoGame({ makeSeed = newSeed }: EchoGameProps) {
               />
             )}
             {screen.kind !== 'setup' && (
-              <span className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs text-white/70">
+              <span className={ARCADE_CHIP}>
                 <span
                   aria-hidden
                   className="size-2 rounded-full"
@@ -350,9 +351,9 @@ export default function EchoGame({ makeSeed = newSeed }: EchoGameProps) {
               aria-expanded={settingsOpen}
               data-echo-settings-button
               onClick={() => openSettings(true)}
-              className="flex items-center gap-1.5 rounded-full border border-white/10 bg-black/20 px-3 py-1 text-xs text-white/70 transition-colors hover:text-white"
+              className={ARCADE_SEGMENT}
             >
-              <Settings aria-hidden className="size-3.5" />
+              <Settings aria-hidden />
               Game Settings
             </button>
           </>
@@ -491,7 +492,7 @@ function SectionIntro({
         type="button"
         onClick={onGo}
         className={cn(
-          'mt-1 inline-flex h-12 items-center rounded-full bg-white px-7 text-base font-semibold text-[#101012] transition-transform hover:scale-105',
+          'mt-1 inline-flex h-12 items-center rounded-full bg-white px-7 text-base font-normal text-[#101012] transition-transform hover:scale-105',
         )}
       >
         Let’s Go!
@@ -517,7 +518,7 @@ function LeaderSwitch({
       role="radiogroup"
       aria-label="Who leads the calls"
       data-echo-leader={leader}
-      className="flex items-center rounded-full border border-white/10 bg-black/20 p-0.5 text-xs"
+      className="flex items-center"
     >
       {options.map(({ value, label, Icon }) => (
         <button
@@ -527,14 +528,9 @@ function LeaderSwitch({
           aria-checked={leader === value}
           data-echo-leader-option={value}
           onClick={() => onChange(value)}
-          className={cn(
-            'flex items-center gap-1.5 rounded-full px-2.5 py-0.5 transition-colors',
-            leader === value
-              ? 'bg-white text-[#101012]'
-              : 'text-white/70 hover:text-white',
-          )}
+          className={ARCADE_SEGMENT}
         >
-          <Icon aria-hidden className="size-3.5" />
+          <Icon aria-hidden />
           {label}
         </button>
       ))}
@@ -560,7 +556,7 @@ function PausedCard({
       <button
         type="button"
         onClick={onPlay}
-        className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-base font-semibold text-[#101012] transition-transform hover:scale-105"
+        className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-base font-normal text-[#101012] transition-transform hover:scale-105"
       >
         <Play aria-hidden className="size-4" fill="currentColor" />
         Play

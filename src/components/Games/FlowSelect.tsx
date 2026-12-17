@@ -125,7 +125,7 @@ export const FlowSelect = () => {
       >
         <div className="flex flex-col gap-2">
           <h1
-            className="text-2xl font-semibold"
+            className="text-2xl font-normal"
             style={{ color: 'var(--color-text)' }}
           >
             Choose your flow
@@ -197,7 +197,7 @@ export const FlowSelect = () => {
           <button
             type="button"
             onClick={() => setStarted(true)}
-            className="rounded-full px-5 py-2 text-sm font-semibold transition-colors duration-150"
+            className="rounded-full px-5 py-2 text-sm font-normal transition-colors duration-150"
             style={{ background: 'var(--color-accent)', color: '#191919' }}
           >
             Start
@@ -243,23 +243,17 @@ export const FlowSelect = () => {
         </div>
         <div className="text-sm" style={{ color: 'var(--color-text-dim)' }}>
           Playing flow for{' '}
-          <span
-            className="font-semibold"
-            style={{ color: 'var(--color-text)' }}
-          >
+          <span className="font-normal" style={{ color: 'var(--color-text)' }}>
             {selectedKey.label}
           </span>{' '}
-          <span
-            className="font-semibold"
-            style={{ color: 'var(--color-text)' }}
-          >
+          <span className="font-normal" style={{ color: 'var(--color-text)' }}>
             {selectedMode}
           </span>
           {':   '}
           <button
             type="button"
             onClick={() => setStarted(false)}
-            className="rounded-full px-4 py-2 text-xs font-semibold transition-colors duration-150"
+            className="rounded-full px-4 py-2 text-xs font-normal transition-colors duration-150"
             style={{
               border: '1px solid var(--color-border)',
               color: 'var(--color-text)',

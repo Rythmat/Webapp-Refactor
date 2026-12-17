@@ -584,7 +584,7 @@ export default function SoundSpinner({ onComplete }: SoundSpinnerProps) {
       {/* Header */}
       <div className="h-14 bg-[#121214] border-b border-zinc-800 flex items-center justify-between px-6">
         <div className="flex items-center gap-3">
-          <h2 className="text-lg font-semibold text-white">Sound Spinner</h2>
+          <h2 className="text-lg font-normal text-white">Sound Spinner</h2>
           <div className="flex gap-1">
             {(['creative', 'challenge'] as GameMode[]).map((m) => (
               <button

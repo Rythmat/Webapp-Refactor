@@ -49,7 +49,7 @@ import { FoliAudio } from './FoliParts/FoliAudio';
 import { FoliPads, type DrumGlow } from './FoliParts/FoliPads';
 import { FoliStaff } from './FoliParts/FoliStaff';
 import { FOLI_GAME_ID, useFoliProgress } from './FoliParts/useFoliProgress';
-import { VolumeDial } from './VolumeDial';
+import { ARCADE_SEGMENT } from './arcadeChrome';
 import { useArcadeStreak, winXpLine } from './scoring/ArcadeStreak';
 
 // ── Constants ─────────────────────────────────────────────────────────────────
@@ -664,6 +664,20 @@ export default function Foli({
     >
       <ArcadeGameHeader
         title="Foli"
+        controls={
+          phase === 'playing' || phase === 'paused' ? (
+            <button
+              type="button"
+              onClick={phase === 'playing' ? pause : resume}
+              title={`${phase === 'playing' ? 'Pause' : 'Resume'} (Esc)`}
+              className={ARCADE_SEGMENT}
+            >
+              {phase === 'playing' ? <Pause /> : <Play />}
+              {phase === 'playing' ? 'Pause' : 'Resume'}
+            </button>
+          ) : undefined
+        }
+        volume={{ value: volume, onChange: handleVolumeChange }}
         stats={[
           {
             label: 'Level',
@@ -677,8 +691,8 @@ export default function Foli({
                   <svg key={i} width={14} height={14} viewBox="-7 -7 14 14">
                     <polygon
                       points={hexPts}
-                      fill={i < lives ? '#a78bfa' : 'rgba(255,255,255,0.08)'}
-                      stroke={i < lives ? '#c4b5fd' : 'rgba(255,255,255,0.06)'}
+                      fill={i < lives ? '#ffffff' : 'rgba(255,255,255,0.08)'}
+                      stroke={i < lives ? '#ffffff' : 'rgba(255,255,255,0.06)'}
                       strokeWidth={1}
                       style={{ transition: 'fill 0.3s, stroke 0.3s' }}
                     />
@@ -704,47 +718,6 @@ export default function Foli({
           padding: '20px 16px',
         }}
       >
-        {/* Volume — tucked inside the left edge of the play area */}
-        <div
-          style={{
-            position: 'absolute',
-            left: 16,
-            top: '50%',
-            transform: 'translateY(-50%)',
-            zIndex: 2,
-          }}
-        >
-          <div className="rounded-xl border border-white/5 bg-black/20 px-3 py-2 backdrop-blur-sm">
-            <VolumeDial value={volume} onChange={handleVolumeChange} />
-          </div>
-        </div>
-
-        {/* Pause — tucked inside the right edge of the play area */}
-        {(phase === 'playing' || phase === 'paused') && (
-          <div
-            style={{
-              position: 'absolute',
-              right: 16,
-              top: '50%',
-              transform: 'translateY(-50%)',
-              zIndex: 2,
-            }}
-          >
-            <button
-              type="button"
-              onClick={phase === 'playing' ? pause : resume}
-              aria-label={phase === 'playing' ? 'Pause' : 'Resume'}
-              title={`${phase === 'playing' ? 'Pause' : 'Resume'} (Esc)`}
-              className="flex flex-col items-center gap-1 rounded-xl border border-white/5 bg-black/20 px-4 py-3 text-zinc-300 backdrop-blur-sm transition-colors hover:text-white"
-            >
-              {phase === 'playing' ? <Pause size={22} /> : <Play size={22} />}
-              <span className="text-[10px] uppercase tracking-wider">
-                {phase === 'playing' ? 'Pause' : 'Resume'}
-              </span>
-            </button>
-          </div>
-        )}
-
         <FoliPads
           drums={drums}
           glows={glows}
@@ -801,7 +774,7 @@ export default function Foli({
             <div
               style={{
                 fontSize: 16,
-                fontWeight: 800,
+                fontWeight: 400,
                 letterSpacing: 3,
                 color: '#ddd6fe',
                 textTransform: 'uppercase',
@@ -842,7 +815,7 @@ export default function Foli({
               textAlign: 'center',
             }}
           >
-            <div style={{ fontSize: 22, fontWeight: 800, color: '#f5f3ff' }}>
+            <div style={{ fontSize: 22, fontWeight: 400, color: '#f5f3ff' }}>
               {conquering
                 ? 'You have conquered the game!'
                 : cleared.level >= LAST_LEVEL
@@ -860,7 +833,7 @@ export default function Foli({
               <div
                 style={{
                   fontSize: streak.win.status === 'granted' ? 26 : 12,
-                  fontWeight: 800,
+                  fontWeight: 400,
                   color:
                     streak.win.status === 'granted' ? '#f5f3ff' : '#ddd6fe',
                 }}
@@ -922,7 +895,7 @@ export default function Foli({
             <div
               style={{
                 fontSize: 16,
-                fontWeight: 800,
+                fontWeight: 400,
                 letterSpacing: 3,
                 color: '#f87171',
                 textTransform: 'uppercase',
@@ -973,7 +946,7 @@ export default function Foli({
                         mode === m ? 'rgba(167,139,250,0.14)' : 'transparent',
                       color: mode === m ? '#ddd6fe' : 'rgba(255,255,255,0.5)',
                       fontSize: 11,
-                      fontWeight: 600,
+                      fontWeight: 400,
                       cursor: 'pointer',
                     }}
                   >
@@ -999,7 +972,7 @@ export default function Foli({
                   <div
                     style={{
                       fontSize: 14,
-                      fontWeight: 800,
+                      fontWeight: 400,
                       color: '#ddd6fe',
                       letterSpacing: 1,
                     }}
@@ -1066,7 +1039,7 @@ export default function Foli({
                   : 'rgba(167,139,250,0.06)',
                 color: '#ddd6fe',
                 fontSize: 9,
-                fontWeight: 700,
+                fontWeight: 400,
                 lineHeight: 1,
                 cursor: 'pointer',
                 letterSpacing: 1.5,
@@ -1087,7 +1060,7 @@ export default function Foli({
                   backgroundColor: 'rgba(167,139,250,0.14)',
                   color: '#ddd6fe',
                   fontSize: 13,
-                  fontWeight: 700,
+                  fontWeight: 400,
                   cursor: 'pointer',
                   letterSpacing: 2,
                   textTransform: 'uppercase',
@@ -1136,7 +1109,7 @@ function ActionButton({
         backgroundColor: primary ? 'rgba(167,139,250,0.18)' : 'transparent',
         color: primary ? '#ede9fe' : 'rgba(255,255,255,0.75)',
         fontSize: 12,
-        fontWeight: 700,
+        fontWeight: 400,
         cursor: 'pointer',
         letterSpacing: 1.5,
         textTransform: 'uppercase',

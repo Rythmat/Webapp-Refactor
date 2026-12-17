@@ -25,7 +25,7 @@ export const PlayAlongRetryCard = ({
         color: 'var(--color-text)',
       }}
     >
-      <h3 className="text-2xl font-semibold">
+      <h3 className="text-2xl font-normal">
         {result.hits === 0 && result.wrongNotes === 0
           ? 'No notes heard'
           : 'Not quite yet'}
@@ -38,7 +38,7 @@ export const PlayAlongRetryCard = ({
         <button
           type="button"
           onClick={onTryAgain}
-          className="rounded-full px-6 py-2 text-sm font-semibold transition-colors duration-150"
+          className="rounded-full px-6 py-2 text-sm font-normal transition-colors duration-150"
           style={{ background: 'var(--color-accent)', color: '#191919' }}
         >
           Try again
@@ -47,7 +47,7 @@ export const PlayAlongRetryCard = ({
           <button
             type="button"
             onClick={onContinueAnyway}
-            className="rounded-full px-6 py-2 text-sm font-semibold transition-colors duration-150"
+            className="rounded-full px-6 py-2 text-sm font-normal transition-colors duration-150"
             style={{
               border: '1px solid var(--color-border)',
               color: 'var(--color-text)',

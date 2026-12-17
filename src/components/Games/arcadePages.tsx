@@ -1,9 +1,7 @@
 /* eslint-disable react/jsx-sort-props */
 import { lazy, Suspense, useCallback, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { SpectrumBar } from '@/components/art/light/SpectrumLight';
 import TubesCursor from '@/components/ui/tubes-cursor';
-import { GameRoutes } from '@/constants/routes';
 import { useAwardArcadeExperience } from '@/hooks/data/experience/useAwardExperience';
 import { LearnInputProvider } from '@/learn/context/LearnInputContext';
 import { BoardChoiceGame } from './BoardChoiceGame';
@@ -186,7 +184,6 @@ export function MajorArcanumPage() {
 }
 
 export function ConstellationsPage() {
-  const navigate = useNavigate();
   // Bumped on every round start: 0 means the player hasn't pressed Start yet,
   // and each later value re-randomizes the tube colours.
   const [roundKey, setRoundKey] = useState(0);
@@ -202,7 +199,6 @@ export function ConstellationsPage() {
       <div className="relative flex-1 min-h-0">
         <Constellations
           onRoundStart={handleRoundStart}
-          onExit={() => navigate(GameRoutes.root())}
           // Mounted only once the round is under way, so neither the tubes'
           // load-in sweep nor the cursor trail shows on the ready screen, and
           // passed as a body overlay so it stays below the header bar.

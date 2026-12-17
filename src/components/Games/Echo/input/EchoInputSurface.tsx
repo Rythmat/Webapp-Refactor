@@ -253,7 +253,7 @@ function EchoKeys({
     [held, isRight, keyColor],
   );
   const key = (text: string) => (
-    <kbd className="rounded border border-white/15 bg-white/[0.06] px-1 font-sans text-[11px] leading-4 text-[#e8e8f0]">
+    <kbd className="rounded border border-white/15 bg-white/[0.06] px-1 [font-family:inherit] text-[11px] leading-4 text-[#e8e8f0]">
       {text}
     </kbd>
   );

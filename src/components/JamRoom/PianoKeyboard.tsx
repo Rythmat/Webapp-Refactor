@@ -316,7 +316,7 @@ export function PianoKeyboard({
               />
             ) : (
               <span
-                className="text-[10px] font-bold"
+                className="text-[10px] font-normal"
                 style={{ color: '#b0b0b0' }}
               >
                 {avatar.userName.charAt(0).toUpperCase()}

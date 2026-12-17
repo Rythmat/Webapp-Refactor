@@ -201,7 +201,7 @@ export function BandChooser({
           data-echo-band-done
           disabled={!band || !style}
           onClick={onDone}
-          className="inline-flex h-10 items-center rounded-full bg-white px-6 text-[15px] font-semibold text-[#101012] hover:bg-[#e6e6e8] disabled:opacity-40"
+          className="inline-flex h-10 items-center rounded-full bg-white px-6 text-[15px] font-normal text-[#101012] hover:bg-[#e6e6e8] disabled:opacity-40"
         >
           {doneLabel}
         </button>

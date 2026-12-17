@@ -38,7 +38,12 @@ export const ArcadeHero: FC<ArcadeHeroProps> = ({
   return (
     <HeroArt
       ariaLabel={`Featured: ${game.title}`}
-      eyebrow={microLabel('Featured', game.category)}
+      // The kit's eyebrow is bold; the Arcade's Glacial is never bold.
+      eyebrow={
+        <span className="font-normal">
+          {microLabel('Featured', game.category)}
+        </span>
+      }
       title={game.title}
       blurb={game.blurb}
       glow={glow}

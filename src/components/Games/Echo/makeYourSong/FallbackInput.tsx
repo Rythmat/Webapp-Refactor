@@ -124,7 +124,7 @@ export function FallbackInput({
             onPointerUp={(e) => release(e.pointerId, pad.id)}
             onPointerCancel={(e) => release(e.pointerId, pad.id)}
             className={cn(
-              'flex h-16 min-w-0 select-none items-center justify-center rounded-xl text-[15px] font-semibold transition-transform touch-none max-[700px]:h-12',
+              'flex h-16 min-w-0 select-none items-center justify-center rounded-xl text-[15px] font-normal transition-transform touch-none max-[700px]:h-12',
               down.has(pad.id) && 'scale-95 ring-2 ring-white',
             )}
             style={{ backgroundColor: pad.color, color: inkOn(pad.color) }}

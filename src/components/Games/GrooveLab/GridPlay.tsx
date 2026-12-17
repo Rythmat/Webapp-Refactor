@@ -195,7 +195,7 @@ export function GrooveHeading({
           {groove.style ? `${groove.style} · ` : ''}
           {bpm} BPM
         </p>
-        <h2 className="text-2xl font-semibold text-white">{groove.name}</h2>
+        <h2 className="text-2xl font-normal text-white">{groove.name}</h2>
       </div>
       {status}
     </div>

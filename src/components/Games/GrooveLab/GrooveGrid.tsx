@@ -74,7 +74,7 @@ export function GrooveGrid({
         >
           {armed && bar === 0 && (
             <div className="flex items-end gap-2" aria-hidden>
-              <span className="w-7 shrink-0 text-center text-[9px] font-bold tracking-[0.12em] text-[#ef4444]">
+              <span className="w-7 shrink-0 text-center text-[9px] font-normal tracking-[0.12em] text-[#ef4444]">
                 RECORD
               </span>
             </div>
@@ -108,7 +108,7 @@ export function GrooveGrid({
                 ))}
               <span
                 className={cn(
-                  'shrink-0 text-right text-xs font-semibold uppercase tracking-wide',
+                  'shrink-0 text-right text-xs font-normal uppercase tracking-wide',
                   compact ? 'w-14' : 'w-20',
                 )}
                 style={{ color: laneColor(groove, lane) }}

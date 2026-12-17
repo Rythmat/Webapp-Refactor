@@ -545,7 +545,7 @@ function BossStrip({ flow, keyColor }: { flow: EchoFlow; keyColor: string }) {
           <span
             key={graded}
             aria-hidden
-            className="echo-float-up absolute -top-2 left-full ml-1 whitespace-nowrap text-sm font-semibold"
+            className="echo-float-up absolute -top-2 left-full ml-1 whitespace-nowrap text-sm font-normal"
             style={{ color: last.passed ? keyColor : '#e8e8f0' }}
           >
             {last.passed ? 'Bonk!' : 'Hee hee!'}
@@ -579,7 +579,7 @@ function BossButton({
     <button
       type="button"
       onClick={onClick}
-      className="mt-1 inline-flex h-12 items-center gap-2 rounded-full px-7 text-base font-semibold transition-transform hover:scale-105"
+      className="mt-1 inline-flex h-12 items-center gap-2 rounded-full px-7 text-base font-normal transition-transform hover:scale-105"
       style={{ backgroundColor: keyColor, color: inkOn(keyColor) }}
     >
       {children}
@@ -641,7 +641,7 @@ export function EchoResultCard({
       <span className="w-16 shrink-0 text-right text-xs uppercase tracking-[0.12em] text-white/45">
         {label}
       </span>
-      <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-lg font-semibold tabular-nums">
+      <span className="flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-lg font-normal tabular-nums">
         {items.length === 0 ? (
           <span className="text-sm font-normal text-white/45">no notes</span>
         ) : (
@@ -757,7 +757,7 @@ function JudgeCard({
           <span className="text-xs uppercase tracking-[0.12em] text-white/45">
             {caller}
           </span>
-          <span className="text-lg font-semibold tabular-nums text-[#e8e8f0]">
+          <span className="text-lg font-normal tabular-nums text-[#e8e8f0]">
             {asked.join(' · ')}
           </span>
         </span>
@@ -769,7 +769,7 @@ function JudgeCard({
               data-echo-verdict={verdict}
               onClick={() => onJudge(verdict)}
               className={cn(
-                'inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-semibold transition-transform hover:scale-105',
+                'inline-flex h-11 items-center gap-2 rounded-full px-5 text-sm font-normal transition-transform hover:scale-105',
                 verdict === 'good'
                   ? 'text-[#101012]'
                   : 'border border-white/15 bg-white/[0.06] text-[#e8e8f0]',
@@ -780,7 +780,7 @@ function JudgeCard({
             >
               <Icon aria-hidden className="size-4" />
               {label}
-              <kbd className="rounded border border-current px-1 font-sans text-[10px] leading-4 opacity-60">
+              <kbd className="rounded border border-current px-1 [font-family:inherit] text-[10px] leading-4 opacity-60">
                 {hint}
               </kbd>
             </button>

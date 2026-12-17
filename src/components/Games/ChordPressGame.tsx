@@ -159,7 +159,7 @@ const BTN: React.CSSProperties = {
   backgroundColor: 'rgba(167,139,250,0.14)',
   color: '#ddd6fe',
   fontSize: 12,
-  fontWeight: 700,
+  fontWeight: 400,
   cursor: 'pointer',
   letterSpacing: 2,
   textTransform: 'uppercase',
@@ -428,7 +428,7 @@ export function ChordPressGame({
     if (!checked) return null;
     if (isCorrect)
       return (
-        <div style={{ fontSize: 13, fontWeight: 600, color: '#22c55e' }}>
+        <div style={{ fontSize: 13, fontWeight: 400, color: '#22c55e' }}>
           Correct! Nice job.
         </div>
       );
@@ -436,7 +436,7 @@ export function ChordPressGame({
     const extra = missingAndExtra.extra.map(nameNote).join(', ');
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-        <div style={{ fontSize: 13, fontWeight: 600, color: '#f87171' }}>
+        <div style={{ fontSize: 13, fontWeight: 400, color: '#f87171' }}>
           Not quite.
         </div>
         {miss && (
@@ -480,7 +480,7 @@ export function ChordPressGame({
             }}
           >
             Select the notes from{' '}
-            <span style={{ fontWeight: 700 }}>{title}</span>
+            <span style={{ fontWeight: 400 }}>{title}</span>
           </span>
         </div>
       )}
@@ -514,7 +514,7 @@ export function ChordPressGame({
               backdropFilter: 'blur(2px)',
               color: '#ddd6fe',
               fontSize: 12,
-              fontWeight: 700,
+              fontWeight: 400,
               letterSpacing: 2,
               textTransform: 'uppercase',
             }}
@@ -652,7 +652,7 @@ export function ChordPressGame({
         <h1
           style={{
             fontSize: 20,
-            fontWeight: 800,
+            fontWeight: 400,
             letterSpacing: 5,
             color: '#a78bfa',
             textTransform: 'uppercase',

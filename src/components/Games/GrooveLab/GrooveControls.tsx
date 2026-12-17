@@ -62,7 +62,7 @@ export function GrooveControls({
           disabled={!ready || busy}
           data-testid="groove-record"
           className={cn(
-            'inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-semibold transition-colors disabled:opacity-60',
+            'inline-flex h-10 items-center gap-2 rounded-full border px-4 text-sm font-normal transition-colors disabled:opacity-60',
             record.recording
               ? 'border-[#ef4444] bg-[#ef4444] text-white'
               : 'border-[#ef4444] text-[#ef4444] hover:bg-[#ef4444]/10',
@@ -87,7 +87,7 @@ export function GrooveControls({
           type="button"
           onClick={onNext}
           data-testid="groove-next"
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#101012]"
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-normal text-[#101012]"
         >
           <RotateCcw className="size-4" /> Next groove
         </button>
@@ -97,7 +97,7 @@ export function GrooveControls({
           onClick={onCheck}
           disabled={placed === 0 || busy}
           data-testid="groove-check"
-          className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-semibold text-[#101012] disabled:opacity-40"
+          className="inline-flex h-10 items-center gap-2 rounded-full bg-white px-5 text-sm font-normal text-[#101012] disabled:opacity-40"
         >
           Check
         </button>
@@ -151,7 +151,7 @@ export function CheckLine({
   return (
     <p
       className={cn(
-        'text-center text-sm font-semibold',
+        'text-center text-sm font-normal',
         passed ? 'text-emerald-400' : 'text-rose-400',
       )}
       role="status"

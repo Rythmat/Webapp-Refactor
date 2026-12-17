@@ -96,7 +96,7 @@ export function SongReadyPopup({
           type="button"
           data-echo-finish
           onClick={onFinish}
-          className="ml-auto inline-flex h-10 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-[#101012] hover:bg-[#e6e6e8]"
+          className="ml-auto inline-flex h-10 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-normal text-[#101012] hover:bg-[#e6e6e8]"
         >
           <Trophy aria-hidden className="size-4" />
           Finish

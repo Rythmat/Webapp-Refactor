@@ -326,18 +326,18 @@ export function PadsPlay({
   const status =
     take?.phase === 'count' ? (
       <p
-        className="text-sm font-semibold text-white/80"
+        className="text-sm font-normal text-white/80"
         role="status"
         data-testid="groove-status"
       >
         Get ready…{' '}
-        <span className="ml-1 inline-block w-6 text-2xl font-bold tabular-nums text-[#ef4444]">
+        <span className="ml-1 inline-block w-6 text-2xl font-normal tabular-nums text-[#ef4444]">
           {take.beat > 0 ? take.beat : ''}
         </span>
       </p>
     ) : take?.phase === 'recording' ? (
       <p
-        className="text-sm font-semibold text-[#ef4444]"
+        className="text-sm font-normal text-[#ef4444]"
         role="status"
         data-testid="groove-status"
       >

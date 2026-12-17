@@ -100,3 +100,10 @@
     opacity: 0;
   }
 }
+
+/* Glacial is never bold in the Arcade (owner, 2026-12-05): the key ring
+   (curriculum/musicLiteracy/KeyRing, shared with Learn) sets its labels at
+   600/700, so in Echo they come back to the regular weight. */
+[data-echo-game] [data-ring-label] {
+  font-weight: 400;
+}

@@ -266,7 +266,7 @@ function Clip({
         <div
           key={i}
           data-echo-chord-block={chord.label}
-          className="absolute inset-y-0.5 flex items-center overflow-hidden rounded-[5px] px-1.5 text-xs font-semibold"
+          className="absolute inset-y-0.5 flex items-center overflow-hidden rounded-[5px] px-1.5 text-xs font-normal"
           style={{
             left: `${(chord.tick / clip.length) * 100}%`,
             width: `calc(${(chord.duration / clip.length) * 100}% - 2px)`,

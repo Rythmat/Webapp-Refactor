@@ -38,7 +38,7 @@ export function StreakBadge({
         // A change remounts it, so it pops or shakes again.
         key={`${streak}-${lost}`}
         className={cn(
-          'flex h-9 items-center gap-1.5 rounded-full px-3 text-lg font-semibold tabular-nums',
+          'flex h-9 items-center gap-1.5 rounded-full px-3 text-lg font-normal tabular-nums',
           grew && 'echo-pop',
           lost && 'echo-shake',
         )}
@@ -199,7 +199,7 @@ export function SpeedMeter({
         <circle cx="32" cy="34" r="3.5" fill="#ffffff" />
       </svg>
       <span className="flex flex-col leading-none">
-        <span className="text-lg font-semibold tabular-nums text-[#e8e8f0]">
+        <span className="text-lg font-normal tabular-nums text-[#e8e8f0]">
           {bpm}
         </span>
         <span className="text-[10px] uppercase tracking-[0.14em] text-white/45">
@@ -211,7 +211,7 @@ export function SpeedMeter({
           key={`up-${bpm}`}
           aria-hidden
           data-echo-faster
-          className="echo-float-up pointer-events-none absolute -top-4 left-6 whitespace-nowrap text-sm font-semibold"
+          className="echo-float-up pointer-events-none absolute -top-4 left-6 whitespace-nowrap text-sm font-normal"
           style={{ color: keyColor }}
         >
           Faster! +{rise}

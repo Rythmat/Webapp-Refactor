@@ -36,7 +36,7 @@ export function PlayerStrip() {
             <div className="relative">
               {/* Avatar circle */}
               <div
-                className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-semibold overflow-hidden"
+                className="w-9 h-9 rounded-full flex items-center justify-center text-xs font-normal overflow-hidden"
                 style={{
                   border: `2px solid ${player.color}`,
                   boxShadow: `0 0 8px ${player.color}30`,

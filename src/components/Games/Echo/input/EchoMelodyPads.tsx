@@ -100,7 +100,7 @@ export function EchoMelodyPads({
               data-pad-label
             >
               <OctaveDot show={pad.octave > 0} />
-              <span className="text-[clamp(22px,3vw,40px)] font-semibold tabular-nums">
+              <span className="text-[clamp(22px,3vw,40px)] font-normal tabular-nums">
                 {pad.label}
               </span>
               <OctaveDot show={pad.octave < 0} />
@@ -108,7 +108,7 @@ export function EchoMelodyPads({
             {showKeys && key && (
               <kbd
                 aria-hidden
-                className="mb-2 shrink-0 rounded-md border border-current bg-black/15 px-1.5 font-sans text-[11px] leading-[18px] opacity-60"
+                className="mb-2 shrink-0 rounded-md border border-current bg-black/15 px-1.5 [font-family:inherit] text-[11px] leading-[18px] opacity-60"
               >
                 {key}
               </kbd>

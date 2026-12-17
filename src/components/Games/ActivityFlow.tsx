@@ -2055,7 +2055,7 @@ export const ActivityFlow = ({
         >
           <div className="flex flex-col items-center gap-2 text-center">
             <h1
-              className="text-2xl font-semibold"
+              className="text-2xl font-normal"
               style={{ color: 'var(--color-text)' }}
             >
               Great work!
@@ -2070,7 +2070,7 @@ export const ActivityFlow = ({
               <button
                 type="button"
                 onClick={backToTrack}
-                className="rounded-xl px-4 py-3 text-left text-sm font-semibold transition-colors duration-150 glass-panel-sm"
+                className="rounded-xl px-4 py-3 text-left text-sm font-normal transition-colors duration-150 glass-panel-sm"
                 style={{
                   background: 'rgba(126, 207, 207, 0.1)',
                   border: '1px solid var(--color-accent)',
@@ -2083,7 +2083,7 @@ export const ActivityFlow = ({
             <button
               type="button"
               onClick={() => navigate(StudioRoutes.root.definition)}
-              className="rounded-xl px-4 py-3 text-left text-sm font-semibold transition-colors duration-150 glass-panel-sm"
+              className="rounded-xl px-4 py-3 text-left text-sm font-normal transition-colors duration-150 glass-panel-sm"
               style={{
                 background: 'rgba(255,255,255,0.04)',
                 border: '1px solid var(--color-border)',
@@ -2102,7 +2102,7 @@ export const ActivityFlow = ({
                 }}
               >
                 <div
-                  className="text-sm font-semibold"
+                  className="text-sm font-normal"
                   style={{ color: 'var(--color-text)' }}
                 >
                   Practice Track
@@ -2123,7 +2123,7 @@ export const ActivityFlow = ({
                         ? openMelodyPracticeTrack
                         : openChordsPracticeTrack
                     }
-                    className="rounded-full px-4 py-1.5 text-sm font-semibold transition-colors duration-150"
+                    className="rounded-full px-4 py-1.5 text-sm font-normal transition-colors duration-150"
                     style={{
                       background: 'var(--color-accent)',
                       color: '#191919',
@@ -2143,7 +2143,7 @@ export const ActivityFlow = ({
               }}
             >
               <div
-                className="mb-2 text-sm font-semibold"
+                className="mb-2 text-sm font-normal"
                 style={{ color: 'var(--color-text)' }}
               >
                 Pick next key center
@@ -2175,7 +2175,7 @@ export const ActivityFlow = ({
                       }),
                     )
                   }
-                  className="rounded-md px-4 py-2 text-sm font-semibold transition-colors duration-150"
+                  className="rounded-md px-4 py-2 text-sm font-normal transition-colors duration-150"
                   style={{
                     background: 'var(--color-accent)',
                     color: '#191919',
@@ -2189,7 +2189,7 @@ export const ActivityFlow = ({
             <button
               type="button"
               onClick={continueCurriculum}
-              className="rounded-xl px-4 py-3 text-left text-sm font-semibold transition-colors duration-150 glass-panel-sm"
+              className="rounded-xl px-4 py-3 text-left text-sm font-normal transition-colors duration-150 glass-panel-sm"
               style={{
                 background: 'rgba(255,255,255,0.04)',
                 border: '1px solid var(--color-border)',

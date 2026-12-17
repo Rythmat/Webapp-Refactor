@@ -886,7 +886,10 @@ export default function SignalFlow({ onCorrect, onWrong }: SignalFlowProps) {
 
   return (
     <div className="flex size-full flex-col overflow-hidden bg-[#101012]">
-      <ArcadeGameHeader title="Signal Flow" right={narrow ? undefined : dial} />
+      <ArcadeGameHeader
+        title="Signal Flow"
+        volume={narrow ? undefined : { value: volume, onChange: setVolume }}
+      />
       {state ? (
         <MissionScreen
           state={state}

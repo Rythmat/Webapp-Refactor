@@ -5,8 +5,17 @@
 // be played again. Expert and Maestro need a MIDI keyboard. The Circle (any
 // key, free play) is for subscribers: "Upgrade to Access the Circle".
 
-import { Check, Circle, Keyboard, Lock } from 'lucide-react';
+import { Check, Circle, Keyboard, Lock, Play } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
+import {
+  ART_FRAME,
+  CAPTION,
+  CARD_META,
+  PANEL,
+  TAB,
+  TAB_ACTIVE,
+} from '@/components/kit/libraryLook';
+import { cn } from '@/components/utilities';
 import {
   ARCANUM_LEVELS,
   ARCANUM_MODES,
@@ -27,6 +36,12 @@ import {
   type ArcanumProgress,
   type ArcanumTask,
 } from '@/curriculum/engine/majorArcanum/progress';
+import { ArcadeHeaderArt } from '../ArcadeGameHeader';
+import {
+  ARCADE_PRIMARY_LG,
+  ARCADE_SECONDARY,
+  ARCADE_TITLE,
+} from '../arcadeChrome';
 import { keyLook } from './keyMapping';
 
 /** What a mode asks of the player, in a line. */
@@ -50,6 +65,8 @@ interface LevelMapProps {
   loading: boolean;
   saveFailed: boolean;
   midiConnected: boolean;
+  /** 'MIDI Active · IAC Driver', as the keyboard hook says it. */
+  midiStatus: string;
   isPremium: boolean;
   /** The level to show first (after a run, the one just played). */
   focus?: { mode: ArcanumMode; level: ArcanumLevel } | null;
@@ -65,6 +82,7 @@ export function LevelMap({
   loading,
   saveFailed,
   midiConnected,
+  midiStatus,
   isPremium,
   focus,
   onChoose,
@@ -106,86 +124,90 @@ export function LevelMap({
   };
 
   return (
-    <div className="absolute inset-0 z-20 overflow-y-auto bg-black/85 backdrop-blur-sm">
-      <div className="mx-auto flex max-w-3xl flex-col gap-5 px-6 py-8">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="text-3xl text-white">Choose your level</h2>
-            <p className="mt-1 text-sm text-zinc-400">
-              Clear a key with a streak in Melody and a streak in Chords:
-              phrases in a row without a miss.
-            </p>
+    <div className="absolute inset-0 z-20 overflow-y-auto bg-[#101012]">
+      <div className="mx-auto flex max-w-3xl flex-col gap-6 px-6 py-8">
+        {/* The game's cover, its name and the Circle */}
+        <div
+          className={`relative flex min-h-40 flex-col justify-end gap-3 p-6 ${ART_FRAME}`}
+        >
+          <div aria-hidden className="absolute inset-0 -z-0">
+            <ArcadeHeaderArt title="Major Arcanum" aspect={4.5} />
           </div>
-          {isPremium ? (
-            <button
-              type="button"
-              onClick={onOpenCircle}
-              className="flex items-center gap-2 rounded-full border border-white/15 px-4 py-2 text-sm text-zinc-200 transition-colors hover:border-white/40 hover:text-white"
-            >
-              <Circle size={14} /> The Circle: any key
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={onUpgrade}
-              className="flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-400/10 px-4 py-2 text-sm text-amber-200 transition-colors hover:bg-amber-400/20"
-            >
-              <Lock size={14} /> Upgrade to Access the Circle
-            </button>
-          )}
+          <div className="relative flex flex-wrap items-end justify-between gap-4">
+            <div className="max-w-md">
+              <h2 className={ARCADE_TITLE}>Choose your level</h2>
+              <p className={`mt-1 ${CAPTION} text-[0.8125rem] leading-5`}>
+                Clear a key with a streak in Melody and a streak in Chords:
+                phrases in a row without a miss.
+              </p>
+            </div>
+            {isPremium ? (
+              <button
+                type="button"
+                onClick={onOpenCircle}
+                className={`${ARCADE_SECONDARY} bg-[#101012]/60 backdrop-blur-sm`}
+              >
+                <Circle /> The Circle: any key
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onUpgrade}
+                className={`${ARCADE_SECONDARY} bg-[#101012]/60 backdrop-blur-sm`}
+              >
+                <Lock /> Upgrade to Access the Circle
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Modes */}
-        <div className="flex flex-wrap gap-2" role="tablist">
-          {ARCANUM_MODES.map((m) => {
-            const isOpen = modeOpen(progress, m);
-            const before = ARCANUM_MODES[ARCANUM_MODES.indexOf(m) - 1];
-            return (
-              <button
-                key={m}
-                type="button"
-                role="tab"
-                aria-selected={m === mode}
-                disabled={!isOpen}
-                title={
-                  isOpen
-                    ? undefined
-                    : `Clear all six ${MODES[before].label} levels to open ${MODES[m].label}`
-                }
-                onClick={() => {
-                  setMode(m);
-                  setLevel(currentLevelIn(progress, m));
-                }}
-                className={`flex items-center gap-1.5 rounded-full px-4 py-1.5 text-sm transition-colors ${
-                  m === mode
-                    ? 'bg-white text-black'
-                    : isOpen
-                      ? 'border border-white/15 text-zinc-300 hover:text-white'
-                      : 'cursor-not-allowed border border-white/5 text-zinc-600'
-                }`}
-              >
-                {!isOpen && <Lock size={12} />}
-                {MODES[m].label}
-              </button>
-            );
-          })}
-        </div>
-        <div className="-mt-2 flex flex-wrap items-center gap-3 text-xs text-zinc-400">
-          <span>{MODE_LINES[mode]}</span>
-          {config.midiRequired && (
-            <span
-              className={`flex items-center gap-1 rounded-full px-2 py-0.5 ${
-                midiConnected
-                  ? 'bg-emerald-500/15 text-emerald-300'
-                  : 'bg-amber-400/15 text-amber-200'
-              }`}
-            >
-              <Keyboard size={12} />
-              {midiConnected
-                ? 'MIDI keyboard connected'
-                : 'Needs a MIDI keyboard: connect one to play'}
-            </span>
-          )}
+        <div className="flex flex-col gap-2">
+          <div className="flex flex-wrap gap-1" role="tablist">
+            {ARCANUM_MODES.map((m) => {
+              const isOpen = modeOpen(progress, m);
+              const before = ARCANUM_MODES[ARCANUM_MODES.indexOf(m) - 1];
+              return (
+                <button
+                  key={m}
+                  type="button"
+                  role="tab"
+                  aria-selected={m === mode}
+                  disabled={!isOpen}
+                  title={
+                    isOpen
+                      ? undefined
+                      : `Clear all six ${MODES[before].label} levels to open ${MODES[m].label}`
+                  }
+                  onClick={() => {
+                    setMode(m);
+                    setLevel(currentLevelIn(progress, m));
+                  }}
+                  className={cn(
+                    TAB,
+                    'gap-1.5',
+                    m === mode && TAB_ACTIVE,
+                    !isOpen &&
+                      'cursor-not-allowed text-white/25 hover:text-white/25',
+                  )}
+                >
+                  {!isOpen && <Lock size={12} />}
+                  {MODES[m].label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="flex flex-wrap items-center gap-3 px-1">
+            <span className={CAPTION}>{MODE_LINES[mode]}</span>
+            {config.midiRequired && (
+              <span className="flex items-center gap-1 rounded-full bg-white/[0.08] px-2 py-0.5 text-[0.75rem] text-white/80">
+                <Keyboard size={12} />
+                {midiConnected
+                  ? 'MIDI keyboard connected'
+                  : 'Needs a MIDI keyboard: connect one to play'}
+              </span>
+            )}
+          </div>
         </div>
 
         {/* Levels */}
@@ -200,74 +222,77 @@ export function LevelMap({
                 disabled={!isOpen}
                 aria-pressed={l === level}
                 onClick={() => setLevel(l)}
-                className={`flex flex-col gap-2 rounded-xl border p-3 text-left transition-colors ${
+                className={cn(
+                  PANEL,
+                  'flex flex-col gap-2.5 p-3 text-left transition-colors',
                   l === level
-                    ? 'border-white/60 bg-white/[0.08]'
+                    ? 'ring-1 ring-white/40'
                     : isOpen
-                      ? 'border-white/10 bg-white/[0.03] hover:border-white/30'
-                      : 'cursor-not-allowed border-white/5 bg-white/[0.01] opacity-50'
-                }`}
+                      ? 'hover:bg-white/[0.09]'
+                      : 'cursor-not-allowed opacity-40',
+                )}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-white">
+                  <span className="text-[0.875rem] font-normal text-white">
                     Level {l}
                   </span>
                   {done ? (
-                    <Check size={16} className="text-emerald-400" />
+                    <Check size={16} className="text-white" />
                   ) : !isOpen ? (
-                    <Lock size={14} className="text-zinc-500" />
+                    <Lock size={14} className="text-white/40" />
                   ) : null}
                 </div>
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-col gap-1.5">
                   {LEVEL_KEYS[l].map((keyPc) => {
                     const look = keyLook(keyPc);
                     return (
                       <span
                         key={keyPc}
-                        className="flex items-center gap-1 rounded-full bg-black/40 px-2 py-0.5 text-xs text-zinc-200"
+                        className="flex items-center gap-2 text-[0.8125rem] text-white/80"
                       >
                         <span
-                          className="h-2 w-2 rounded-full"
+                          className="size-2 shrink-0 rounded-full"
                           style={{ background: look.keyColor }}
                         />
-                        {look.keyName.replace(' Major', '')}
-                        {(['melody', 'chords'] as const).map((part) => (
-                          <span
-                            key={part}
-                            title={PART_NAMES[part]}
-                            className={
-                              isCleared(progress, {
-                                mode,
-                                level: l,
-                                keyPc,
-                                part,
-                              })
-                                ? 'text-emerald-400'
-                                : 'text-zinc-600'
-                            }
-                          >
-                            {part === 'melody' ? '♪' : '♫'}
-                          </span>
-                        ))}
+                        <span className="w-6">
+                          {look.keyName.replace(' Major', '')}
+                        </span>
+                        {(['melody', 'chords'] as const).map((part) => {
+                          const cleared = isCleared(progress, {
+                            mode,
+                            level: l,
+                            keyPc,
+                            part,
+                          });
+                          return (
+                            <span
+                              key={part}
+                              className={`flex items-center gap-0.5 text-[0.6875rem] ${
+                                cleared ? 'text-white' : 'text-white/25'
+                              }`}
+                            >
+                              {cleared && <Check size={10} />}
+                              {PART_NAMES[part]}
+                            </span>
+                          );
+                        })}
                       </span>
                     );
                   })}
                 </div>
-                <span className="text-[11px] text-zinc-500">
-                  {levelBpm(mode, l)} BPM
-                </span>
+                <span className={CARD_META}>{levelBpm(mode, l)} BPM</span>
               </button>
             );
           })}
         </div>
 
         {/* The level chosen: its parts */}
-        <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4">
+        <div className={`${PANEL} p-4`}>
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <span className="text-sm font-semibold text-white">
+            <span className="text-[0.875rem] font-normal text-white">
               {config.label} · Level {level}
             </span>
-            <span className="text-xs text-zinc-400">
+            <span className={CAPTION}>
               A streak: {config.streakPhrases.melody} Melody phrases or{' '}
               {config.streakPhrases.chords} Chords phrases in a row
             </span>
@@ -275,7 +300,11 @@ export function LevelMap({
           <div className="flex flex-col gap-2">
             {LEVEL_KEYS[level].map((keyPc) => (
               <div key={keyPc} className="flex flex-wrap items-center gap-2">
-                <span className="w-24 text-sm text-zinc-300">
+                <span className="flex w-24 items-center gap-2 text-[0.875rem] text-white/80">
+                  <span
+                    className="size-2 shrink-0 rounded-full"
+                    style={{ background: keyLook(keyPc).keyColor }}
+                  />
                   {keyLook(keyPc).keyName}
                 </span>
                 {(['melody', 'chords'] as const).map((part) => {
@@ -287,13 +316,9 @@ export function LevelMap({
                       type="button"
                       disabled={!open || needsMidi}
                       onClick={() => onPlay(task)}
-                      className={`flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-40 ${
-                        done
-                          ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-200 hover:bg-emerald-500/20'
-                          : 'border-white/10 text-zinc-300 hover:border-white/30 hover:text-white'
-                      }`}
+                      className={`${ARCADE_SECONDARY} h-8 px-3 text-[0.75rem] disabled:cursor-not-allowed disabled:opacity-40`}
                     >
-                      {done && <Check size={12} />}
+                      {done && <Check />}
                       {done ? `Replay ${PART_NAMES[part]}` : PART_NAMES[part]}
                     </button>
                   );
@@ -305,22 +330,28 @@ export function LevelMap({
             type="button"
             disabled={!open || needsMidi}
             onClick={() => onPlay(main)}
-            className="mt-4 w-full rounded-lg bg-[#d2404a] px-6 py-3 font-medium text-white shadow-lg shadow-red-900/20 transition-colors hover:bg-[#b9363f] disabled:cursor-not-allowed disabled:opacity-40"
+            className={`${ARCADE_PRIMARY_LG} mt-4 w-full disabled:cursor-not-allowed disabled:opacity-40`}
           >
+            <Play />
             {next ? `Play ${taskTitle(next)}` : `Replay Level ${level}`}
           </button>
           {saveFailed && (
-            <p className="mt-2 text-xs text-amber-300">
+            <p className="mt-2 text-[0.75rem] text-amber-300">
               Your progress couldn’t be saved just now. It will be saved with
               your next cleared part.
             </p>
           )}
-          {!config.midiRequired && (
-            <p className="mt-2 text-xs text-zinc-500">
-              Play on a MIDI keyboard, or the computer keyboard: the letters
-              show on the keys.
-            </p>
-          )}
+          <p className={`mt-3 flex flex-wrap items-center gap-1.5 ${CAPTION}`}>
+            <span
+              aria-hidden
+              className={`size-1.5 rounded-full ${
+                midiConnected ? 'bg-white' : 'bg-white/25'
+              }`}
+            />
+            {midiStatus}
+            {!config.midiRequired &&
+              ' · or play on the computer keyboard: the letters show on the keys.'}
+          </p>
         </div>
       </div>
     </div>

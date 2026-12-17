@@ -161,7 +161,7 @@ export function TakeReview({
               type="button"
               data-echo-use-take
               onClick={onUse}
-              className="inline-flex h-9 items-center rounded-full bg-white px-5 text-[13px] font-semibold text-[#101012] hover:bg-[#e6e6e8]"
+              className="inline-flex h-9 items-center rounded-full bg-white px-5 text-[13px] font-normal text-[#101012] hover:bg-[#e6e6e8]"
             >
               Use That Take
             </button>
@@ -204,7 +204,7 @@ function ChordStrip({ take }: { take: Extract<EchoTake, { kind: 'chords' }> }) {
               color: inkOn(color),
             }}
           >
-            <span className="truncate text-[15px] font-semibold leading-5">
+            <span className="truncate text-[15px] font-normal leading-5">
               {chord.label}
             </span>
             <span className="truncate text-xs leading-4 opacity-75">
@@ -250,7 +250,7 @@ function MelodyRoll({
         {lanes.map((l) => (
           <div
             key={l.midi}
-            className="flex items-center justify-end pr-2 text-xs font-semibold text-white/55"
+            className="flex items-center justify-end pr-2 text-xs font-normal text-white/55"
             style={{ height: lane }}
           >
             {l.label}

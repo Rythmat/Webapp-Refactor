@@ -123,7 +123,7 @@ export const PlayNote: React.FC<PlayNoteProps> = ({
         </div>
       </div>
       <div
-        className="pointer-events-none absolute flex items-center justify-center font-semibold uppercase tracking-tight"
+        className="pointer-events-none absolute flex items-center justify-center font-normal uppercase tracking-tight"
         style={{
           left: circleLeft,
           top: `${circleTopPx}px`,

@@ -121,7 +121,7 @@ export function Victory({
                 color: inkOn(chord.color),
               }}
             >
-              <span className="text-[17px] font-semibold leading-6">
+              <span className="text-[17px] font-normal leading-6">
                 {chord.label}
               </span>
               <span className="text-xs leading-4 opacity-75">
@@ -174,7 +174,7 @@ export function Victory({
             data-echo-to-studio
             onClick={onStudio}
             disabled={studioBusy}
-            className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-semibold text-[#101012] hover:bg-[#e6e6e8] disabled:opacity-60"
+            className="inline-flex h-11 items-center gap-2 rounded-full bg-white px-6 text-[15px] font-normal text-[#101012] hover:bg-[#e6e6e8] disabled:opacity-60"
           >
             {studioBusy ? (
               <Loader2 aria-hidden className="size-4 animate-spin" />

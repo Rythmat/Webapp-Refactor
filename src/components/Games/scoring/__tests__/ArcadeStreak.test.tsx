@@ -3,7 +3,7 @@ import { act, cleanup, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ArcadeStreakContext,
-  StreakStrip,
+  StreakMeter,
   WIN_MS,
   type ArcadeStreakState,
 } from '../ArcadeStreak';
@@ -20,7 +20,7 @@ const strip = (
   <ArcadeStreakContext.Provider
     value={{ count: 0, target: 5, win: null, sessionXp: 0, ...state }}
   >
-    <StreakStrip />
+    <StreakMeter />
   </ArcadeStreakContext.Provider>
 );
 
@@ -34,8 +34,8 @@ afterEach(() => {
   vi.useRealTimers();
 });
 
-describe('the streak strip', () => {
-  it('shows the streak and the goal, under every game’s header', () => {
+describe('the streak meter', () => {
+  it('shows the streak and the goal, on every game’s header bar', () => {
     render(strip({ count: 3, sessionXp: 20 }));
     expect(
       screen.getByRole('status', { name: 'Streak 3 of 5' }),
@@ -46,7 +46,7 @@ describe('the streak strip', () => {
   });
 
   it('is nothing on a page that counts no streak', () => {
-    const { container } = render(<StreakStrip />);
+    const { container } = render(<StreakMeter />);
     expect(container.innerHTML).toBe('');
   });
 

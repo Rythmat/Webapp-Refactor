@@ -1,3 +1,4 @@
+import { Square, Volume2 } from 'lucide-react';
 import { useEffect, useRef, useState, useCallback } from 'react';
 import {
   createBus,
@@ -5,7 +6,7 @@ import {
   resumeAudio,
 } from '@/audio/engine/AudioBus';
 import { ArcadeGameHeader } from '../ArcadeGameHeader';
-import { VolumeDial } from '../VolumeDial';
+import { ARCADE_SEGMENT } from '../arcadeChrome';
 
 // --- Types ---
 
@@ -482,36 +483,23 @@ export default function WaveSculptor({
         title="Wave Sculptor"
         controls={
           <button
+            type="button"
             onClick={previewTarget}
-            className="px-4 py-1.5 rounded text-sm font-medium bg-white/[0.05] hover:bg-white/[0.08] border border-white/10 text-purple-300 transition-colors"
+            aria-pressed={isPreviewing}
+            className={ARCADE_SEGMENT}
           >
+            {isPreviewing ? <Square /> : <Volume2 />}
             {isPreviewing ? 'Stop' : 'Listen'}
           </button>
         }
-        right={
-          <div className="flex items-center gap-6 rounded-xl border border-white/5 bg-black/20 px-5 py-3 backdrop-blur-sm">
-            <VolumeDial value={volume} onChange={setVolume} />
-            <div className="h-8 w-px bg-white/10" />
-            <div className="flex flex-col items-end">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                Level
-              </span>
-              <span className="text-xl font-medium tabular-nums text-white">
-                {level + 1} · {challengeIndex + 1}/
-                {CHALLENGES[level]?.length ?? 0}
-              </span>
-            </div>
-            <div className="h-8 w-px bg-white/10" />
-            <div className="flex flex-col items-end">
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                Rounds Won
-              </span>
-              <span className="text-xl font-medium tabular-nums text-white">
-                {roundsWon}
-              </span>
-            </div>
-          </div>
-        }
+        stats={[
+          {
+            label: 'Level',
+            value: `${level + 1} · ${challengeIndex + 1}/${CHALLENGES[level]?.length ?? 0}`,
+          },
+          { label: 'Rounds won', value: roundsWon },
+        ]}
+        volume={{ value: volume, onChange: setVolume }}
       />
 
       {/* Body — game components vertically centered, scrolling when they overflow */}

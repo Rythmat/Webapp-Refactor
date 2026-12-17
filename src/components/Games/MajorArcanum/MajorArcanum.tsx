@@ -34,16 +34,11 @@ import { useGameScore } from '../scoring/useGameScore';
 import { useGameAudio, type GameAudioEngine } from '../useGameAudio';
 import { AudioEngine } from './AudioEngine';
 import { CircleOfFifthsSelector } from './CircleOfFifthsSelector';
-import { GameHeader } from './GameHeader';
-import { GameToolbar } from './GameToolbar';
+import { GameHeader, type MixChannel, type Volumes } from './GameHeader';
 import { LevelMap, taskTitle } from './LevelMap';
+import { PauseMenu } from './PauseMenu';
 import { RunResult, type RunOutcome } from './RunResult';
-import {
-  getNoteColor,
-  drawCountIn,
-  drawGameFrame,
-  drawPauseOverlay,
-} from './canvasRenderer';
+import { getNoteColor, drawCountIn, drawGameFrame } from './canvasRenderer';
 import {
   PIANO_HEIGHT,
   INPUT_WINDOW,
@@ -65,6 +60,30 @@ const JAM_SYNTH_ONLY: GameAudioEngine[] = ['jam-synth'];
 
 /** After a phrase's last note, how long before it's judged. */
 const PHRASE_SETTLE_S = INPUT_WINDOW + 0.1;
+
+/** A miss or a dropped hold, said quietly: the note's grey says the rest. */
+const MISS_TEXT = 'rgba(255,255,255,0.5)';
+
+const VOLUMES_KEY = 'ma:volumes';
+
+/** The player's mix, as last set (all full when nothing's saved). */
+function storedVolumes(): Volumes {
+  const volumes: Volumes = {
+    master: 1,
+    melody: 1,
+    backing: 1,
+    drums: 1,
+    metronome: 1,
+  };
+  try {
+    const stored = JSON.parse(localStorage.getItem(VOLUMES_KEY) ?? '{}');
+    for (const key of Object.keys(volumes) as (keyof Volumes)[])
+      if (typeof stored[key] === 'number') volumes[key] = stored[key];
+  } catch {
+    /* ignore */
+  }
+  return volumes;
+}
 
 interface MajorArcanumProps {
   onComplete?: (result: { score: number; maxStreak: number }) => void;
@@ -195,13 +214,9 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
     feedbackVisible: false,
     metronomeEnabled: true,
     bpm: 80,
-    showVolumePanel: false,
     isPaused: false,
-    melodyVolume: 1.0,
-    drumVolume: 1.0,
-    metronomeVolume: 1.0,
-    backingVolume: 1.0,
   });
+  const [volumes, setVolumes] = useState<Volumes>(storedVolumes);
 
   // Ref-based showFeedback to avoid stale closure in renderFrame
   const showFeedbackRef = useRef<(text: string, color: string) => void>(
@@ -328,7 +343,7 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
           st.streak = scoreState.streak;
           st.multiplier = scoreState.multiplier;
           st.uiDirty = true;
-          showFeedbackRef.current('Early Release', '#ef4444');
+          showFeedbackRef.current('Early release', MISS_TEXT);
         } else if (songTime > noteEndTime + tolerance) {
           note.lost = true;
           failPhrase(note.phrase);
@@ -337,7 +352,7 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
           st.streak = scoreState.streak;
           st.multiplier = scoreState.multiplier;
           st.uiDirty = true;
-          showFeedbackRef.current('Late Release', '#ef4444');
+          showFeedbackRef.current('Late release', MISS_TEXT);
         } else {
           note.completed = true;
           st.holdCompletions += 1;
@@ -345,7 +360,10 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
           st.score = scoreState.score;
           st.uiDirty = true;
           spawnParticles(note.midi);
-          showFeedbackRef.current('Release!', '#34d399');
+          showFeedbackRef.current(
+            'Release!',
+            getNoteColor(note.midi, st.currentScaleNotes, st.currentKeyColor),
+          );
         }
       }
     },
@@ -379,24 +397,17 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
   }, []);
 
   const changeVolume = useCallback(
-    (category: 'melody' | 'drums' | 'metronome' | 'backing', value: number) => {
-      audioRef.current?.setVolume(category, value);
-      const key = `${category}Volume` as
-        | 'melodyVolume'
-        | 'drumVolume'
-        | 'metronomeVolume'
-        | 'backingVolume';
-      setUiState((prev) => ({
-        ...prev,
-        [category === 'drums' ? 'drumVolume' : key]: value,
-      }));
-      try {
-        const stored = JSON.parse(localStorage.getItem('ma:volumes') ?? '{}');
-        stored[category] = value;
-        localStorage.setItem('ma:volumes', JSON.stringify(stored));
-      } catch {
-        /* ignore */
-      }
+    (channel: MixChannel | 'master', value: number) => {
+      audioRef.current?.setVolume(channel, value);
+      setVolumes((prev) => {
+        const next = { ...prev, [channel]: value };
+        try {
+          localStorage.setItem(VOLUMES_KEY, JSON.stringify(next));
+        } catch {
+          /* ignore */
+        }
+        return next;
+      });
     },
     [],
   );
@@ -421,6 +432,16 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
       const done = taskRef.current;
       const isFree = freeRef.current;
       onComplete?.({ score: st.score, maxStreak: st.maxStreak });
+      // The result stands on its own: no frozen notes behind it.
+      const canvas = canvasRef.current;
+      canvas?.getContext('2d')?.clearRect(0, 0, canvas.width, canvas.height);
+      const attempted = st.hits + st.misses;
+      const played = {
+        score: st.score,
+        maxStreak: st.maxStreak,
+        hits: st.hits,
+        accuracy: attempted > 0 ? Math.round((st.hits / attempted) * 100) : 0,
+      };
       if (kind === 'won') {
         const now = isFree ? progress : clear(done);
         const levelDone = !isFree && levelCleared(now, done.mode, done.level);
@@ -432,16 +453,16 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
           levelDone,
           after: levelDone ? levelAfter(done.mode, done.level) : null,
           modeDone: !isFree && levelDone && modeCleared(now, done.mode),
+          ...played,
         });
       } else {
-        const attempted = st.hits + st.misses;
         setOutcome({
           kind: 'over',
           task: done,
           free: isFree,
           bestPhrases: trackRef.current.best,
           target: MODES[done.mode].streakPhrases[done.part],
-          accuracy: attempted > 0 ? Math.round((st.hits / attempted) * 100) : 0,
+          ...played,
         });
       }
       screenRef.current = 'result';
@@ -465,14 +486,18 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
     const ctx = canvas?.getContext('2d');
     if (!canvas || !ctx || !audioRef.current) return;
 
-    const { width, height } = canvas;
     const st = gameState.current;
+    // Drawn in CSS pixels on a buffer the device's pixel ratio times bigger.
+    const width = st.canvasWidth;
+    const height = st.canvasHeight;
 
     if (st.isPaused) return;
 
     const currentTime = audioRef.current.ctx.currentTime;
     const currentBeatTime = 60 / st.bpm;
 
+    const dpr = canvas.width / Math.max(1, width);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, width, height);
 
     // --- Count-in phase ---
@@ -588,7 +613,7 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
             st.streak = scoreState.streak;
             st.multiplier = scoreState.multiplier;
             st.missFlashTime = songTime;
-            showFeedbackRef.current('Miss', '#71717a');
+            showFeedbackRef.current('Miss', MISS_TEXT);
           }
           st.uiDirty = true;
         }
@@ -691,12 +716,6 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
       audioRef.current?.suspend();
       if (requestRef.current) cancelAnimationFrame(requestRef.current);
       setUiState((prev) => ({ ...prev, isPaused: true }));
-
-      const canvas = canvasRef.current;
-      const ctx = canvas?.getContext('2d');
-      if (canvas && ctx) {
-        drawPauseOverlay(ctx, canvas.width, canvas.height);
-      }
     }
   }, []);
 
@@ -711,20 +730,10 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
       if (!audioRef.current) audioRef.current = new AudioEngine();
       const audio = audioRef.current;
       audio.resume();
-      // Restore saved volume preferences
-      try {
-        const stored = JSON.parse(localStorage.getItem('ma:volumes') ?? '{}');
-        for (const category of [
-          'melody',
-          'drums',
-          'metronome',
-          'backing',
-        ] as const)
-          if (stored[category] != null)
-            audio.setVolume(category, stored[category]);
-      } catch {
-        /* ignore */
-      }
+      // The player's mix, as last set.
+      const mix = storedVolumes();
+      for (const channel of Object.keys(mix) as (keyof Volumes)[])
+        audio.setVolume(channel, mix[channel]);
 
       const run = buildRun({ ...next, rng: Math.random });
       const keyboard = runKeyboard(run);
@@ -853,8 +862,13 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
     const handleDown = (e: KeyboardEvent) => {
       if (e.repeat) return;
 
+      // Escape in the Mix popover only closes the popover.
+      const inPopover =
+        e.target instanceof Element &&
+        e.target.closest('[data-radix-popper-content-wrapper]');
       if (
         e.code === 'Escape' &&
+        !inPopover &&
         (gameState.current.isPlaying || gameState.current.isPaused)
       ) {
         togglePauseRef.current();
@@ -886,19 +900,18 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
       const w = Math.round(width);
       const h = Math.round(height);
       if (w <= 0 || h <= 0) return;
+      // A buffer at the screen's own pixels, so the notes and keys are sharp
+      // on a retina display; drawing stays in CSS pixels (renderFrame).
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const bw = Math.round(w * dpr);
+      const bh = Math.round(h * dpr);
       // Setting width/height clears the canvas, so avoid redundant resizes.
-      if (canvasRef.current.width === w && canvasRef.current.height === h)
+      if (canvasRef.current.width === bw && canvasRef.current.height === bh)
         return;
-      canvasRef.current.width = w;
-      canvasRef.current.height = h;
+      canvasRef.current.width = bw;
+      canvasRef.current.height = bh;
       gameState.current.canvasWidth = w;
       gameState.current.canvasHeight = h;
-      // The resize wiped the canvas; while paused nothing redraws it, so
-      // repaint the pause overlay to keep it visible.
-      if (gameState.current.isPaused) {
-        const ctx = canvasRef.current.getContext('2d');
-        if (ctx) drawPauseOverlay(ctx, w, h);
-      }
     };
 
     window.addEventListener('keydown', handleDown);
@@ -936,7 +949,7 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
         unit: 'phrases',
       }}
     >
-      <div className="flex w-full h-full bg-[#101012] text-zinc-100 overflow-hidden font-sans">
+      <div className="flex w-full h-full bg-[#101012] text-zinc-100 overflow-hidden">
         {showCircle && (
           <CircleOfFifthsSelector
             onSelect={(keyPc) => {
@@ -951,32 +964,22 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
 
         <div className="flex-1 min-h-0 min-w-0 flex flex-col relative bg-[#101012]">
           <GameHeader
-            where={where}
+            where={screen === 'map' ? null : where}
             what={taskTitle(task)}
-            keyColor={uiState.keyColor}
-            score={uiState.score}
-            streak={uiState.streak}
-            multiplier={uiState.multiplier}
-            onOpenMap={() => openMap({ mode: task.mode, level: task.level })}
-          />
-
-          <GameToolbar
+            inRun={screen !== 'map'}
+            paused={uiState.isPaused}
+            canPause={screen === 'playing'}
             bpm={uiState.bpm}
             metronomeEnabled={uiState.metronomeEnabled}
             midiStatus={midi.status}
-            showVolumePanel={uiState.showVolumePanel}
-            melodyVolume={uiState.melodyVolume}
-            drumVolume={uiState.drumVolume}
-            metronomeVolume={uiState.metronomeVolume}
-            backingVolume={uiState.backingVolume}
+            volumes={volumes}
+            score={uiState.score}
+            combo={uiState.streak}
+            multiplier={uiState.multiplier}
+            onTogglePause={togglePause}
             onToggleMetronome={toggleMetronome}
-            onToggleVolumePanel={() =>
-              setUiState((s) => ({
-                ...s,
-                showVolumePanel: !s.showVolumePanel,
-              }))
-            }
             onChangeVolume={changeVolume}
+            onOpenMap={() => openMap({ mode: task.mode, level: task.level })}
           />
 
           {/* Canvas */}
@@ -991,7 +994,7 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
 
             {/* Feedback overlay */}
             <div
-              className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 text-5xl font-bold tracking-tight transition-opacity duration-200 pointer-events-none"
+              className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 text-5xl font-normal tracking-tight transition-opacity duration-200 pointer-events-none"
               style={{
                 opacity: uiState.feedbackVisible ? 1 : 0,
                 color: uiState.feedbackColor,
@@ -1004,12 +1007,21 @@ export default function MajorArcanum({ onComplete }: MajorArcanumProps) {
               {uiState.feedbackText}
             </div>
 
+            {screen === 'playing' && uiState.isPaused && (
+              <PauseMenu
+                onResume={togglePause}
+                onRestart={() => startRun(taskRef.current, freeRef.current)}
+                onMap={() => openMap({ mode: task.mode, level: task.level })}
+              />
+            )}
+
             {screen === 'map' && (
               <LevelMap
                 progress={progress}
                 loading={loading}
                 saveFailed={saveFailed}
                 midiConnected={midi.connected}
+                midiStatus={midi.status}
                 isPremium={isPremium}
                 focus={mapFocus}
                 onChoose={(mode, level) => setMapFocus({ mode, level })}

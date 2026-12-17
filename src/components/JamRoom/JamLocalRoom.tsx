@@ -158,7 +158,7 @@ export function JamLocalRoom() {
       >
         {/* Left: local mode badge */}
         <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase bg-zinc-800 text-zinc-400 border border-zinc-700">
+          <span className="flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-normal uppercase bg-zinc-800 text-zinc-400 border border-zinc-700">
             Local
           </span>
         </div>

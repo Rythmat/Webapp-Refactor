@@ -51,7 +51,7 @@ function KeyBox({
           : 'rgba(255,255,255,0.03)',
         boxShadow: selected ? `0 0 12px ${color}66` : 'none',
         fontSize: 12,
-        fontWeight: 700,
+        fontWeight: 400,
         letterSpacing: 2,
         color,
         cursor: onSelect ? 'pointer' : 'default',

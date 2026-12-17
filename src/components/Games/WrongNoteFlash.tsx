@@ -42,7 +42,7 @@ export const WrongNoteFlash = ({ flash, noteSpelling }: WrongNoteFlashProps) =>
       key={flash.seq}
       role="status"
       aria-live="polite"
-      className="pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2 -translate-y-full rounded-full px-3 py-1 text-sm font-semibold animate-in fade-in"
+      className="pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2 -translate-y-full rounded-full px-3 py-1 text-sm font-normal animate-in fade-in"
       style={{
         background: 'rgba(24,24,27,0.92)',
         border: '1px solid #71717a',

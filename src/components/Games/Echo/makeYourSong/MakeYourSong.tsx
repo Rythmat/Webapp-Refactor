@@ -629,7 +629,7 @@ export function MakeYourSong({
                   data-echo-record={flow.selected}
                   onClick={() => void record()}
                   disabled={!audioReady || !studioFree(flow)}
-                  className="inline-flex h-9 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-[#101012] hover:bg-[#e6e6e8] disabled:opacity-40"
+                  className="inline-flex h-9 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-normal text-[#101012] hover:bg-[#e6e6e8] disabled:opacity-40"
                 >
                   {audioReady ? (
                     <Circle
@@ -676,7 +676,7 @@ export function MakeYourSong({
                     <li
                       key={beat}
                       className={cn(
-                        'flex size-8 items-center justify-center rounded-full text-[15px] font-semibold tabular-nums transition-colors',
+                        'flex size-8 items-center justify-center rounded-full text-[15px] font-normal tabular-nums transition-colors',
                         beat === activity.beat
                           ? 'bg-white text-[#101012]'
                           : beat < activity.beat
@@ -710,7 +710,7 @@ export function MakeYourSong({
                   type="button"
                   data-echo-finish-song
                   onClick={() => dispatch({ type: 'openPopup' })}
-                  className="inline-flex h-9 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-semibold text-[#101012] hover:bg-[#e6e6e8]"
+                  className="inline-flex h-9 items-center gap-2 rounded-full bg-white px-4 text-[13px] font-normal text-[#101012] hover:bg-[#e6e6e8]"
                 >
                   <Trophy aria-hidden className="size-3.5" />
                   Finish My Song

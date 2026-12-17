@@ -15,8 +15,9 @@ import { SignInForm } from '../components/SignInForm';
 import { fakeCredential, installFakeGis } from './googleTestUtils';
 
 /**
- * The sign-in page: the official Google button + One Tap when GIS is
- * available, our own Google button when it isn't, and email/sign-up on Auth0.
+ * The sign-in page: the email/password form on top (checked with Auth0 from
+ * the page), then the official Google button + One Tap when GIS is available,
+ * our own Google button when it isn't, and sign-up on Auth0.
  */
 
 const CLIENT_ID = 'test-client.apps.googleusercontent.com';
@@ -32,7 +33,12 @@ vi.mock('@/auth/google/config', () => ({
 const auth = vi.hoisted(() => ({
   error: null as string | null,
   isAuth0Authenticated: false,
-  signInWithEmailAndPassword: vi.fn(async () => {}),
+  signInWithEmailAndPassword: vi.fn(
+    async (): Promise<
+      { status: 'redirecting' } | { status: 'rejected'; message: string }
+    > => ({ status: 'redirecting' }),
+  ),
+  signInOnAuth0Page: vi.fn(async () => {}),
   signInWithProvider: vi.fn(async () => {}),
   signInWithGoogleHint: vi.fn(async () => {}),
   signUp: vi.fn(async () => {}),
@@ -41,7 +47,12 @@ vi.mock('@/contexts/AuthContext', () => ({ useAuthContext: () => auth }));
 
 const playFailure = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/useMusicalForm', () => ({
-  useMusicalForm: () => ({ playFailureProgression: playFailure }),
+  useMusicalForm: () => ({
+    playFailureProgression: playFailure,
+    createInputProps: (
+      onChange: (e: React.ChangeEvent<HTMLInputElement>) => void,
+    ) => ({ onChange, onKeyDown: () => {} }),
+  }),
 }));
 
 const renderForm = () =>
@@ -97,18 +108,92 @@ describe('without Google Identity Services', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps email sign-in and sign-up on Auth0', () => {
+  it('keeps sign-up on Auth0', () => {
     cfg.enabled = false;
-    renderForm();
-    fireEvent.click(
-      screen.getByRole('button', { name: 'Continue with email' }),
-    );
-    expect(auth.signInWithEmailAndPassword).toHaveBeenCalledOnce();
-    cleanup();
-
     renderForm();
     fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
     expect(auth.signUp).toHaveBeenCalledOnce();
+  });
+});
+
+describe('email and password', () => {
+  const fill = (email: string, password: string) => {
+    fireEvent.change(screen.getByLabelText('Email'), {
+      target: { value: email },
+    });
+    fireEvent.change(screen.getByLabelText('Password'), {
+      target: { value: password },
+    });
+  };
+
+  it('sits above the Google button, with Log in under it', () => {
+    cfg.enabled = false;
+    renderForm();
+    const order = [
+      screen.getByLabelText('Email'),
+      screen.getByLabelText('Password'),
+      screen.getByRole('button', { name: 'Log in' }),
+      screen.getByRole('button', { name: /continue with google/i }),
+    ];
+    for (let i = 1; i < order.length; i++) {
+      expect(
+        order[i - 1].compareDocumentPosition(order[i]) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+    expect(
+      screen.queryByRole('button', { name: 'Continue with email' }),
+    ).toBeNull();
+  });
+
+  it('sends the credentials to sign in, and holds the form meanwhile', () => {
+    cfg.enabled = false;
+    renderForm();
+    fill('  ada@example.com ', 'correct horse');
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+
+    expect(auth.signInWithEmailAndPassword).toHaveBeenCalledWith(
+      'ada@example.com',
+      'correct horse',
+    );
+    expect(screen.getByText('Signing you in…')).toBeInTheDocument();
+    expect(screen.getByLabelText('Password')).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: /continue with google/i }),
+    ).toBeDisabled();
+  });
+
+  it('shows why a sign-in was turned down and goes back to the password', async () => {
+    cfg.enabled = false;
+    auth.signInWithEmailAndPassword.mockResolvedValueOnce({
+      status: 'rejected',
+      message: 'Wrong email or password.',
+    });
+    renderForm();
+    fill('ada@example.com', 'wrong');
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Wrong email or password.',
+    );
+    expect(playFailure).toHaveBeenCalledOnce();
+    const password = screen.getByLabelText('Password');
+    expect(password).toBeEnabled();
+    await waitFor(() => expect(password).toHaveFocus());
+
+    // Typing again clears the message.
+    fireEvent.change(password, { target: { value: 'right' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('opens Auth0’s page for a forgotten password, with the email filled in', () => {
+    cfg.enabled = false;
+    renderForm();
+    fill('ada@example.com', '');
+    fireEvent.click(screen.getByRole('button', { name: 'Forgot password?' }));
+    expect(auth.signInOnAuth0Page).toHaveBeenCalledWith('ada@example.com');
+    expect(auth.signInWithEmailAndPassword).not.toHaveBeenCalled();
+    expect(screen.getByText('Redirecting…')).toBeInTheDocument();
   });
 });
 

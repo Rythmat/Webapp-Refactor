@@ -61,12 +61,29 @@ export type CreateStudentParams = {
   birthDate: Date;
 };
 
+/** How an email/password sign-in went. */
+export type PasswordSignInResult =
+  /** On its way to Auth0 (and back to /auth/callback). */
+  | { status: 'redirecting' }
+  /** Turned down (wrong password, blocked, …): `message` is for the user. */
+  | { status: 'rejected'; message: string };
+
 export type AuthContextActions = {
   setToken: (token: string | null) => void;
+  /**
+   * Checks the credentials with Auth0 and signs in through the usual redirect
+   * without showing Auth0's page (see src/auth/passwordLogin.ts). Where that
+   * can't work, continues on Auth0's page with the email filled in.
+   */
   signInWithEmailAndPassword: (
     email: string,
     password: string,
-  ) => Promise<void>;
+  ) => Promise<PasswordSignInResult>;
+  /**
+   * Auth0's own sign-in page (where password reset lives), with `email`
+   * filled in when given.
+   */
+  signInOnAuth0Page: (email?: string) => Promise<void>;
   signInWithUsernameAndPassword: (
     username: string,
     password: string,

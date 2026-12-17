@@ -8,8 +8,8 @@ Cloud + Auth0 setup needed before turning them on in production.
 - **Where it shows.** One Tap prompts signed-out visitors on the landing page
   and every marketing page (`LandingShell` → `GoogleOneTap`), and on
   `/auth/sign-in`. The sign-in page also always shows the official "Continue
-  with Google" button, plus "Continue with email" and "Create an account" for
-  email/password accounts.
+  with Google" button, below the email/password form
+  (`docs/auth-password-sign-in.md`) and above "Create an account".
 - **What a Google pick does.** GIS returns a Google ID token. We never trust or
   send it anywhere; we only read the email from it and start Auth0's
   `google-oauth2` login with that email as `login_hint`

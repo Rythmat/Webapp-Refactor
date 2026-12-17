@@ -7,7 +7,7 @@ import {
   type ChangeEvent,
   type FormEvent,
 } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import {
   isAutoSelection,
   isGoogleAutoSelectSuppressed,
@@ -28,7 +28,7 @@ import {
   FailureProgression,
   PasswordMelody,
 } from '@/constants/musicalConstants';
-import { LegalRoutes } from '@/constants/routes';
+import { AuthRoutes, LegalRoutes } from '@/constants/routes';
 import { useAuthContext } from '@/contexts/AuthContext';
 import { useMusicalForm } from '@/hooks/useMusicalForm';
 import { AuthAlert } from '@/layouts/AuthLayout/AuthAlert';
@@ -39,14 +39,14 @@ import {
 } from '@/layouts/AuthLayout/authStyles';
 import { GoogleSignInButton } from './GoogleSignInButton';
 
-type Pending = 'password' | 'google' | 'auth0' | 'signup';
+type Pending = 'password' | 'google' | 'auth0';
 
 /**
  * The sign-in page: email and password first, checked with Auth0 straight
  * from this form (see signInWithEmailAndPassword), then Google (One Tap
  * prompts on arrival and signs a returning user straight in; the official
  * button is always there, since One Tap can be dismissed or turned off), then
- * sign-up on Auth0's page.
+ * a link to our own sign-up form (`/auth/sign-up`, SignUpForm).
  *
  * Every way in still ends at /auth/callback with Auth0 tokens: the password
  * form's ticket and a Google pick (its email goes to Auth0's Google login as
@@ -58,10 +58,10 @@ export const SignInForm = () => {
     signInOnAuth0Page,
     signInWithProvider,
     signInWithGoogleHint,
-    signUp,
     error,
     isAuth0Authenticated,
   } = useAuthContext();
+  const location = useLocation();
 
   const [pending, setPending] = useState<Pending | null>(null);
   const [email, setEmail] = useState('');
@@ -201,7 +201,6 @@ export const SignInForm = () => {
   // Auth0's page is where password reset lives.
   const onForgotPassword = () =>
     start('auth0', () => signInOnAuth0Page(email.trim() || undefined));
-  const onSignUp = () => start('signup', signUp);
 
   const message =
     pending === 'password'
@@ -301,14 +300,16 @@ export const SignInForm = () => {
 
         <p className="mt-1 text-sm text-white/55">
           New to Music Atlas?{' '}
-          <button
-            type="button"
-            className={AUTH_TEXT_LINK}
-            disabled={Boolean(pending)}
-            onClick={onSignUp}
+          <Link
+            className={cn(
+              AUTH_TEXT_LINK,
+              pending && 'pointer-events-none opacity-50',
+            )}
+            aria-disabled={pending ? true : undefined}
+            to={{ pathname: AuthRoutes.signUp(), search: location.search }}
           >
             Create an account
-          </button>
+          </Link>
         </p>
       </div>
 

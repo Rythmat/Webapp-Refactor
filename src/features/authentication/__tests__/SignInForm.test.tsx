@@ -17,7 +17,7 @@ import { fakeCredential, installFakeGis } from './googleTestUtils';
 /**
  * The sign-in page: the email/password form on top (checked with Auth0 from
  * the page), then the official Google button + One Tap when GIS is available,
- * our own Google button when it isn't, and sign-up on Auth0.
+ * our own Google button when it isn't, and a link to our sign-up form.
  */
 
 const CLIENT_ID = 'test-client.apps.googleusercontent.com';
@@ -108,11 +108,13 @@ describe('without Google Identity Services', () => {
     ).toBeInTheDocument();
   });
 
-  it('keeps sign-up on Auth0', () => {
+  it('links to our own sign-up form, not Auth0', () => {
     cfg.enabled = false;
     renderForm();
-    fireEvent.click(screen.getByRole('button', { name: 'Create an account' }));
-    expect(auth.signUp).toHaveBeenCalledOnce();
+    expect(
+      screen.getByRole('link', { name: 'Create an account' }),
+    ).toHaveAttribute('href', '/auth/sign-up');
+    expect(auth.signUp).not.toHaveBeenCalled();
   });
 });
 

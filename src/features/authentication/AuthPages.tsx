@@ -7,6 +7,7 @@ import { AuthCallbackPage } from './AuthCallbackPage';
 import { SignInPage } from './SignInPage';
 import { StudentRegistrationPage } from './StudentRegistrationPage';
 import { TeacherRegistrationPage } from './TeacherRegistrationPage';
+import { SignUpForm } from './components/SignUpForm';
 
 export const authPages = () => {
   return {
@@ -22,6 +23,10 @@ export const authPages = () => {
       {
         path: AuthRoutes.signIn.definition,
         element: <SignInPage />,
+      },
+      {
+        path: AuthRoutes.signUp.definition,
+        element: <SignUpForm />,
       },
       {
         path: AuthRoutes.callback.definition,

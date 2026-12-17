@@ -179,9 +179,13 @@ export const AuthContextProvider = ({
     logout,
   } = useAuth0();
 
-  // Keep the module-level store in sync so raw-fetch API modules pick it up
+  // Keep the module-level store in sync so raw-fetch API modules pick it up.
+  // Only a real id: the null every mount starts with must not wipe the id
+  // other tabs and frames share (a Present slide's globe frame mounting would
+  // otherwise make a new session and end the presenter's). `clearSession`
+  // clears it when the session really ends.
   useEffect(() => {
-    setCurrentAppSessionId(appSessionId);
+    if (appSessionId) setCurrentAppSessionId(appSessionId);
   }, [appSessionId]);
 
   const musicAtlas = useGlobalMusicAtlas({ token, appSessionId });
@@ -230,6 +234,7 @@ export const AuthContextProvider = ({
       headers,
       credentials: 'include',
     }).catch(() => undefined);
+    setCurrentAppSessionId(null);
     setAppSessionId(null);
   }, [apiBase, appSessionId]);
 

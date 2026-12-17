@@ -25,6 +25,12 @@ it falls back to Auth0's page.
   used to work, so the form never leaves anyone stuck.
 - **"Forgot password?"** opens Auth0's page with the email filled in; password
   reset lives there.
+- **The field is labelled "Username/Email"**, and is a text field so the
+  browser lets a username through. Auth0 accepts a username only when its
+  database connection has usernames turned on ("Requires Username"), and only
+  usernames it holds. As of December 2026 that setting is off, and the
+  username a student picks when joining a class lives only in our database, so
+  a username gets "Wrong email or password." until both are in place.
 
 ## The third-party cookie limit
 

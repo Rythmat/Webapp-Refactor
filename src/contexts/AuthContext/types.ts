@@ -6,9 +6,10 @@ import { GetAuthMeData } from '../MusicAtlasContext/musicAtlas.generated';
  * collab-room member (CollabRole) both use that word for something unrelated.
  * Compare against this union through the helpers in features/admin/consoleRoles
  * rather than by writing `role === 'editor'` inline, so the account meaning
- * stays greppable.
+ * stays greppable. Likewise `student` and `artist` go through
+ * hasStudentExperience (./roles).
  */
-export type UserRole = 'admin' | 'teacher' | 'student' | 'editor';
+export type UserRole = 'admin' | 'teacher' | 'student' | 'editor' | 'artist';
 
 export type AuthOrganization = {
   id: string;

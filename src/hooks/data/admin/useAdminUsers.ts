@@ -15,7 +15,7 @@ export interface AdminUser {
   nickname: string;
   fullName: string | null;
   username: string | null;
-  role: 'admin' | 'teacher' | 'student' | 'editor';
+  role: 'admin' | 'teacher' | 'student' | 'editor' | 'artist';
   subscriptionTier: 'free' | 'pro';
   subscriptionStatus: string | null;
   hasPaidAccess: boolean;
@@ -111,7 +111,7 @@ export const useUpdateUserRole = () => {
   return useMutation<
     { id: string; role: AdminUser['role'] },
     Error,
-    { id: string; role: 'teacher' | 'student' | 'editor' }
+    { id: string; role: Exclude<AdminUser['role'], 'admin'> }
   >({
     mutationFn: ({ id, role }) =>
       fetchWithAuth<{ id: string; role: AdminUser['role'] }>(

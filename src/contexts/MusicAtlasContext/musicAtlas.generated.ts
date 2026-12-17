@@ -272,7 +272,7 @@ export interface GetApiAdminTelemetryRoutingParams {
 export type GetApiAdminUsersData = any;
 
 export interface GetApiAdminUsersParams {
-  role?: 'admin' | 'teacher' | 'student' | 'editor';
+  role?: 'admin' | 'teacher' | 'student' | 'editor' | 'artist';
   search?: string;
 }
 
@@ -780,7 +780,7 @@ export interface PatchApiAdminFreeAccessByIdPayload {
 export type PatchApiAdminUsersByIdRoleData = any;
 
 export interface PatchApiAdminUsersByIdRolePayload {
-  role: 'teacher' | 'student' | 'editor';
+  role: 'teacher' | 'student' | 'editor' | 'artist';
 }
 
 export type PatchApiGameOptionsByGameData = any;
@@ -2445,7 +2445,7 @@ export namespace Admin {
   export namespace GetApiAdminUsers {
     export type RequestParams = {};
     export type RequestQuery = {
-      role?: 'admin' | 'teacher' | 'student' | 'editor';
+      role?: 'admin' | 'teacher' | 'student' | 'editor' | 'artist';
       search?: string;
     };
     export type RequestBody = never;

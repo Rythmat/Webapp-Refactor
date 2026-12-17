@@ -12,6 +12,7 @@ import { useMemo } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { ClassroomLayout } from '@/components/ClassroomLayout/ClassroomLayout';
 import { ClassroomRoutes, TeacherRoutes } from '@/constants/routes';
+import { hasStudentExperience } from '@/contexts/AuthContext/roles';
 import { useClassroom, useIsClassroomOwner, useMe } from '@/hooks/data';
 import { useAssignments } from './assignments/useAssignments';
 import { useEnrollments } from './enrollments';
@@ -62,7 +63,7 @@ export const ClassroomHomePage = () => {
       isLoading={isLoading}
       isNotFound={!!isError}
     >
-      {user?.role === 'student' && myStatus === 'pending' && (
+      {hasStudentExperience(user?.role) && myStatus === 'pending' && (
         <div
           role="status"
           className="rounded-2xl border border-amber-500/20 bg-amber-500/10 px-4 py-3 text-sm text-amber-100"

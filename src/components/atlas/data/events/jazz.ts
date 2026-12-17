@@ -711,7 +711,7 @@ export const JAZZ_EVENTS: GlobeEventRecord[] = [
     genre: ['Jazz', 'Swing', 'Big Band'],
     title: 'Duke Ellington begins his Cotton Club residency in Harlem',
     description:
-      "Duke Ellington and his orchestra begin their legendary residency at the Cotton Club in Harlem, broadcast nationally via radio. Over the next four years, Ellington transforms the jazz orchestra from a dance band into America's most sophisticated compositional vehicle. His 'jungle sound' — featuring growling brass and exotic harmonies — and extended works like 'Black and Tan Fantasy' establish him as the greatest composer in jazz history and one of the most important in all of American music.",
+      "Duke Ellington and his orchestra begin their legendary residency at the Cotton Club in Harlem, broadcast nationally via radio. Over the next four years, Ellington transforms the jazz orchestra from a dance band into America's most sophisticated compositional vehicle. His 'jungle sound' — growling plunger-muted brass and unusual harmonies — was written for a club that seated only white audiences and dressed its all-Black revues in racist 'jungle' stage sets, and Ellington's music outgrew that frame. Extended works like 'Black and Tan Fantasy' establish him as the greatest composer in jazz history and one of the most important in all of American music.",
     tags: [
       'duke ellington',
       'cotton club',

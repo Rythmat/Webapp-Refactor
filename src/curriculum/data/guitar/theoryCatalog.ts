@@ -164,7 +164,7 @@ const doubleHarmonic = family('double-harmonic', [
     'Double Harmonic Minor',
     'aeolian',
   ],
-  ['oriental', 'oriental', 'Oriental', 'mixolydian'],
+  ['oriental', 'oriental', 'Mixolydian ♭2 ♭5', 'mixolydian'],
   ['ionian#2#5', 'ioniansharp2sharp5', 'Ionian ♯2 ♯5', 'ionian'],
   ['locrian𝄫3𝄫7', 'locriandoubleflat3doubleflat7', 'Locrian 𝄫3 𝄫7', 'locrian'],
 ]);

@@ -19,13 +19,13 @@ export const MODE_CHARACTER: Readonly<Record<string, string>> = {
   locrian: 'Unstable and tense; flat 2nd and flat 5th',
 
   // Harmonic minor family
-  harmonicMinor: 'Minor with a raised 7th; dark, dramatic, one exotic leap',
+  harmonicMinor: 'Minor with a raised 7th; dark, dramatic, one wide leap',
   locrianNat6: 'Locrian with a natural 6th; tense, with a glint of light',
   ionianSharp5: 'Major with a raised 5th; bright but restless',
   dorianSharp4: 'Minor with a raised 4th; Romanian and klezmer color',
   phrygianDominant:
     'Phrygian with a major 3rd; flamenco and Middle Eastern fire',
-  lydianSharp2: 'Lydian with a raised 2nd; bright and exotic',
+  lydianSharp2: 'Lydian with a raised 2nd; bright, with a wide first step',
   alteredDiminished: 'Diminished and dark; flat 4th and double-flat 7th',
 
   // Melodic minor family
@@ -48,13 +48,14 @@ export const MODE_CHARACTER: Readonly<Record<string, string>> = {
   locrianDoubleFlat7: 'Locrian with a double-flat 7th; diminished and brooding',
 
   // Double harmonic family
-  doubleHarmonicMajor: 'Two exotic leaps; Byzantine and Arabic color',
+  doubleHarmonicMajor:
+    'Two wide leaps; close to maqam Hijaz Kar in Arabic music',
   lydianSharp2Sharp6:
     'Lydian with a raised 2nd and 6th; glittering and strange',
   ultraphrygian: 'Phrygian pushed darker; flat 4th and double-flat 7th',
   doubleHarmonicMinor: 'Hungarian minor; two dramatic augmented steps',
-  oriental: 'A dominant with a flat 2nd and flat 5th; eastern color',
-  ionianSharp2Sharp5: 'Major with a raised 2nd and 5th; bright and exotic',
+  oriental: 'A dominant with a flat 2nd and flat 5th; restless and tense',
+  ionianSharp2Sharp5: 'Major with a raised 2nd and 5th; bright and unsettled',
   locrianDoubleFlat3DoubleFlat7:
     'The darkest here; flat 2nd, double-flat 3rd and 7th',
 };

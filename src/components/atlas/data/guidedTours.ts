@@ -462,7 +462,7 @@ const REGION_TOURS: GuidedTour[] = [
         cityId: 'athens',
         title: 'Rebetiko',
         blurb:
-          "Rebetiko, Greece's “blues,” peaks in the port tavernas of Piraeus and Athens. Markos Vamvakaris and Rosa Eskenazi sing of poverty, love and the underworld over bouzouki, and refugees from Asia Minor add Turkish and Middle Eastern colour. Next, Bulgarian voices astonish the West.",
+          "Rebetiko, Greece's “blues,” peaks in the port tavernas of Piraeus and Athens. Markos Vamvakaris and Rosa Eskenazi sing of poverty, love and the underworld over bouzouki, and refugees from Asia Minor bring the makam modes and café songs of Smyrna. Next, Bulgarian voices astonish the West.",
         eventId: 'evt-rebetiko-athens-1932',
       },
       {
@@ -999,7 +999,7 @@ const REGION_TOURS: GuidedTour[] = [
         cityId: 'auckland',
         title: 'Haka and waiata',
         blurb:
-          "As Māori communities move into Auckland, the haka war dance, waiata songs and taonga pūoro instruments like the pūtātara conch and koauau flute adapt to modern life. These traditions become central to New Zealand's identity and later reach world stages. In Samoa, independence brings out the choirs.",
+          "As Māori communities move into Auckland, the haka (a posture dance for welcomes, mourning and challenges), waiata songs and taonga pūoro instruments like the pūtātara conch and koauau flute adapt to modern life. These traditions become central to New Zealand's identity and later reach world stages. In Samoa, independence brings out the choirs.",
         eventId: 'evt-maori-haka-auckland-1900',
       },
       {

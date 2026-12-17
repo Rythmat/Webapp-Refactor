@@ -212,13 +212,13 @@ export const COLOUR_TEXT: Readonly<Record<GuitarHeptatonicScale, string>> = {
   doubleharmonicmajor:
     'Double harmonic major sets a dark ♭2 against a major 3, a strong Eastern sound.',
   lydiansharp2sharp6:
-    'Lydian ♯2 ♯6 opens with a step and a half above the root, bright and exotic.',
+    'Lydian ♯2 ♯6 opens with a step and a half above the root, bright and unsettled.',
   ultraphrygian:
     'Ultraphrygian is one of the darkest scales. Its 𝄫7 sits a step and a half below the root.',
   doubleharmonicminor:
     'Double harmonic minor is harmonic minor with a raised 4, dramatic and Eastern.',
   oriental:
-    'Oriental is a dominant-sounding mode bent by a ♭2 and a lowered 5.',
+    'Mixolydian ♭2 ♭5 is a dominant-sounding mode: Mixolydian with its 2nd and 5th lowered.',
   ioniansharp2sharp5:
     'Ionian ♯2 ♯5 is major with a raised 2 that leaps up toward the 3.',
   locriandoubleflat3doubleflat7:

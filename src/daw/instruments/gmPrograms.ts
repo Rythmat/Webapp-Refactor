@@ -21,7 +21,7 @@ export const GM_CATEGORIES = [
   'Synth Lead',
   'Synth Pad',
   'Synth FX',
-  'Ethnic',
+  'Folk & Traditional',
   'Percussive',
   'Sound FX',
 ] as const;
@@ -159,15 +159,15 @@ export const GM_PROGRAMS: GMProgram[] = [
   { number: 102, name: 'FX 7 (echoes)', category: 'Synth FX' },
   { number: 103, name: 'FX 8 (sci-fi)', category: 'Synth FX' },
 
-  // ── Ethnic (104-111) ────────────────────────────────────────────────
-  { number: 104, name: 'Sitar', category: 'Ethnic' },
-  { number: 105, name: 'Banjo', category: 'Ethnic' },
-  { number: 106, name: 'Shamisen', category: 'Ethnic' },
-  { number: 107, name: 'Koto', category: 'Ethnic' },
-  { number: 108, name: 'Kalimba', category: 'Ethnic' },
-  { number: 109, name: 'Bagpipe', category: 'Ethnic' },
-  { number: 110, name: 'Fiddle', category: 'Ethnic' },
-  { number: 111, name: 'Shanai', category: 'Ethnic' },
+  // ── Folk & Traditional (104-111) ────────────────────────────────────────────────
+  { number: 104, name: 'Sitar', category: 'Folk & Traditional' },
+  { number: 105, name: 'Banjo', category: 'Folk & Traditional' },
+  { number: 106, name: 'Shamisen', category: 'Folk & Traditional' },
+  { number: 107, name: 'Koto', category: 'Folk & Traditional' },
+  { number: 108, name: 'Kalimba', category: 'Folk & Traditional' },
+  { number: 109, name: 'Bagpipe', category: 'Folk & Traditional' },
+  { number: 110, name: 'Fiddle', category: 'Folk & Traditional' },
+  { number: 111, name: 'Shanai', category: 'Folk & Traditional' },
 
   // ── Percussive (112-119) ────────────────────────────────────────────
   { number: 112, name: 'Tinkle Bell', category: 'Percussive' },

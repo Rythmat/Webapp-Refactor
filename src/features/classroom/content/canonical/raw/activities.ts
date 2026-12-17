@@ -537,7 +537,7 @@ const activities = [
     purpose: 'Artist Spotlight',
     initiationStyle: 'learn-to-apply',
     description:
-      'Teacher plays a recording of evocative music — Bossa Nova, Big Band swing, Afro-Cuban salsa, Blues, Gypsy Jazz, Mongolian throat singing, Gamelan ensemble, Balkan odd-meter groove, Ghanaian percussion. Students close their eyes and listen. Prompts: "Imagine where this music is taking place. Who is playing it? What are they feeling? What are you feeling as you listen?"',
+      'Teacher plays a recording of evocative music — Bossa Nova, Big Band swing, Afro-Cuban salsa, Blues, jazz manouche, Mongolian throat singing, Gamelan ensemble, Balkan odd-meter groove, Ghanaian percussion. Students close their eyes and listen. Prompts: "Imagine where this music is taking place. Who is playing it? What are they feeling? What are you feeling as you listen?"',
     learningOutcome:
       'Students engage their imagination as a listening tool — building visual, emotional, and contextual associations with music from traditions they may not know firsthand.',
     assessment:

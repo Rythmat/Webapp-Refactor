@@ -28,7 +28,7 @@ function classifyTriad(i1: number, i2: number): string {
   if (i1 === 4 && i2 === 8) return 'augmented';
   if (i1 === 2 && i2 === 7) return 'sus2';
   if (i1 === 5 && i2 === 7) return 'sus4';
-  // Exotic triads — return interval description
+  // Non-diatonic triads — return interval description
   return `triad_${i1}_${i2}`;
 }
 
@@ -49,7 +49,7 @@ function classifyTetrad(i1: number, i2: number, i3: number): string {
   if (i1 === 3 && i2 === 6 && i3 === 9) return 'diminished7';
   // Augmented major 7th
   if (i1 === 4 && i2 === 8 && i3 === 10) return 'dominant7#5';
-  // Exotic — return interval description
+  // Non-diatonic — return interval description
   return `tetrad_${i1}_${i2}_${i3}`;
 }
 

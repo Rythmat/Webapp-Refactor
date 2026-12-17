@@ -1274,7 +1274,7 @@ const doubleHarmonicMinor: ModeChordScales = {
 
 const oriental: ModeChordScales = {
   modeSlug: 'oriental',
-  modeName: 'Oriental',
+  modeName: 'Mixolydian ♭2 ♭5',
   intervals: '1, ♭2, 3, 4, ♭5, 6, ♭7',
   triads: [
     { degree: '1', quality: 'maj(♭5)' },

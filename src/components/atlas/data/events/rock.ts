@@ -1110,7 +1110,7 @@ export const ROCK_EVENTS: GlobeEventRecord[] = [
     genre: ['Indie Rock', 'Alternative Rock', 'Indie Pop'],
     title: "The Fray and DeVotchKa emerge from Denver's indie scene",
     description:
-      'Denver\'s indie music scene gains national recognition as The Fray\'s debut album "How to Save a Life" becomes a massive crossover hit, while DeVotchKa\'s cinematic, genre-defying sound earns critical acclaim through the "Little Miss Sunshine" soundtrack. Together they represent the breadth of Denver\'s creative community, from piano-driven pop rock to gypsy-punk orchestral indie, demonstrating that Denver has cultivated a thriving independent music ecosystem.',
+      'Denver\'s indie music scene gains national recognition as The Fray\'s debut album "How to Save a Life" becomes a massive crossover hit, while DeVotchKa\'s cinematic, genre-defying sound earns critical acclaim through the "Little Miss Sunshine" soundtrack. Together they represent the breadth of Denver\'s creative community, from piano-driven pop rock to orchestral indie with Balkan and mariachi influences, demonstrating that Denver has cultivated a thriving independent music ecosystem.',
     tags: [
       'the fray',
       'devotchka',

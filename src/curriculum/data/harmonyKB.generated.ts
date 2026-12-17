@@ -40201,8 +40201,8 @@ const HARMONY_KB: Record<string, HKBModeRoot> = {
       },
     ],
   },
-  'Oriental|A': {
-    mode: 'Oriental',
+  'Mixolydian b2 b5|A': {
+    mode: 'Mixolydian b2 b5',
     root: 'A',
     intervals: '1, b2, 3, 4, b5, 6, b7',
     scaleNotes: 'A, Bb, C#, D, Eb, F#, G',
@@ -40309,8 +40309,8 @@ const HARMONY_KB: Record<string, HKBModeRoot> = {
       },
     ],
   },
-  'Oriental|Ab': {
-    mode: 'Oriental',
+  'Mixolydian b2 b5|Ab': {
+    mode: 'Mixolydian b2 b5',
     root: 'Ab',
     intervals: '1, b2, 3, 4, b5, 6, b7',
     scaleNotes: 'Ab, A, C, Db, D, F, Gb',
@@ -40417,8 +40417,8 @@ const HARMONY_KB: Record<string, HKBModeRoot> = {
       },
     ],
   },
-  'Oriental|B': {
-    mode: 'Oriental',
+  'Mixolydian b2 b5|B': {
+    mode: 'Mixolydian b2 b5',
     root: 'B',
     intervals: '1, b2, 3, 4, b5, 6, b7',
     scaleNotes: 'B, C, D#, E, F, G#, A',
@@ -40525,8 +40525,8 @@ const HARMONY_KB: Record<string, HKBModeRoot> = {
       },
     ],
   },
-  'Oriental|Bb': {
-    mode: 'Oriental',
+  'Mixolydian b2 b5|Bb': {
+    mode: 'Mixolydian b2 b5',
     root: 'Bb',
     intervals: '1, b2, 3, 4, b5, 6, b7',
     scaleNotes: 'Bb, Cb, D, Eb, Fb, G, Ab',
@@ -40633,8 +40633,8 @@ const HARMONY_KB: Record<string, HKBModeRoot> = {
       },
     ],
   },
-  'Oriental|C': {
-    mode: 'Oriental',
+  'Mixolydian b2 b5|C': {
+    mode: 'Mixolydian b2 b5',
     root: 'C',
     intervals: '1, b2, 3, 4, b5, 6, b7',
     scaleNotes: 'C, Db, E, F, Gb, A, Bb',
@@ -40741,8 +40741,8 @@ const HARMONY_KB: Record<string, HKBModeRoot> = {
       },
     ],
   },
-  'Oriental|D': {
-    mode: 'Oriental',
+  'Mixolydian b2 b5|D': {
+    mode: 'Mixolydian b2 b5',
     root: 'D',
     intervals: '1, b2, 3, 4, b5, 6, b7',
     scaleNotes: 'D, Eb, F#, G, Ab, B, C',
@@ -40849,8 +40849,8 @@ const HARMONY_KB: Record<string, HKBModeRoot> = {
       },
     ],
   },
-  'Oriental|Db': {
-    mode: 'Oriental',
+  'Mixolydian b2 b5|Db': {
+    mode: 'Mixolydian b2 b5',
     root: 'Db',
     intervals: '1, b2, 3, 4, b5, 6, b7',
     scaleNotes: 'Db, D, F, Gb, G, Bb, Cb',
@@ -40957,8 +40957,8 @@ const HARMONY_KB: Record<string, HKBModeRoot> = {
       },
     ],
   },
-  'Oriental|E': {
-    mode: 'Oriental',
+  'Mixolydian b2 b5|E': {
+    mode: 'Mixolydian b2 b5',
     root: 'E',
     intervals: '1, b2, 3, 4, b5, 6, b7',
     scaleNotes: 'E, F, G#, A, Bb, C#, D',
@@ -41065,8 +41065,8 @@ const HARMONY_KB: Record<string, HKBModeRoot> = {
       },
     ],
   },
-  'Oriental|Eb': {
-    mode: 'Oriental',
+  'Mixolydian b2 b5|Eb': {
+    mode: 'Mixolydian b2 b5',
     root: 'Eb',
     intervals: '1, b2, 3, 4, b5, 6, b7',
     scaleNotes: 'Eb, Fb, G, Ab, A, C, Db',
@@ -41173,8 +41173,8 @@ const HARMONY_KB: Record<string, HKBModeRoot> = {
       },
     ],
   },
-  'Oriental|F': {
-    mode: 'Oriental',
+  'Mixolydian b2 b5|F': {
+    mode: 'Mixolydian b2 b5',
     root: 'F',
     intervals: '1, b2, 3, 4, b5, 6, b7',
     scaleNotes: 'F, Gb, A, Bb, Cb, D, Eb',
@@ -41281,8 +41281,8 @@ const HARMONY_KB: Record<string, HKBModeRoot> = {
       },
     ],
   },
-  'Oriental|F#': {
-    mode: 'Oriental',
+  'Mixolydian b2 b5|F#': {
+    mode: 'Mixolydian b2 b5',
     root: 'F#',
     intervals: '1, b2, 3, 4, b5, 6, b7',
     scaleNotes: 'F#, G, A#, B, C, D#, E',
@@ -41389,8 +41389,8 @@ const HARMONY_KB: Record<string, HKBModeRoot> = {
       },
     ],
   },
-  'Oriental|G': {
-    mode: 'Oriental',
+  'Mixolydian b2 b5|G': {
+    mode: 'Mixolydian b2 b5',
     root: 'G',
     intervals: '1, b2, 3, 4, b5, 6, b7',
     scaleNotes: 'G, Ab, B, C, Db, E, F',

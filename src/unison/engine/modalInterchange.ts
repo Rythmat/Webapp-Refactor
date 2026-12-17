@@ -9,7 +9,7 @@
  *   1. Exact quality match > partial match
  *   2. Same family as primary mode preferred; in a minor key, the same-tonic
  *      harmonic minor first (its V and vii°)
- *   3. Diatonic family preferred over exotic families
+ *   3. Diatonic family preferred over non-diatonic families
  *   4. Simpler/brighter mode preferred (earlier in brightness order)
  */
 

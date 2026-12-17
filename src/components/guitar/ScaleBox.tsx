@@ -61,7 +61,7 @@ export function keyNumberLabel(
 
 /** Mode names keep their capital in a lowercased title ('E Phrygian dominant'). */
 const MODE_NAME =
-  /^(Ionian|Dorian|Phrygian|Lydian|Mixolydian|Aeolian|Locrian|Ultraphrygian|Oriental)$/;
+  /^(Ionian|Dorian|Phrygian|Lydian|Mixolydian|Aeolian|Locrian|Ultraphrygian)$/;
 
 /** The note name in the key, without its octave: 'B♭', 'F♯'. */
 export function keyNoteName(midi: number, tonicPc: number): string {

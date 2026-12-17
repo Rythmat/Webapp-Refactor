@@ -312,7 +312,7 @@ export const MODE_DISPLAY: Record<string, string> = {
   lydianSharp2Sharp6: 'Lydian #2 #6',
   ultraphrygian: 'Ultraphrygian',
   doubleHarmonicMinor: 'Double Harmonic Minor',
-  oriental: 'Oriental',
+  oriental: 'Mixolydian \u266D2 \u266D5',
   ionianSharp2Sharp5: 'Ionian #2 #5',
   locrianDoubleFlat3DoubleFlat7: 'Locrian \u266D\u266D3 \u266D\u266D7',
 };

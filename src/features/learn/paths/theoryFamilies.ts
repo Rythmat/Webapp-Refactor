@@ -100,7 +100,7 @@ export const THEORY_FAMILIES: readonly TheoryFamily[] = [
     id: 'double-harmonic',
     title: 'Double Harmonic',
     description:
-      'Two wide steps in one scale, for the most dramatic and exotic sounds in Theory.',
+      'Two wide steps in one scale, for the most dramatic sounds in Theory.',
     parent: 'doubleharmonicmajor',
     parentGoals: ['Play Double Harmonic Major and its chords in all 12 keys'],
     goals: [

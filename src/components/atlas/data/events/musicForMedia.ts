@@ -1168,7 +1168,7 @@ export const MUSICFORMEDIA_EVENTS: GlobeEventRecord[] = [
     genre: ['Film Scoring', 'Electronic'],
     title: 'Cristobal Tapia de Veer\'s "White Lotus" theme goes viral',
     description:
-      "Chilean-Canadian composer Cristobal Tapia de Veer creates the unhinged, percussion-and-chant theme for HBO's \"The White Lotus\" that becomes a TikTok sensation and one of the most discussed TV themes in years. His use of distorted vocals, tribal percussion, and deliberately unsettling textures creates a sonic identity that perfectly captures the show's satirical unease. The theme's virality demonstrates how streaming-era TV music can break through the cultural noise in ways that traditional advertising cannot.",
+      "Chilean-Canadian composer Cristobal Tapia de Veer creates the unhinged, percussion-and-chant theme for HBO's \"The White Lotus\" that becomes a TikTok sensation and one of the most discussed TV themes in years. His use of distorted vocals, pounding percussion, and deliberately unsettling textures creates a sonic identity that perfectly captures the show's satirical unease. The theme's virality demonstrates how streaming-era TV music can break through the cultural noise in ways that traditional advertising cannot.",
     tags: [
       'cristobal tapia de veer',
       'white lotus',

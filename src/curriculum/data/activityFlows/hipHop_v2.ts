@@ -2974,7 +2974,7 @@ const hipHopL3SectionA: ActivitySectionV2 = {
       assessment: 'pitch_order',
       tag: 'hiphop:l3_harmonic_desc_oot | hiphop',
       styleRef: 'l3a',
-      successFeedback: 'That gap between C and D♯ — exotic.',
+      successFeedback: 'That gap between C and D♯ — a step and a half.',
       scaleIntervals: [0, 2, 3, 5, 7, 8, 11],
       scaleId: 'harmonic_minor',
       targetNotes: [

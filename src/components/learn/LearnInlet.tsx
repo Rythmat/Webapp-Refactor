@@ -787,7 +787,7 @@ const DOUBLE_HARMONIC_DATA: ContentItem[] = [
     interactive: true,
   },
   {
-    title: 'Oriental',
+    title: 'Mixolydian ♭2 ♭5',
     mode: 'oriental',
     route: LearnRoutes.keyboardOverview({ mode: 'oriental' }),
     image: '/learn-tiles/theory/oriental.svg',

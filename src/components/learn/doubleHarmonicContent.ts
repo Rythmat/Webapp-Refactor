@@ -104,7 +104,7 @@ export const DOUBLE_HARMONIC_MODES: ScaleFamilyMode[] = [
     keys: buildKeys([...DH_STEPS.doubleHarmonicMinor]),
   },
   {
-    modeName: 'Oriental',
+    modeName: 'Mixolydian ♭2 ♭5',
     modeSlug: 'oriental',
     intervals: '1, ♭2, 3, 4, ♭5, 6, ♭7',
     keys: buildKeys([...DH_STEPS.oriental]),

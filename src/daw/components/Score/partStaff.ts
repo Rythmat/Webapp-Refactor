@@ -101,7 +101,7 @@ export const GM_FAMILY_STAFF: Readonly<Record<GMCategory, PartStaff>> = {
   'Synth Lead': 'treble', // 80–87
   'Synth Pad': 'grand', // 88–95: chords held on a keyboard
   'Synth FX': 'treble', // 96–103
-  Ethnic: 'treble', // 104–111
+  'Folk & Traditional': 'treble', // 104–111
   Percussive: 'percussion', // 112–119: agogo, woodblock, taiko, toms…
   'Sound FX': 'treble', // 120–127
 };

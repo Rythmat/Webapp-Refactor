@@ -989,7 +989,7 @@ export const AFRICAN_EVENTS: GlobeEventRecord[] = [
     genre: ['Ewe Drumming', 'Traditional'],
     title: 'Adzogbo and Agbadza dances anchor Ewe cultural identity',
     description:
-      "In the Volta Region of southeastern Ghana, the Ewe people maintain an elaborate tradition of communal drum-dance suites. Adzogbo — originally a war dance — and the social dance Agbadza feature multi-layered polyrhythmic drumming on atsimevu, sogo, and kidi drums coordinated by the master drummer's bell pattern, creating one of Africa's most complex rhythmic systems.",
+      "In the Volta Region of southeastern Ghana, the Ewe people maintain an elaborate tradition of communal drum-dance suites. Adzogbo — first danced to prepare warriors spiritually — and the social dance Agbadza feature multi-layered polyrhythmic drumming on atsimevu, sogo, and kidi drums coordinated by the master drummer's bell pattern, creating one of Africa's most complex rhythmic systems.",
     tags: [
       'ewe',
       'adzogbo',

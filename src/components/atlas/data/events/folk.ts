@@ -1930,7 +1930,7 @@ export const FOLK_EVENTS: GlobeEventRecord[] = [
       city: 'Anchorage',
       country: 'US',
     },
-    genre: ['World Music', 'Indigenous', 'Tribal Funk'],
+    genre: ['World Music', 'Indigenous', 'Funk'],
     title: "Pamyua brings Yup'ik music to wider audiences",
     description:
       "The Anchorage-based group Pamyua becomes one of the most prominent voices in contemporary Indigenous music, blending traditional Yup'ik and Inuit vocal styles with funk, R&B, and pop. Their energetic performances and albums bring throat singing, drum songs, and Native Alaskan storytelling traditions to national and international audiences, demonstrating that Indigenous music thrives as a living, evolving art form.",
@@ -1939,7 +1939,7 @@ export const FOLK_EVENTS: GlobeEventRecord[] = [
       'yupik',
       'indigenous music',
       'throat singing',
-      'tribal funk',
+      'funk',
       'native alaskan',
       'anchorage',
       'inuit',
@@ -2609,7 +2609,6 @@ export const FOLK_EVENTS: GlobeEventRecord[] = [
       'maqam',
       'bouzouki',
       'israeli music',
-      'oriental',
     ],
     videoId: 'otnhA6WFYg8',
     artistIds: ['zohar-argov'],
@@ -2728,7 +2727,7 @@ export const FOLK_EVENTS: GlobeEventRecord[] = [
     genre: ['Māori Music', 'Haka'],
     title: 'Māori haka and waiata traditions enter the modern era',
     description:
-      "As Māori communities urbanize around Auckland, traditional performing arts — the fierce haka war dance, the melodic waiata songs, and the taonga pūoro (traditional instruments including the pūtātara conch and koauau flute) — adapt to modern contexts. These traditions become central to New Zealand's national identity, eventually performed on world stages.",
+      "As Māori communities urbanize around Auckland, traditional performing arts — the haka, a posture dance performed for welcomes, mourning and challenges; the melodic waiata songs; and the taonga pūoro (traditional instruments including the pūtātara conch and koauau flute) — adapt to modern contexts. These traditions become central to New Zealand's national identity, eventually performed on world stages.",
     tags: [
       'haka',
       'waiata',

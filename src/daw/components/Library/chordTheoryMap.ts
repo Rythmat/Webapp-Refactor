@@ -142,7 +142,7 @@ export const CHORD_THEORY: Record<
   },
   'major7#9': {
     mode: 'lydianSharp2',
-    description: 'Major 7th with #9 — exotic harmonic minor color',
+    description: 'Major 7th with #9 — a harmonic minor color',
   },
   'dominant7#5b9': {
     mode: 'phrygianDominant',
@@ -167,7 +167,7 @@ export const CHORD_THEORY: Record<
   },
   'major7#5#9': {
     mode: 'lydianAugmentedSharp2',
-    description: 'Augmented major with #9 — exotic, rare extended harmony',
+    description: 'Augmented major with #9 — a rare extended harmony',
   },
   minor6add9: {
     mode: 'dorian',

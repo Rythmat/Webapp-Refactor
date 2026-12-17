@@ -872,7 +872,7 @@ export const GUITAR_THEORY_NOTES: readonly GuitarTheoryNote[] = [
     when: 'scaleHasAugmentedSecond',
     modes: FAMILIES,
     title: 'A step and a half',
-    body: 'Between {augSecondPairs} is a step and a half: three frets on one string. That wide gap gives {key} {mode} its exotic sound.',
+    body: 'Between {augSecondPairs} is a step and a half: three frets on one string. That wide gap gives {key} {mode} its distinctive sound.',
   },
   {
     id: 'a1.stretch',

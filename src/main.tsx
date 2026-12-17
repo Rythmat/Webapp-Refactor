@@ -2,6 +2,7 @@ import { Auth0Provider } from '@auth0/auth0-react';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App.tsx';
+import { clearTicketAttempt } from './auth/passwordLogin.ts';
 import { ResilientAuth0Cache } from './auth/resilientAuth0Cache.ts';
 import { GlobalErrorBoundary } from './components/GlobalErrorBoundary.tsx';
 import { Env } from './constants/env.ts';
@@ -68,6 +69,8 @@ createRoot(document.getElementById('root')!).render(
         }}
         onRedirectCallback={(appState) => {
           sessionStorage.setItem('auth0:interactive-login-callback', '1');
+          // A sign-in from our password form finished: nothing to recover.
+          clearTicketAttempt();
           const returnTo =
             typeof appState?.returnTo === 'string' &&
             appState.returnTo.startsWith('/')

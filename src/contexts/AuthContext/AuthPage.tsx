@@ -4,6 +4,7 @@ import { FullScreenLoading } from '@/components/FullScreenLoading';
 import { AdminRoutes, ProfileRoutes } from '@/constants/routes';
 import { isConsoleRole } from '@/features/admin/consoleRoles';
 import { useAuthContext } from './hooks/useAuthContext';
+import { hasStudentExperience } from './roles';
 
 export const AuthPage = ({ children }: { children: React.ReactNode }) => {
   const { role, appUser, isBootstrapLoading } = useAuthContext();
@@ -25,7 +26,7 @@ export const AuthPage = ({ children }: { children: React.ReactNode }) => {
       return;
     }
 
-    if (role === 'teacher' || role === 'student') {
+    if (role === 'teacher' || hasStudentExperience(role)) {
       navigate(ProfileRoutes.root());
     }
   }, [appUser, isBootstrapLoading, isSignupCompletionPath, navigate, role]);

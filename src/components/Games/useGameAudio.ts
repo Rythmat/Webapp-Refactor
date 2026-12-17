@@ -34,10 +34,12 @@ const LOADERS: Record<GameAudioEngine, () => Promise<unknown>> = {
  * alive but is silent.
  */
 export function useGameAudio(engines: GameAudioEngine[]): { ready: boolean } {
-  const [ready, setReady] = useState(false);
   // Depend on the contents, not the array identity, so an inline literal at the
   // call site doesn't restart the load on every render.
   const key = engines.join(',');
+  // Which list finished loading: a game that changes its list (Chord Press
+  // switching from guitar to piano) isn't ready until the new one has.
+  const [readyKey, setReadyKey] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -49,7 +51,7 @@ export function useGameAudio(engines: GameAudioEngine[]): { ready: boolean } {
         console.error('[useGameAudio] audio engine failed to load', err);
       })
       .finally(() => {
-        if (!cancelled) setReady(true);
+        if (!cancelled) setReadyKey(key);
       });
 
     return () => {
@@ -57,5 +59,5 @@ export function useGameAudio(engines: GameAudioEngine[]): { ready: boolean } {
     };
   }, [key]);
 
-  return { ready };
+  return { ready: readyKey === key };
 }

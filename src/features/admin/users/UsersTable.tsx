@@ -31,10 +31,16 @@ const DATE_FORMAT = 'MMM d, yyyy';
  * Roles an admin can assign. `admin` is not among them — the API refuses to
  * reassign an admin account, and there is no promotion path to one here.
  */
-export const ASSIGNABLE_ROLES = ['student', 'teacher', 'editor'] as const;
+export const ASSIGNABLE_ROLES = [
+  'artist',
+  'student',
+  'teacher',
+  'editor',
+] as const;
 export type AssignableRole = (typeof ASSIGNABLE_ROLES)[number];
 
 export const ROLE_LABELS: Record<AssignableRole, string> = {
+  artist: 'Artist',
   student: 'Student',
   teacher: 'Teacher',
   editor: 'Content editor',
@@ -48,6 +54,8 @@ function roleBadge(role: AdminUser['role']) {
       return <ConsoleBadge tone="neutral">Teacher</ConsoleBadge>;
     case 'student':
       return <ConsoleBadge tone="neutral">Student</ConsoleBadge>;
+    case 'artist':
+      return <ConsoleBadge tone="neutral">Artist</ConsoleBadge>;
     case 'editor':
       return <ConsoleBadge tone="neutral">Content editor</ConsoleBadge>;
   }

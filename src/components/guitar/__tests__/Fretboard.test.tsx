@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import type { ComponentProps } from 'react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { WRONG_NOTE_KEY_COLOR } from '@/components/Games/PianoRollPlay';
 import { midiAt } from '@/lib/guitar/fretboard';
 import type { GuitarStringNumber } from '@/lib/guitar/types';
 import { Fretboard } from '../Fretboard';
-import type { FretboardProps, FretMarker, FretMarkerRole } from '../types';
+import type { FretMarker, FretMarkerRole } from '../types';
 
 const RED = '#D2404A';
 
@@ -25,7 +26,7 @@ function marker(
   };
 }
 
-function renderBoard(props: Partial<FretboardProps> = {}) {
+function renderBoard(props: Partial<ComponentProps<typeof Fretboard>> = {}) {
   return render(
     <Fretboard
       window={{ min: 0, max: 5 }}
@@ -377,5 +378,83 @@ describe('Fretboard label modes and brackets', () => {
     expect(left.d).not.toBe(right.d);
     expect(left.text.textContent).toBe('H');
     expect(left.text.getAttribute('transform')).toBeNull();
+  });
+});
+
+describe('Fretboard you can click', () => {
+  afterEach(cleanup);
+
+  const cell = (host: Element, string: number, fret: number) =>
+    host.querySelector(
+      `[data-hit-string="${string}"][data-hit-fret="${fret}"]`,
+    )!;
+
+  it('has no buttons unless it is given onPositionClick', () => {
+    const host = renderBoard();
+    expect(host.querySelector('[data-hit-layer]')).toBeNull();
+    expect(screen.getByRole('img')).toBeTruthy();
+  });
+
+  it('makes every string × fret a button, the open strings too', () => {
+    const host = renderBoard({ onPositionClick: () => {} });
+    // Six strings × (open + frets 1-5).
+    expect(host.querySelectorAll('[data-hit-string]')).toHaveLength(36);
+    expect(screen.getByRole('group', { name: /Fretboard/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'String 6, open' })).toBeTruthy();
+    expect(
+      screen.getByRole('button', { name: 'String 1, fret 5' }),
+    ).toBeTruthy();
+    // No open column when the window starts up the neck.
+    cleanup();
+    const up = renderBoard({
+      window: { min: 3, max: 7 },
+      onPositionClick: () => {},
+    });
+    expect(up.querySelectorAll('[data-hit-string]')).toHaveLength(30);
+    expect(cell(up, 6, 0)).toBeNull();
+  });
+
+  it('passes the spot clicked, or pressed with Enter or Space', () => {
+    const onPositionClick = vi.fn();
+    const host = renderBoard({ onPositionClick });
+    fireEvent.click(cell(host, 3, 2));
+    fireEvent.keyDown(cell(host, 5, 0), { key: 'Enter' });
+    fireEvent.keyDown(cell(host, 1, 4), { key: ' ' });
+    fireEvent.keyDown(cell(host, 1, 4), { key: 'a' });
+    expect(onPositionClick.mock.calls).toEqual([
+      [{ string: 3, fret: 2 }],
+      [{ string: 5, fret: 0 }],
+      [{ string: 1, fret: 4 }],
+    ]);
+  });
+
+  it('marks a fretted spot pressed and shows no hover ring over it', () => {
+    const host = renderBoard({
+      markers: [marker(3, 2, 'target')],
+      onPositionClick: () => {},
+    });
+    expect(cell(host, 3, 2).getAttribute('aria-pressed')).toBe('true');
+    expect(cell(host, 3, 2).querySelector('circle')).toBeNull();
+    expect(cell(host, 3, 3).getAttribute('aria-pressed')).toBe('false');
+    expect(cell(host, 3, 3).querySelector('circle')).not.toBeNull();
+  });
+
+  it('puts the cells where the markers go, mirrored too', () => {
+    for (const mirrored of [false, true]) {
+      const host = renderBoard({
+        mirrored,
+        markers: [marker(2, 4, 'target')],
+        onPositionClick: () => {},
+      });
+      const [mx, my] = translate(markerAt(host, 2, 4));
+      const rect = cell(host, 2, 4).querySelector('rect')!;
+      const x = Number(rect.getAttribute('x'));
+      const y = Number(rect.getAttribute('y'));
+      const w = Number(rect.getAttribute('width'));
+      const h = Number(rect.getAttribute('height'));
+      expect(x + w / 2).toBeCloseTo(mx);
+      expect(y + h / 2).toBeCloseTo(my);
+      cleanup();
+    }
   });
 });

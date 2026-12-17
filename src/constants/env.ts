@@ -4,6 +4,10 @@ const ENV_KEYS = [
   'VITE_AUTH0_CLIENT_ID',
   'VITE_AUTH0_AUDIENCE',
   'VITE_AUTH0_REDIRECT_URI',
+  // Auth0 database connection the sign-in form checks passwords against.
+  // Always read with { nullable: true }: unset means Auth0's default,
+  // Username-Password-Authentication (see src/auth/passwordLogin.ts).
+  'VITE_AUTH0_DB_CONNECTION',
   'VITE_STRIPE_PUBLISHABLE_KEY',
   'VITE_PARTYKIT_HOST',
   'VITE_MUSIC_ATLAS_LEARN_URL',
@@ -33,6 +37,7 @@ const BUILD_TIME_ENV_VALUES: EnvValues = {
   VITE_AUTH0_CLIENT_ID: import.meta.env.VITE_AUTH0_CLIENT_ID,
   VITE_AUTH0_AUDIENCE: import.meta.env.VITE_AUTH0_AUDIENCE,
   VITE_AUTH0_REDIRECT_URI: import.meta.env.VITE_AUTH0_REDIRECT_URI,
+  VITE_AUTH0_DB_CONNECTION: import.meta.env.VITE_AUTH0_DB_CONNECTION,
   VITE_STRIPE_PUBLISHABLE_KEY: import.meta.env.VITE_STRIPE_PUBLISHABLE_KEY,
   VITE_PARTYKIT_HOST: import.meta.env.VITE_PARTYKIT_HOST,
   VITE_MUSIC_ATLAS_LEARN_URL: import.meta.env.VITE_MUSIC_ATLAS_LEARN_URL,

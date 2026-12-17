@@ -1,7 +1,13 @@
 import { useAuth0 } from '@auth0/auth0-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import {
+  peekTicketAttempt,
+  rememberTicketsUnsupported,
+  takeTicketAttempt,
+} from '@/auth/passwordLogin';
 import { Button } from '@/components/ui/button';
+import { Env } from '@/constants/env';
 import { AuthRoutes } from '@/constants/routes';
 import { useAuthContext } from '@/contexts/AuthContext/hooks/useAuthContext';
 import { AuthAlert } from '@/layouts/AuthLayout/AuthAlert';
@@ -22,6 +28,11 @@ const LOADING_TIMEOUT_MS = 15_000;
  *   - Post-exchange backend failures (`/auth/session`, `/auth/me`) land in the app
  *     auth context `error`.
  * Any of these gives the user a message plus a way out.
+ *
+ * One error is recovered instead: Auth0 turning down a sign-in from our
+ * password form because this browser dropped its cross-origin cookie (see
+ * src/auth/passwordLogin.ts). The browser is remembered and the user goes on
+ * to Auth0's page with their email filled in.
  */
 export const AuthCallbackPage = () => {
   const navigate = useNavigate();
@@ -33,15 +44,36 @@ export const AuthCallbackPage = () => {
   const urlErrorDescription = params.get('error_description');
 
   const [timedOut, setTimedOut] = useState(false);
+  const [ticketAttempt] = useState(() =>
+    urlError ? peekTicketAttempt() : null,
+  );
+  const recoveringRef = useRef(false);
 
-  const hasError = Boolean(urlError || auth0Error || contextError);
+  useEffect(() => {
+    if (!ticketAttempt || recoveringRef.current) return;
+    recoveringRef.current = true;
+    takeTicketAttempt();
+    rememberTicketsUnsupported(Env.get('VITE_AUTH0_DOMAIN'));
+    void loginWithRedirect({
+      appState: { returnTo: ticketAttempt.returnTo },
+      authorizationParams: {
+        screen_hint: 'login',
+        login_hint: ticketAttempt.email,
+      },
+    });
+  }, [loginWithRedirect, ticketAttempt]);
+
+  const hasError =
+    !ticketAttempt && Boolean(urlError || auth0Error || contextError);
 
   // Start a watchdog while we're still (apparently) loading with no error yet.
   useEffect(() => {
-    if (hasError) return;
+    if (hasError || ticketAttempt) return;
     const id = window.setTimeout(() => setTimedOut(true), LOADING_TIMEOUT_MS);
     return () => window.clearTimeout(id);
-  }, [hasError]);
+  }, [hasError, ticketAttempt]);
+
+  if (ticketAttempt) return <AuthStatus label="Continuing to sign in…" />;
 
   const message = urlError
     ? `Auth0 callback failed: ${urlErrorDescription || urlError}`

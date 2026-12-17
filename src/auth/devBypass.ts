@@ -33,7 +33,7 @@ export const DEV_AUTH_BYPASS =
  *  its API calls still need a real backend, so pages show their error states.
  *  `null` in prod. */
 const DEV_BYPASS_ROLE: UserRole =
-  (['admin', 'editor', 'student'] as const).find(
+  (['admin', 'editor', 'student', 'artist'] as const).find(
     (role) => role === import.meta.env.VITE_DEV_AUTH_BYPASS_ROLE,
   ) ?? 'teacher';
 

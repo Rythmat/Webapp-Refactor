@@ -6,9 +6,10 @@ import { GetAuthMeData } from '../MusicAtlasContext/musicAtlas.generated';
  * collab-room member (CollabRole) both use that word for something unrelated.
  * Compare against this union through the helpers in features/admin/consoleRoles
  * rather than by writing `role === 'editor'` inline, so the account meaning
- * stays greppable.
+ * stays greppable. Likewise `student` and `artist` go through
+ * hasStudentExperience (./roles).
  */
-export type UserRole = 'admin' | 'teacher' | 'student' | 'editor';
+export type UserRole = 'admin' | 'teacher' | 'student' | 'editor' | 'artist';
 
 export type AuthOrganization = {
   id: string;
@@ -61,12 +62,40 @@ export type CreateStudentParams = {
   birthDate: Date;
 };
 
+/** What the sign-up form sends (see signUpWithEmailAndPassword). */
+export type PasswordSignUpInput = {
+  email: string;
+  password: string;
+  fullName: string;
+  /** Already defaulted to the first name when the user left it empty. */
+  nickname: string;
+  /** `YYYY-MM-DD`. */
+  birthDate: string;
+};
+
+/** How an email/password sign-in went. */
+export type PasswordSignInResult =
+  /** On its way to Auth0 (and back to /auth/callback). */
+  | { status: 'redirecting' }
+  /** Turned down (wrong password, blocked, …): `message` is for the user. */
+  | { status: 'rejected'; message: string };
+
 export type AuthContextActions = {
   setToken: (token: string | null) => void;
+  /**
+   * Checks the credentials with Auth0 and signs in through the usual redirect
+   * without showing Auth0's page (see src/auth/passwordLogin.ts). Where that
+   * can't work, continues on Auth0's page with the email filled in.
+   */
   signInWithEmailAndPassword: (
     email: string,
     password: string,
-  ) => Promise<void>;
+  ) => Promise<PasswordSignInResult>;
+  /**
+   * Auth0's own sign-in page (where password reset lives), with `email`
+   * filled in when given.
+   */
+  signInOnAuth0Page: (email?: string) => Promise<void>;
   signInWithUsernameAndPassword: (
     username: string,
     password: string,
@@ -77,7 +106,18 @@ export type AuthContextActions = {
     email: string,
     options?: { returnTo?: string },
   ) => Promise<void>;
+  /** Sign-up on Auth0's page (the class and teacher join pages use it). */
   signUp: () => Promise<void>;
+  /**
+   * Creates the account with Auth0 from our own form, then signs in like
+   * signInWithEmailAndPassword. The name, nickname and birthday are saved to
+   * the new account once it's signed in (see src/auth/passwordSignup.ts).
+   * Where our form can't create the account, continues on Auth0's sign-up
+   * page with the email filled in.
+   */
+  signUpWithEmailAndPassword: (
+    input: PasswordSignUpInput,
+  ) => Promise<PasswordSignInResult>;
   signUpAsTeacher: (input: CreateTeacherParams) => Promise<void>;
   signUpAsStudent: (input: CreateStudentParams) => Promise<void>;
   signOut: () => Promise<void>;

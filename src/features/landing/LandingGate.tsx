@@ -3,6 +3,7 @@ import { Navigate } from 'react-router-dom';
 import { FullScreenLoading } from '@/components/FullScreenLoading';
 import { AdminRoutes, ProfileRoutes } from '@/constants/routes';
 import { useAuthContext } from '@/contexts/AuthContext/hooks/useAuthContext';
+import { hasStudentExperience } from '@/contexts/AuthContext/roles';
 
 const LandingPage = lazy(() =>
   import('./LandingPage').then(({ LandingPage }) => ({
@@ -25,7 +26,7 @@ export const LandingGate = () => {
   if (role === 'admin') {
     return <Navigate to={AdminRoutes.root()} replace />;
   }
-  if (role === 'teacher' || role === 'student') {
+  if (role === 'teacher' || hasStudentExperience(role)) {
     return <Navigate to={ProfileRoutes.root()} replace />;
   }
 

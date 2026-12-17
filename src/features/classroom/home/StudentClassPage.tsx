@@ -3,6 +3,7 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { MicroLabel } from '@/components/kit';
 import { cn } from '@/components/utilities';
 import { ClassroomRoutes, TeacherRoutes } from '@/constants/routes';
+import { hasStudentExperience } from '@/contexts/AuthContext/roles';
 import { Button } from '@/daw/ui/Button';
 import { EmptyState } from '@/daw/ui/EmptyState';
 import { IdCover } from '@/features/office/ui/ClassCover';
@@ -64,7 +65,8 @@ export const StudentClassPage = () => {
 
   const open = assignments.filter((a) => a.status === 'open');
   const closed = assignments.filter((a) => a.status === 'closed');
-  const pending = me?.role === 'student' && myEnrollment?.status === 'pending';
+  const pending =
+    hasStudentExperience(me?.role) && myEnrollment?.status === 'pending';
 
   return (
     <div className={OFFICE_PAGE}>

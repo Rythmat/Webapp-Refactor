@@ -9,6 +9,7 @@ import {
   toConsolePath,
 } from '@/features/admin/content/mirror/mirrorPaths';
 import { useAuthContext } from './hooks/useAuthContext';
+import { hasStudentExperience } from './roles';
 
 interface ProtectedPageProps {
   children: React.ReactNode;
@@ -87,7 +88,7 @@ export const ProtectedPage = ({
     return <Navigate replace to={AuthRoutes.root()} />;
   }
 
-  if (studentOnly && role !== 'student') {
+  if (studentOnly && !hasStudentExperience(role)) {
     return <Navigate replace to={AuthRoutes.root()} />;
   }
 

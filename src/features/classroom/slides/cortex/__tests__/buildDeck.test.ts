@@ -332,28 +332,25 @@ describe('a generated Cortex lesson', () => {
     expect(JSON.stringify(day.deck)).not.toContain('Cortex lesson');
   });
 
-  it('fills each part’s activity, CLOs, standards and assessment', () => {
-    // The Daily Plan Template (owner's Pedagogy Knowledge Base).
+  it('fills each part’s assessment, and no objectives or standards', () => {
+    // Generic Activity Bank CLOs and Ensemble codes fit no particular lesson
+    // (DPS rubric audit, 2026-12-11), so the teacher adds their own.
     for (const phase of PHASES) {
       const r = day.cells[phase].rationale;
-      expect(r.activityRefs?.length, phase).toBeGreaterThan(0);
-      expect(r.cloRefs.length, phase).toBe(r.activityRefs?.length);
-      expect(r.standards.length, phase).toBeGreaterThan(0);
+      expect(r.cloRefs, phase).toEqual([]);
+      expect(r.standards, phase).toEqual([]);
       expect(r.assessment?.en, phase).toBeTruthy();
     }
-    expect(day.cells.connectRegulate.rationale.standards).toContain(
-      'MU:Re7.1.E.8a',
-    );
-    expect(day.cells.respondReflectReset.rationale.standards).toEqual([
-      'MU:Re9.1.E.8a',
+    expect(day.cells.connectRegulate.rationale.activityRefs).toEqual([
+      'community-check-in',
     ]);
-    expect(day.cells.groupPractice.rationale.cloRefs).toContain(
-      'clo-learn-historical-connections',
+    expect(day.cells.groupPractice.rationale.activityRefs).toContain(
+      'historical-connections',
     );
     // None of it reaches a student.
     const published = JSON.stringify(publishDay(day));
-    expect(published).not.toContain('MU:Re9.1');
-    expect(published).not.toContain('clo-learn-');
+    expect(published).not.toContain('community-check-in');
+    expect(published).not.toContain('listening questions');
   });
 
   it('publishes clean through the firewall', () => {

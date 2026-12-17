@@ -68,8 +68,8 @@ import {
  *   Reflect             hero      the exit ticket, projectable       respondReflectReset
  *                       content   the room-reset checklist
  *
- * The teacher's side (activity, CLOs, standards, assessment) goes into the
- * cells' rationale (`lessonRationale.ts`); the facts into their notes.
+ * The teacher's side (activities and assessment) goes into the cells'
+ * rationale (`lessonRationale.ts`); the facts into their notes.
  */
 
 export const CORTEX_LESSON_TEMPLATE_ID = 'cortex-lesson-v1';

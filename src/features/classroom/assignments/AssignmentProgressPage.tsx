@@ -2,6 +2,11 @@ import { ArrowLeft, Download } from 'lucide-react';
 import { useMemo } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { TeacherRoutes } from '@/constants/routes';
+import {
+  PROGRESS_LABEL,
+  PROGRESS_TONE,
+} from '@/features/office/class/assignmentState';
+import { StatusPill } from '@/features/office/ui/StatusPill';
 import { useEnrollments } from '../enrollments';
 import { buildSessionCsv, downloadCsv } from '../live/exportCsv';
 import { PHASES } from '../phases';
@@ -9,10 +14,27 @@ import { usePublishedDays } from '../publish/usePublishedDays';
 import type { Interaction } from '../types';
 import { InteractionResponseDashboard } from './InteractionResponseDashboard';
 import { buildResponseAggregate } from './buildResponseAggregate';
-import { useAssignmentProgress } from './useAssignmentProgress';
+import {
+  useAssignmentProgress,
+  type ArtifactRef,
+  type AssignmentProgress,
+} from './useAssignmentProgress';
 import { useAssignments } from './useAssignments';
 
 const LOCAL_ENROLLMENT_ID = 'local-preview';
+
+const MODULE_LABEL: Record<ArtifactRef['module'], string> = {
+  globe: 'Globe',
+  learn: 'Learn',
+  studio: 'Studio',
+  arcade: 'Arcade',
+};
+
+interface StudentRow {
+  enrollmentId: string;
+  name: string;
+  progress: AssignmentProgress | null;
+}
 
 export const AssignmentProgressPage = () => {
   const { classroomId, assignmentId } = useParams<{
@@ -27,11 +49,35 @@ export const AssignmentProgressPage = () => {
   const { listProgress, countResponses, getResponsesByEnrollment } =
     useAssignmentProgress(cid, aid);
   const { getPublishedDay } = usePublishedDays(cid);
-  const { getEnrollment } = useEnrollments(cid);
+  const { active, getEnrollment } = useEnrollments(cid);
 
   const assignment = getAssignment(aid);
-  const rows = listProgress(aid);
+  const progressRows = listProgress(aid);
   const responseCount = countResponses(aid);
+
+  // Every student on the roster by name, with "Not started" for those the
+  // progress rows don't mention; anyone with progress who has since left
+  // the roster still shows.
+  const rows = useMemo<StudentRow[]>(() => {
+    const byStudent = new Map(progressRows.map((r) => [r.enrollmentId, r]));
+    const nameOf = (id: string) =>
+      id === LOCAL_ENROLLMENT_ID
+        ? 'You (preview)'
+        : (getEnrollment(id)?.displayName ?? 'A former student');
+    const ids = [
+      ...active.map((e) => e.id),
+      ...progressRows
+        .map((r) => r.enrollmentId)
+        .filter((id) => !active.some((e) => e.id === id)),
+    ];
+    return ids
+      .map((id) => ({
+        enrollmentId: id,
+        name: nameOf(id),
+        progress: byStudent.get(id) ?? null,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  }, [progressRows, active, getEnrollment]);
 
   const interactions = useMemo<Interaction[]>(() => {
     if (
@@ -125,11 +171,11 @@ export const AssignmentProgressPage = () => {
             {assignment.title}
           </h1>
           <span className="rounded-full border border-white/10 px-2 py-0.5 text-xs uppercase tracking-wide text-white/60">
-            {assignment.kind}
+            {assignment.kind === 'day' ? 'Lesson' : 'Instructions'}
           </span>
         </div>
         <p className="text-xs text-white/40">
-          {responseCount} interaction response(s)
+          {responseCount} {responseCount === 1 ? 'response' : 'responses'}
         </p>
       </div>
 
@@ -140,47 +186,53 @@ export const AssignmentProgressPage = () => {
               <th className="px-4 py-3">Student</th>
               <th className="px-4 py-3">Status</th>
               <th className="px-4 py-3">Updated</th>
-              <th className="px-4 py-3">Artifact</th>
+              <th className="px-4 py-3">Work</th>
             </tr>
           </thead>
           <tbody>
             {rows.length === 0 ? (
               <tr>
                 <td colSpan={4} className="px-4 py-8 text-center text-white/50">
-                  No student activity yet.
+                  No students in this class yet.
                 </td>
               </tr>
             ) : (
-              rows.map((row) => (
-                <tr
-                  key={row.enrollmentId}
-                  className="border-t border-white/[0.06] text-white/80"
-                >
-                  <td className="px-4 py-3">
-                    {row.enrollmentId === LOCAL_ENROLLMENT_ID
-                      ? 'You (preview)'
-                      : row.enrollmentId}
-                  </td>
-                  <td className="px-4 py-3">{row.status}</td>
-                  <td className="px-4 py-3 text-xs text-white/50">
-                    {new Date(row.updatedAt).toLocaleString()}
-                  </td>
-                  <td className="px-4 py-3 text-xs text-white/70">
-                    {row.artifactRef ? (
-                      <a
-                        href={row.artifactRef.deepLink}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline hover:text-white"
-                      >
-                        {row.artifactRef.module}
-                      </a>
-                    ) : (
-                      '—'
-                    )}
-                  </td>
-                </tr>
-              ))
+              rows.map(({ enrollmentId, name, progress }) => {
+                const status = progress?.status ?? 'none';
+                return (
+                  <tr
+                    key={enrollmentId}
+                    className="border-t border-white/[0.06] text-white/80"
+                  >
+                    <td className="px-4 py-3">{name}</td>
+                    <td className="px-4 py-3">
+                      <StatusPill tone={PROGRESS_TONE[status]}>
+                        {PROGRESS_LABEL[status]}
+                      </StatusPill>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-white/50">
+                      {progress
+                        ? new Date(progress.updatedAt).toLocaleString()
+                        : '—'}
+                    </td>
+                    <td className="px-4 py-3 text-xs text-white/70">
+                      {progress?.artifactRef ? (
+                        <a
+                          href={progress.artifactRef.deepLink}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="underline hover:text-white"
+                        >
+                          {MODULE_LABEL[progress.artifactRef.module] ??
+                            progress.artifactRef.module}
+                        </a>
+                      ) : (
+                        '—'
+                      )}
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>

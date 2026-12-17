@@ -61,7 +61,7 @@ export const EditorTopBar = ({
       onChange={(e) => onLabelChange(e.target.value)}
       placeholder="Untitled lesson"
       aria-label="Lesson name"
-      className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-[1.25rem] tracking-[-0.01em] text-daw-text placeholder:text-daw-text-3 hover:border-white/10 focus:border-white/25 focus:outline-none"
+      className="min-w-0 flex-1 rounded-lg border border-transparent bg-transparent px-2 py-1 text-[1.25rem] tracking-[-0.01em] text-daw-text placeholder:text-daw-text-3 hover:border-white/10 focus:border-white/25 focus:outline-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-daw-focus"
     />
 
     <div className="flex flex-wrap items-center gap-1.5">

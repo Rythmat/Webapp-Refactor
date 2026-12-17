@@ -49,7 +49,7 @@ export const EditableText = ({
       placeholder={placeholder}
       aria-label={ariaLabel}
       spellCheck
-      className={`w-full resize-none border-0 bg-transparent p-0 leading-tight outline-none placeholder:text-white/25 focus:outline-none focus-visible:outline-none ${className ?? ''}`}
+      className={`w-full resize-none border-0 bg-transparent p-0 leading-tight outline-none placeholder:text-white/25 focus-visible:rounded-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-daw-focus ${className ?? ''}`}
       style={{ fontSize: fontSizeVar, fontFamily: 'inherit' }}
     />
   );

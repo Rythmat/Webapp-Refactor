@@ -2,9 +2,11 @@
  * SlideThumbnail — a true, pixel-faithful shrink of a slide for the filmstrip,
  * rendered through the shared `SlideRenderer` inside the `DeckPreview`
  * 1280×720 transform-scale box. Carries the phase accent, selection ring, a
- * dangling-interaction badge, and hover Duplicate / Delete controls.
+ * dangling-interaction badge, and Duplicate / Delete controls that show on
+ * hover and whenever keyboard focus is inside the thumbnail.
  */
 import { AlertTriangle, Copy, Trash2 } from 'lucide-react';
+import { FOCUS_RING } from '@/daw/ui/styles';
 import { SlideRenderer } from '../../slides/SlideRenderer';
 import type { Slide } from '../../slides/types';
 import type { Interaction } from '../../types';
@@ -78,12 +80,12 @@ export const SlideThumbnail = ({
         )}
       </button>
 
-      <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100">
+      <div className="flex items-center justify-end gap-1 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100">
         <button
           type="button"
           onClick={onDuplicate}
           aria-label="Duplicate slide"
-          className="rounded-full p-1 text-white/50 hover:bg-white/5 hover:text-white"
+          className={`rounded-full p-1 text-white/50 hover:bg-white/5 hover:text-white ${FOCUS_RING}`}
         >
           <Copy className="h-3.5 w-3.5" />
         </button>
@@ -92,7 +94,7 @@ export const SlideThumbnail = ({
           onClick={onDelete}
           disabled={!canDelete}
           aria-label="Delete slide"
-          className="rounded-full p-1 text-white/50 hover:bg-white/5 hover:text-white disabled:opacity-30"
+          className={`rounded-full p-1 text-white/50 hover:bg-white/5 hover:text-white disabled:opacity-30 ${FOCUS_RING}`}
         >
           <Trash2 className="h-3.5 w-3.5" />
         </button>

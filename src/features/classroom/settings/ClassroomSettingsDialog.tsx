@@ -1,14 +1,15 @@
 /**
  * ClassroomSettingsDialog — teacher/tenant config for the Classroom feature:
  * the school calendar (holidays + breaks), the four Atlas module URLs,
- * IMPACT-values visibility, localContext mode + tenant text, the default age
- * preset, and plan export/restore ("Download my plan"). Reachable from the
- * Calendar header.
+ * IMPACT-values visibility, localContext mode + tenant text, the class's age
+ * preset and language, and plan export/restore ("Download my plan"). Reachable
+ * from the Calendar header.
  */
 import { CalendarClock, Download, Upload, X } from 'lucide-react';
 import { useRef } from 'react';
 import { toast } from 'sonner';
 import { useMe } from '@/hooks/data';
+import type { StudentLanguage } from '../types';
 import {
   exportTeacherBackup,
   parseTeacherBackup,
@@ -220,6 +221,28 @@ export const ClassroomSettingsDialog = ({
               <option value="college">College</option>
             </select>
           </label>
+          <label className="flex items-center justify-between gap-2 text-sm text-white/70">
+            Language for this class
+            <select
+              value={config.language}
+              onChange={(e) =>
+                // Per section: the class's one language (owner, 2026-11-10),
+                // which Present, the projector and the live session read.
+                setClassroomConfig({
+                  language: e.target.value as StudentLanguage,
+                })
+              }
+              className="rounded-md border border-white/10 bg-[#1a1a1c] px-2 py-1 text-xs text-white focus:border-white/25 focus:outline-none"
+            >
+              <option value="en">English</option>
+              <option value="es">Spanish (Español)</option>
+              <option value="both">English and Spanish</option>
+            </select>
+          </label>
+          <p className="text-xs text-white/40">
+            The slides speak it in Present, on the projector and in the live
+            session.
+          </p>
         </section>
 
         {/* Backup */}

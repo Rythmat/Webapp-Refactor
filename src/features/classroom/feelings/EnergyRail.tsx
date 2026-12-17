@@ -3,7 +3,6 @@ import { cn } from '@/components/utilities';
 import type { StudentLanguage } from '../types';
 import { FeelingFace } from './FeelingFace';
 import {
-  ENERGY_EMOTIONS,
   ENERGY_GRADIENT,
   energyColor,
   energyEmotion,
@@ -12,16 +11,17 @@ import {
 
 /**
  * The energy check-in (owner, 2026-11-10): one slider, low energy on the left
- * to high on the right, cool colours to greens to warm. Drawn as the Globe's
- * era rail is: fine streaks rising off a crisp coloured rim, its bloom below,
- * a line where one zone gives way to the next, and a white grip to drag. No
- * words on it: a mark for each feeling (`ENERGY_EMOTIONS`), its face and name
+ * to high on the right, cool colours to greens to warm. Sleek (owner,
+ * 2026-12-09, after a Dribbble slider): one thick rounded track in the key
+ * colours, all of them shown the whole time (owner), and a white knob with
+ * the colour it sits on at its centre. No words or marks on it: the
+ * feeling's face and name
  * revealed over the grip as a student slides onto it.
  *
  *   - a student: drags it (or uses the arrow keys) to where they are;
  *   - the teacher, on Present: drags it to show the room their own feeling
  *     (the arrow keys stay with the lesson there, `keyboard={false}`);
- *   - the room's screen and the editor: the slider and its marks, no grip;
+ *   - the room's screen and the editor: the whole track, no knob;
  *   - the teacher: each student a dot on the rim (Rule 2: never projected).
  *
  * Sized in em, so it takes its size from where it sits (a slide's type, or
@@ -32,28 +32,6 @@ const say = (
   text: { en: string; es?: string | undefined },
   language: StudentLanguage,
 ) => (language === 'es' && text.es ? text.es : text.en);
-
-/** The streaks rising off the rim, fading upward (the era rail's). */
-const STREAKS = {
-  backgroundImage:
-    'repeating-linear-gradient(to right, rgba(255,255,255,0.1) 0 1px, transparent 1px 0.45em)',
-  maskImage: 'linear-gradient(to top, black, transparent)',
-  WebkitMaskImage: 'linear-gradient(to top, black, transparent)',
-};
-
-/**
- * The glow about the rim, brightest on it and fading every way: drawn with
- * masks, not a blur, so a band that clips its content shows no hard edge.
- */
-const BLOOM_MASK =
-  'linear-gradient(to bottom, transparent, black 80%, transparent), linear-gradient(to right, transparent, black 10%, black 90%, transparent)';
-const BLOOM = {
-  background: ENERGY_GRADIENT,
-  maskImage: BLOOM_MASK,
-  maskComposite: 'intersect',
-  WebkitMaskImage: BLOOM_MASK,
-  WebkitMaskComposite: 'source-in',
-} as const;
 
 const STEP = 5;
 
@@ -143,7 +121,7 @@ export const EnergyRail = ({
                 color={energyColor(shown)}
                 className="size-[1.9em]"
               />
-              <span className="whitespace-nowrap text-[0.8em] font-bold leading-none text-white">
+              <span className="whitespace-nowrap text-[0.8em] leading-none text-white">
                 {say(emotion.word, language)}
               </span>
             </div>
@@ -151,7 +129,7 @@ export const EnergyRail = ({
         </div>
       )}
 
-      {/* The rail: the streaks, the bloom, the rim; where the zones meet. */}
+      {/* The rail: the track. */}
       <div
         ref={railRef}
         className={cn(
@@ -163,40 +141,9 @@ export const EnergyRail = ({
       >
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-[0.45em] h-[1.75em] opacity-80"
-          style={STREAKS}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2.2em] opacity-45"
-          style={BLOOM}
-        />
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-x-0 bottom-[0.45em] h-[0.18em] rounded-full"
+          className="pointer-events-none absolute inset-x-0 bottom-[0.3em] h-[0.48em] rounded-full"
           style={{ background: ENERGY_GRADIENT }}
         />
-        {[1, 2].map((n) => (
-          <div
-            key={n}
-            aria-hidden
-            className="pointer-events-none absolute bottom-[0.45em] h-[1.5em] w-px bg-gradient-to-t from-white/55 to-transparent"
-            style={{ left: `${(n * 100) / 3}%` }}
-          />
-        ))}
-
-        {/* A mark for each feeling; the one under the grip lit. */}
-        {ENERGY_EMOTIONS.map((e) => (
-          <span
-            key={e.id}
-            aria-hidden
-            className={cn(
-              'pointer-events-none absolute bottom-[0.54em] size-[0.28em] -translate-x-1/2 translate-y-1/2 rounded-full bg-white transition-opacity duration-150',
-              emotion?.id === e.id ? 'opacity-100' : 'opacity-40',
-            )}
-            style={{ left: `${e.at}%` }}
-          />
-        ))}
 
         {/* The teacher's view: every student on the rim. */}
         {points?.map((p, i) => (
@@ -221,19 +168,17 @@ export const EnergyRail = ({
             disabled={disabled}
             onKeyDown={keyboard ? onKeyDown : undefined}
             className={cn(
-              'absolute bottom-[0.54em] flex h-[1.15em] w-[1.6em] -translate-x-1/2 translate-y-1/2 items-center justify-center gap-[0.12em] rounded-full bg-white shadow-lg ring-2 ring-[#141418] transition-[opacity,scale] duration-150 focus-visible:outline-none focus-visible:ring-white',
-              value === null && 'opacity-60',
+              'absolute bottom-[0.54em] flex size-[1.3em] -translate-x-1/2 translate-y-1/2 items-center justify-center rounded-full bg-white shadow-[0_0_0_0.25em_rgba(255,255,255,0.12),0_2px_8px_rgba(0,0,0,0.45)] transition-[opacity,scale] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-[#141418]',
+              value === null && 'opacity-70',
               live && 'hover:scale-110',
             )}
             style={{ left: `${shown}%` }}
           >
-            {[0, 1, 2].map((g) => (
-              <span
-                key={g}
-                aria-hidden
-                className="h-[0.5em] w-px bg-[#141418]"
-              />
-            ))}
+            <span
+              aria-hidden
+              className="size-[0.6em] rounded-full transition-colors duration-150"
+              style={{ background: energyColor(shown) }}
+            />
           </button>
         )}
       </div>

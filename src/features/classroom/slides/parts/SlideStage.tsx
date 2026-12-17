@@ -56,7 +56,13 @@ import {
   type ResizeEdge,
 } from '../slideLayout';
 import { LessonSongPill } from '../song/LessonSongPill';
-import { FULL_CANVAS, STAGE_BAND, liveRectOf, stageKindOf } from '../stage';
+import {
+  FULL_CANVAS,
+  STAGE_BAND,
+  liveRectOf,
+  songPillAt,
+  stageKindOf,
+} from '../stage';
 import type {
   Slide,
   SlideBlockKey,
@@ -217,6 +223,7 @@ export const SlideStage = ({
   // A preset's own place for the live layer (the portrait's check-in) comes
   // first: it sits beside the slide's content, not over it.
   const liveRect = liveRectOf(slide);
+  const songPill = songPillAt(slide);
   const stageBand =
     liveRect ??
     (stageKind === 'hero'
@@ -522,16 +529,18 @@ export const SlideStage = ({
                       {blocks[key]}
                     </BlockBox>
                   ))}
-              {/* The slide's song, top left (owner, 2026-11-10): the
-                  Set list's collapsed "Recording", played without opening.
+              {/* The slide's song, top left (owner, 2026-11-10; under the
+                  name on the check-in portrait, `songPillAt`): the Set
+                  list's collapsed "Recording", played without opening.
                   The editor shows it without playing it. */}
               {slide.recording &&
                 !still &&
                 (surface === 'projector' || surface === 'present') && (
                   <div
-                    className={`absolute left-[48px] top-[40px] z-30 ${
+                    className={`absolute z-30 ${
                       editable ? 'pointer-events-none' : ''
                     }`}
+                    style={songPill}
                   >
                     <LessonSongPill videoId={slide.recording.videoId} />
                   </div>

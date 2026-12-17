@@ -138,26 +138,50 @@ export const InteractionBand = ({
       )
     : undefined;
   if (energy) {
+    const rail =
+      surface === 'present' && !still ? (
+        <TeacherEnergy language={language} />
+      ) : (
+        <FeelingsPreview level="energy" language={language} />
+      );
     return (
       <div
-        className="flex h-full w-full flex-col justify-end gap-[0.6em] overflow-hidden pb-[1.2em]"
+        className={`flex h-full w-full flex-col justify-end gap-[0.6em] overflow-hidden ${compact ? '' : 'pb-[1.2em]'}`}
         style={{ fontSize: 'calc(var(--slide-body-fz) * 0.85)' }}
       >
-        <div className="flex items-end gap-4">
-          <QuestionText
-            question={energy.question}
-            language={language}
-            scale={compact ? 0.6 : 1}
-          />
-          {slots?.statusChip && (
-            <div className="ml-auto shrink-0">{slots.statusChip}</div>
-          )}
-        </div>
-        {surface === 'present' && !still ? (
-          <TeacherEnergy language={language} />
+        {/* The question centred over the slider, the count at the right;
+            on the portrait the slider alone, the question asked on the
+            students' devices (owner, 2026-12-08), on a glass panel like the
+            song's video (owner, 2026-12-09): the panel behind the rail only,
+            the feeling rising over it, the count above its right end. */}
+        {compact ? (
+          <div className="relative px-[1.5em] pb-[0.6em]">
+            <div
+              aria-hidden
+              className="absolute inset-x-0 bottom-0 h-[2.2em] rounded-full border border-white/10 bg-[#161618]/80 shadow-[0_8px_28px_rgba(0,0,0,0.36)]"
+            />
+            {slots?.statusChip && (
+              <div className="absolute bottom-[2.6em] right-0">
+                {slots.statusChip}
+              </div>
+            )}
+            <div className="relative">{rail}</div>
+          </div>
         ) : (
-          <FeelingsPreview level="energy" language={language} />
+          <div className="relative flex items-end justify-center gap-4 text-center">
+            <QuestionText
+              question={energy.question}
+              language={language}
+              scale={1}
+            />
+            {slots?.statusChip && (
+              <div className="absolute bottom-0 right-0">
+                {slots.statusChip}
+              </div>
+            )}
+          </div>
         )}
+        {!compact && rail}
       </div>
     );
   }

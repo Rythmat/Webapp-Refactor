@@ -232,6 +232,11 @@ const HIDDEN: CSSProperties = {
 
 export interface LessonSongControls {
   isPlaying: boolean;
+  /**
+   * The deck's player holds this song (it has been played, here or on an
+   * earlier slide): it shows in the claimed place, with its own controls.
+   */
+  armed: boolean;
   /** Play was pressed and the player is still loading. */
   starting: boolean;
   toggle: () => void;
@@ -276,6 +281,7 @@ export const useLessonSong = (
   const mine = ctx.videoId === videoId;
   return {
     isPlaying: mine && ctx.isPlaying,
+    armed: mine,
     starting: mine && ctx.starting && !ctx.isPlaying,
     toggle: () => ctx.toggle(videoId),
   };

@@ -28,10 +28,12 @@ const STAGE_PRESETS: Readonly<Record<string, SlideStageKind>> = {
 };
 
 /**
- * Where a split slide's video sits, in canvas px: 16:9, centred in the left
- * half (`halfLeft`), clear of the questions on the right.
+ * Where a split slide's video sits, in canvas px: 16:9, where the portrait's
+ * song opens before it (owner, 2026-12-08: "the same place on slide 2 where
+ * it is on slide 1 when expanded"; measured there: under the pill at
+ * (64, 288), a 28rem panel), clear of the questions on the right.
  */
-export const SPLIT_MEDIA_RECT: ZoneRect = { x: 40, y: 198, w: 576, h: 324 };
+export const SPLIT_MEDIA_RECT: ZoneRect = { x: 64, y: 325, w: 493, h: 277 };
 
 /**
  * Where a slide's live layer goes when its preset gives it a place of its
@@ -46,6 +48,22 @@ export const liveRectOf = (
     : undefined;
   return zone ? SLIDE_GRID[zone].rect : undefined;
 };
+
+/**
+ * Where a slide's song pill sits, in canvas px: top left; or on the portrait
+ * with the check-in just under the name and bio (owner, 2026-12-08: the name
+ * up top, the play button where it was), high enough that its video opens
+ * down without reaching the slider.
+ */
+export const songPillAt = (
+  slide: Pick<Slide, 'presetId'>,
+): { left: number; top: number } =>
+  slide.presetId === 'portrait-check-in'
+    ? {
+        left: SLIDE_GRID.checkInBody.rect.x,
+        top: SLIDE_GRID.checkInBody.rect.y + SLIDE_GRID.checkInBody.rect.h + 8,
+      }
+    : { left: 48, top: 40 };
 
 export const stageKindOf = (
   slide: Pick<Slide, 'presetId'>,

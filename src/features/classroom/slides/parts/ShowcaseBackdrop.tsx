@@ -97,10 +97,13 @@ export const ShowcaseGlobe = ({
 export const ShowcasePhoto = ({
   songId,
   position = 'center',
+  fit = 'cover',
 }: {
   songId: string | undefined;
   /** `top` keeps a tall portrait's face in a wide frame. */
   position?: 'center' | 'top';
+  /** `contain`: the whole cut-out at its own shape, for a box that centres it. */
+  fit?: 'cover' | 'contain';
 }) => {
   const song = songId ? getSong(songId) : undefined;
   const [broken, setBroken] = useState(false);
@@ -117,7 +120,11 @@ export const ShowcasePhoto = ({
       src={src}
       alt=""
       draggable={false}
-      className={`absolute inset-0 size-full object-cover ${position === 'top' ? 'object-top' : ''}`}
+      className={
+        fit === 'contain'
+          ? 'max-h-full max-w-full object-contain'
+          : `absolute inset-0 size-full object-cover ${position === 'top' ? 'object-top' : ''}`
+      }
       onError={() => setBroken(true)}
     />
   ) : (

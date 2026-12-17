@@ -326,22 +326,27 @@ export const SLIDE_GRID = {
   },
 
   // ── The portrait with the class's check-in (owner, 2026-11-10) ──────────
-  // The name and bio higher, and the energy slider at the bottom left: a
-  // place for the live layer of its own (chrome, so no element sits there).
+  // The name and bio at the top, the song's play button under them
+  // (owner, 2026-12-08: `songPillAt` in stage.ts), and the energy slider low
+  // in the middle: a place for the live layer of its own (chrome, so no
+  // element sits there).
   checkInTitle: {
-    rect: { x: 64, y: 152, w: 760, h: 128 },
+    rect: { x: 64, y: 96, w: 760, h: 120 },
     role: 'content',
     flow: 'single',
     family: 'portraitCheckIn',
   },
+  // Close under the name (owner, 2026-12-08), room for a two-line bio.
   checkInBody: {
-    rect: { x: 64, y: 288, w: 640, h: 96 },
+    rect: { x: 64, y: 216, w: 640, h: 64 },
     role: 'content',
     flow: 'column',
     family: 'portraitCheckIn',
   },
+  // Low and centred on the slide, the slider alone (owner, 2026-12-08), in a
+  // glass panel (owner, 2026-12-09), under where the song's video opens.
   checkInLive: {
-    rect: { x: 64, y: 400, w: 680, h: 240 },
+    rect: { x: 380, y: 560, w: 520, h: 160 },
     role: 'chrome',
     flow: 'single',
     family: 'chrome',

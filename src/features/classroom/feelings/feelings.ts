@@ -81,17 +81,19 @@ export const ENERGY_ZONES: readonly EnergyZone[] = [
 /**
  * The slider's colours, left to right: cool (blue, cyan) for low energy,
  * greens for regulated, warm (orange, red) for high. None is a brand yellow.
+ * The app's own rainbow, the key-center colours (`KEY_COLORS`), as the
+ * slide's glow behind it is (owner, 2026-12-09).
  */
 export const ENERGY_STOPS: readonly { at: number; color: string }[] = [
-  { at: 0, color: '#6366f1' },
-  { at: 0.17, color: '#3b82f6' },
-  { at: 0.3, color: '#22d3ee' },
-  { at: 0.42, color: '#34d399' },
-  { at: 0.5, color: '#22c55e' },
-  { at: 0.6, color: '#84cc16' },
-  { at: 0.72, color: '#fb923c' },
-  { at: 0.86, color: '#f97316' },
-  { at: 1, color: '#ef4444' },
+  { at: 0, color: '#9d7fce' }, // E♭
+  { at: 0.17, color: '#7885cb' }, // A♭
+  { at: 0.3, color: '#62b4f7' }, // D♭
+  { at: 0.42, color: '#28a69a' }, // F♯
+  { at: 0.5, color: '#7fc783' }, // B
+  { at: 0.6, color: '#aed580' }, // E
+  { at: 0.72, color: '#fea92a' }, // D
+  { at: 0.86, color: '#ff7348' }, // G
+  { at: 1, color: '#d2404a' }, // C
 ];
 
 /** The slider's colours as a CSS gradient, left to right. */

@@ -215,6 +215,11 @@ export const AuthContextProvider = ({
   const [token, setToken] = useState<string | null>(null);
   const [appSessionId, setAppSessionId] = useState<string | null>(null);
   const [isTokenLoading, setIsTokenLoading] = useState(false);
+  /**
+   * This page has started a redirect to Auth0. Whatever session the browser
+   * already holds is about to be replaced, so it isn't loaded meanwhile.
+   */
+  const [isLeavingForAuth0, setIsLeavingForAuth0] = useState(false);
   /** Guard to prevent multiple simultaneous session-error logouts */
   const isSessionLogoutInProgressRef = useRef(false);
 
@@ -415,7 +420,17 @@ export const AuthContextProvider = ({
   }, [isAuth0Authenticated, syncAuth0Token, token]);
 
   const startAuthLogin = useCallback(
-    async (params?: AuthRedirectParams, overrideReturnTo?: string) => {
+    async (
+      params?: AuthRedirectParams,
+      overrideReturnTo?: string,
+      /**
+       * Don't wait for Auth0's start-up: its silent session check can take
+       * up to a minute, and the redirect doesn't need it. Set by sign-ins the
+       * visitor has just asked for elsewhere: a handoff from musicatlas.io or
+       * a Google pick.
+       */
+      { immediate = false }: { immediate?: boolean } = {},
+    ) => {
       if (isMarketingHost()) {
         // musicatlas.io has no sign-in of its own (constants/hosts.ts): the
         // app host's sign-in page starts this redirect, taking over what
@@ -433,26 +448,42 @@ export const AuthContextProvider = ({
         return;
       }
 
-      if (isAuth0Loading) {
+      if (isAuth0Loading && !immediate) {
         return;
       }
 
-      await loginWithRedirect({
-        appState: {
-          returnTo: overrideReturnTo || returnTo,
-        },
-        authorizationParams: {
-          ...(params?.screen_hint ? { screen_hint: params.screen_hint } : {}),
-          ...(params?.connection ? { connection: params.connection } : {}),
-          ...(params?.login_hint ? { login_hint: params.login_hint } : {}),
-          ...(params?.login_ticket
-            ? { login_ticket: params.login_ticket, realm: params.realm }
-            : {}),
-        },
-      });
+      setIsLeavingForAuth0(true);
+      try {
+        await loginWithRedirect({
+          appState: {
+            returnTo: overrideReturnTo || returnTo,
+          },
+          authorizationParams: {
+            ...(params?.screen_hint ? { screen_hint: params.screen_hint } : {}),
+            ...(params?.connection ? { connection: params.connection } : {}),
+            ...(params?.login_hint ? { login_hint: params.login_hint } : {}),
+            ...(params?.login_ticket
+              ? { login_ticket: params.login_ticket, realm: params.realm }
+              : {}),
+          },
+        });
+      } catch (caught) {
+        setIsLeavingForAuth0(false);
+        throw caught;
+      }
     },
     [isAuth0Loading, loginWithRedirect, returnTo],
   );
+
+  // Back from Auth0 or Google (the page restored from bfcache): staying here
+  // after all, so a session already in this browser counts again.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setIsLeavingForAuth0(false);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   // Same key and staleTime as `useMe`, so this and the 43 `useMe()` call sites
   // share one request instead of each issuing their own.
@@ -483,6 +514,10 @@ export const AuthContextProvider = ({
   const isPending = isBootstrapLoading;
 
   useEffect(() => {
+    // On the way to Auth0: loading the session it's about to replace would
+    // hold the page (AuthPage waits for it) and send them to that account.
+    if (isLeavingForAuth0) return;
+
     if (isAuth0Authenticated && !isAuth0Loading && !token) {
       void syncAuth0Token();
       return;
@@ -491,7 +526,13 @@ export const AuthContextProvider = ({
     if (!isAuth0Authenticated && !token) {
       setAppUser(null);
     }
-  }, [isAuth0Authenticated, isAuth0Loading, syncAuth0Token, token]);
+  }, [
+    isAuth0Authenticated,
+    isAuth0Loading,
+    isLeavingForAuth0,
+    syncAuth0Token,
+    token,
+  ]);
 
   useEffect(() => {
     if (!meQuery.data) {
@@ -681,9 +722,11 @@ export const AuthContextProvider = ({
     async (email: string, options?: { returnTo?: string }) => {
       clearGoogleAutoSelectSuppression();
       try {
+        // A Google pick (One Tap) is a sign-in the visitor just asked for.
         await startAuthLogin(
           { connection: 'google-oauth2', login_hint: email },
           options?.returnTo,
+          { immediate: true },
         );
       } catch {
         setError('Google sign-in failed. Please try again.');
@@ -719,7 +762,7 @@ export const AuthContextProvider = ({
         }
       }
       try {
-        await startAuthLogin(redirect, next);
+        await startAuthLogin(redirect, next, { immediate: true });
       } catch {
         setError(LOGIN_FAILED);
       }

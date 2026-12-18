@@ -32,13 +32,19 @@ const bridge = vi.hoisted(() => ({
   login: vi.fn(),
   signup: vi.fn(),
 }));
+/** What the Auth0 SDK reports: starting up, and whether this browser is signed in. */
+const auth0 = vi.hoisted(() => ({
+  isLoading: false,
+  isAuthenticated: false,
+  getAccessTokenSilently: vi.fn(async () => 'token-a'),
+}));
 
 vi.mock('@auth0/auth0-react', () => ({
   useAuth0: () => ({
-    isAuthenticated: false,
-    isLoading: false,
+    isAuthenticated: auth0.isAuthenticated,
+    isLoading: auth0.isLoading,
     error: undefined,
-    getAccessTokenSilently: async () => 'token-a',
+    getAccessTokenSilently: auth0.getAccessTokenSilently,
     loginWithRedirect,
     logout: async () => {},
   }),
@@ -109,16 +115,25 @@ function Capture() {
   return null;
 }
 
-const renderProvider = (entry: string) =>
-  render(
-    <QueryClientProvider client={new QueryClient()}>
+const renderProvider = (entry: string) => {
+  const client = new QueryClient();
+  const tree = () => (
+    <QueryClientProvider client={client}>
       <MemoryRouter initialEntries={[entry]}>
         <AuthContextProvider>
           <Capture />
         </AuthContextProvider>
       </MemoryRouter>
-    </QueryClientProvider>,
+    </QueryClientProvider>
   );
+  const view = render(tree());
+  /** Render again, as when the Auth0 SDK's state changes. */
+  const update = () =>
+    act(async () => {
+      view.rerender(tree());
+    });
+  return { ...view, update };
+};
 
 const json = (status: number, body: unknown) =>
   new Response(JSON.stringify(body), {
@@ -141,6 +156,9 @@ const sentHandoff = (): SignInHandoff | null => {
 beforeEach(() => {
   ctx = null;
   host.marketing = false;
+  auth0.isLoading = false;
+  auth0.isAuthenticated = false;
+  auth0.getAccessTokenSilently.mockClear();
   sessionStorage.clear();
   localStorage.clear();
   loginWithRedirect.mockClear();
@@ -345,17 +363,102 @@ describe('continueSignInHandoff (on the app host)', () => {
     );
   });
 
+  const googleHandoff: SignInHandoff = {
+    params: { screen_hint: 'login', connection: 'google-oauth2' },
+    returnTo: HOME,
+  };
+  const toGoogle = {
+    appState: { returnTo: HOME },
+    authorizationParams: {
+      screen_hint: 'login',
+      connection: 'google-oauth2',
+    },
+  };
+
   it('passes a redirect without a ticket straight on', async () => {
-    await continueWith({
-      params: { screen_hint: 'login', connection: 'google-oauth2' },
-      returnTo: HOME,
+    await continueWith(googleHandoff);
+
+    expect(loginWithRedirect).toHaveBeenCalledWith(toGoogle);
+  });
+
+  it('does not wait for Auth0 to start up', async () => {
+    // Its silent check of an earlier session can take up to a minute.
+    auth0.isLoading = true;
+    await continueWith(googleHandoff);
+
+    expect(loginWithRedirect).toHaveBeenCalledWith(toGoogle);
+  });
+
+  describe('in a browser already signed in on the app host', () => {
+    beforeEach(() => {
+      auth0.isLoading = true;
+      auth0.isAuthenticated = true;
+    });
+
+    /** The handoff starts, then Auth0's start-up finds the earlier session. */
+    const handOffThenFinishStartUp = async () => {
+      const view = renderProvider('/auth/sign-in');
+      await act(async () => {
+        await ctx!.continueSignInHandoff(googleHandoff);
+      });
+      auth0.isLoading = false;
+      await view.update();
+      return view;
+    };
+
+    it('signs in again instead of loading the session it replaces', async () => {
+      await handOffThenFinishStartUp();
+
+      expect(loginWithRedirect).toHaveBeenCalledWith(toGoogle);
+      // No token, no app session, no profile for the account being left.
+      expect(auth0.getAccessTokenSilently).not.toHaveBeenCalled();
+      expect(fetchMock).not.toHaveBeenCalled();
+      expect(ctx!.isBootstrapLoading).toBe(false);
+      expect(ctx!.appUser).toBeNull();
+    });
+
+    it('loads that session after all when they come back (bfcache)', async () => {
+      await handOffThenFinishStartUp();
+      await act(async () => {
+        window.dispatchEvent(
+          Object.assign(new Event('pageshow'), { persisted: true }),
+        );
+      });
+
+      expect(auth0.getAccessTokenSilently).toHaveBeenCalled();
+    });
+
+    it('loads it when the redirect fails (they stay signed in)', async () => {
+      loginWithRedirect.mockRejectedValueOnce(new Error('no crypto'));
+      await handOffThenFinishStartUp();
+
+      expect(auth0.getAccessTokenSilently).toHaveBeenCalled();
+    });
+
+    it('loads it as usual without a handoff', async () => {
+      const view = renderProvider('/auth/sign-in');
+      auth0.isLoading = false;
+      await view.update();
+
+      expect(auth0.getAccessTokenSilently).toHaveBeenCalled();
+      expect(loginWithRedirect).not.toHaveBeenCalled();
+    });
+  });
+});
+
+describe('a Google pick (One Tap) on the app host', () => {
+  it('does not wait for Auth0 to start up either', async () => {
+    auth0.isLoading = true;
+    renderProvider('/auth/sign-in');
+    await act(async () => {
+      await ctx!.signInWithGoogleHint('ada@gmail.com');
     });
 
     expect(loginWithRedirect).toHaveBeenCalledWith({
       appState: { returnTo: HOME },
       authorizationParams: {
-        screen_hint: 'login',
         connection: 'google-oauth2',
+        login_hint: 'ada@gmail.com',
       },
     });
   });

@@ -111,6 +111,15 @@ the old "Open" instead.
   from musicatlas.io (`document.referrer`), so a link from anywhere else
   can't plant a profile. Google sign-in and "Forgot password?" go the same
   way.
+- That page starts the redirect at once. It doesn't wait for Auth0's SDK to
+  start up, whose silent check of an earlier session can take up to a minute,
+  and it doesn't load a session the browser already has on the app host
+  (`AuthPage` skips its spinner, `AuthContext` skips the token sync). A
+  visitor who is already signed in therefore signs in again as whoever they
+  pick, which may be another account, instead of landing in the old one. If
+  the page is still there after 12 s, the form comes back
+  (`REDIRECT_WATCHDOG_MS` in `SignInPage`). A One Tap pick handed over as
+  `#google_hint=…` works the same way.
 - If the bridge doesn't load or answer in time (10 s to load, 20 s per
   answer), the popup hands over to Auth0's page instead, with the email filled
   in, and the user types their password a second time there. A sign-up's

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { cleanup, render, screen } from '@testing-library/react';
+import { act, cleanup, render, screen } from '@testing-library/react';
 import { StrictMode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
@@ -7,7 +7,7 @@ import {
   buildSignInHandoffUrl,
   type SignInHandoff,
 } from '@/auth/signInHandoff';
-import { SignInPage } from '../SignInPage';
+import { REDIRECT_WATCHDOG_MS, SignInPage } from '../SignInPage';
 
 /**
  * A One Tap pick handed over from musicatlas.io (`#google_hint=…`) goes
@@ -75,11 +75,11 @@ describe('SignInPage', () => {
     expect(screen.getByTestId('hash').textContent).toBe('');
   });
 
-  it('does not restart sign-in for someone already signed in', () => {
+  it('signs in again for someone already signed in (they picked an account)', () => {
     auth.isAuth0Authenticated = true;
     renderAt(hintFor('ada@gmail.com'));
-    expect(auth.signInWithGoogleHint).not.toHaveBeenCalled();
-    expect(screen.getByTestId('sign-in-form')).toBeInTheDocument();
+    expect(auth.signInWithGoogleHint).toHaveBeenCalledOnce();
+    expect(screen.getByRole('status')).toHaveTextContent('Signing you in…');
   });
 
   it('falls back to the form when the attempt errors', () => {
@@ -139,25 +139,32 @@ describe('SignInPage with a handoff from the homepage popup', () => {
     expect(auth.continueSignInHandoff).not.toHaveBeenCalled();
   });
 
-  it('waits for Auth0 to load', () => {
+  it('does not wait for Auth0 to start up', () => {
+    // Its silent session check can take up to a minute.
     auth.isAuth0Loading = true;
-    const view = renderAt(`/auth/sign-in${handoffAt()}`);
-    expect(auth.continueSignInHandoff).not.toHaveBeenCalled();
-    auth.isAuth0Loading = false;
-    view.rerender(
-      <StrictMode>
-        <MemoryRouter initialEntries={['/auth/sign-in']}>
-          <SignInPage />
-        </MemoryRouter>
-      </StrictMode>,
-    );
+    renderAt(`/auth/sign-in${handoffAt()}`);
     expect(auth.continueSignInHandoff).toHaveBeenCalledOnce();
+    expect(screen.getByRole('status')).toHaveTextContent('Signing you in…');
   });
 
-  it('does not restart sign-in for someone already signed in', () => {
+  it('signs in again for someone already signed in (maybe as someone else)', () => {
     auth.isAuth0Authenticated = true;
     renderAt(`/auth/sign-in${handoffAt()}`);
-    expect(auth.continueSignInHandoff).not.toHaveBeenCalled();
-    expect(screen.getByTestId('sign-in-form')).toBeInTheDocument();
+    expect(auth.continueSignInHandoff).toHaveBeenCalledOnce();
+    expect(screen.queryByTestId('sign-in-form')).toBeNull();
+  });
+
+  describe('when the redirect never leaves', () => {
+    beforeEach(() => vi.useFakeTimers());
+    afterEach(() => vi.useRealTimers());
+
+    it('shows the form again instead of a spinner', () => {
+      renderAt(`/auth/sign-in${handoffAt()}`);
+      act(() => vi.advanceTimersByTime(REDIRECT_WATCHDOG_MS - 1));
+      expect(screen.getByRole('status')).toHaveTextContent('Signing you in…');
+      act(() => vi.advanceTimersByTime(1));
+      expect(screen.getByTestId('sign-in-form')).toBeInTheDocument();
+      expect(auth.continueSignInHandoff).toHaveBeenCalledOnce();
+    });
   });
 });

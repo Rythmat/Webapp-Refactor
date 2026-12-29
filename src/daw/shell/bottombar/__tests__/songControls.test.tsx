@@ -20,15 +20,28 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 vi.mock('@/daw/components/Prism/CircleOfFifths', () => ({
   CircleOfFifths: () => <div data-testid="circle" />,
 }));
+const previewTempo = vi.hoisted(() => vi.fn());
+vi.mock('@/daw/hooks/useTransport', () => ({ previewTempo }));
 
 import { useStore } from '@/daw/store';
+import {
+  canUndo,
+  historyLabels,
+  resetHistory,
+  startHistory,
+  undo,
+} from '@/daw/store/history';
+import { installDomShims } from '@/daw/ui/__tests__/dom';
 import { keyText, modeWord } from '../../song/keyPopover';
 import { SongControls } from '../SongControls';
 
 const s = () => useStore.getState();
 
+installDomShims();
+
 beforeEach(() => {
   useStore.setState(useStore.getInitialState(), true);
+  previewTempo.mockClear();
 });
 afterEach(cleanup);
 
@@ -62,6 +75,95 @@ describe('the song controls', () => {
     fireEvent.blur(field);
     expect(s().bpm).toBe(300);
     expect(field).toHaveValue(300);
+  });
+
+  describe('dragging the tempo', () => {
+    // jsdom's window is 1024 × 768: 120 BPM across, or up, the whole of it.
+    const field = () =>
+      screen.getByRole('spinbutton', { name: 'Tempo in beats per minute' });
+    const surface = () => screen.getByTestId('tempo-drag');
+    const at = (clientX: number, clientY: number) => ({
+      pointerId: 1,
+      button: 0,
+      clientX,
+      clientY,
+    });
+    let release: () => void = () => {};
+
+    beforeEach(() => {
+      resetHistory();
+      release = startHistory();
+    });
+    afterEach(() => {
+      release();
+      resetHistory();
+    });
+
+    it('raises it right and up, plays it as it moves and writes it once', async () => {
+      act(() => s().setBpm(100));
+      resetHistory();
+      render(<SongControls />);
+      fireEvent.pointerDown(surface(), at(500, 400));
+      // A quarter of the width: 30 BPM, heard and shown, not yet written.
+      fireEvent.pointerMove(surface(), at(756, 400));
+      expect(field()).toHaveValue(130);
+      await vi.waitFor(() =>
+        expect(previewTempo).toHaveBeenLastCalledWith(130),
+      );
+      expect(s().bpm).toBe(100);
+      // An eighth of the height, up: 15 more.
+      fireEvent.pointerMove(surface(), at(756, 304));
+      expect(field()).toHaveValue(145);
+      fireEvent.pointerUp(surface(), at(756, 304));
+      expect(s().bpm).toBe(145);
+      expect(field()).toHaveValue(145);
+      // Dragged, not clicked: the field is not open for typing.
+      expect(field()).not.toHaveFocus();
+      // One undo step for the whole drag.
+      expect(historyLabels()).toEqual(['Change tempo']);
+      act(() => {
+        undo();
+      });
+      expect(s().bpm).toBe(100);
+      expect(canUndo()).toBe(false);
+    });
+
+    it('lowers it left and down, and stops at 40', () => {
+      render(<SongControls />);
+      fireEvent.pointerDown(surface(), at(500, 100));
+      fireEvent.pointerMove(surface(), at(244, 100));
+      expect(field()).toHaveValue(90);
+      fireEvent.pointerMove(surface(), at(244, 196));
+      expect(field()).toHaveValue(75);
+      fireEvent.pointerMove(surface(), at(0, 768));
+      fireEvent.pointerUp(surface(), at(0, 768));
+      expect(s().bpm).toBe(40);
+    });
+
+    it('opens the field for typing on a click, with the number selected', () => {
+      const select = vi.spyOn(HTMLInputElement.prototype, 'select');
+      render(<SongControls />);
+      fireEvent.pointerDown(surface(), at(500, 400));
+      // A twitch under the slop is still a click.
+      fireEvent.pointerMove(surface(), at(501, 401));
+      fireEvent.pointerUp(surface(), at(501, 401));
+      expect(field()).toHaveFocus();
+      expect(select.mock.contexts.at(-1)).toBe(field());
+      expect(field()).toHaveValue(120);
+      expect(s().bpm).toBe(120);
+      expect(historyLabels()).toEqual([]);
+      select.mockRestore();
+    });
+
+    it('does not drag while the field is open for typing', () => {
+      render(<SongControls />);
+      act(() => field().focus());
+      fireEvent.pointerDown(field(), at(500, 400));
+      fireEvent.pointerMove(field(), at(800, 400));
+      fireEvent.pointerUp(field(), at(800, 400));
+      expect(field()).toHaveValue(120);
+      expect(s().bpm).toBe(120);
+    });
   });
 
   it('lists the seven time signatures, picks one and closes', () => {

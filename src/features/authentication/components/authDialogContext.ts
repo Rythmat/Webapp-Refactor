@@ -5,8 +5,8 @@ import { createContext, useContext } from 'react';
  * the popup so its readers don't load the forms.
  */
 
-/** Which form the popup shows. */
-export type AuthDialogMode = 'sign-in' | 'sign-up';
+/** Which form the popup shows (`student-sign-up`: "I am a student"). */
+export type AuthDialogMode = 'sign-in' | 'sign-up' | 'student-sign-up';
 
 export type AuthDialogValue = {
   /** The form on screen, or null while the popup is closed. */

@@ -32,7 +32,7 @@ import {
   OfficeTopActions,
 } from '@/features/office/frame/railSlot';
 import { StatusPill } from '@/features/office/ui/StatusPill';
-import { useClassroom } from '@/hooks/data';
+import { useClassCode } from '@/hooks/data';
 import { InteractionResponseDashboard } from '../assignments/InteractionResponseDashboard';
 import { useEnrollments } from '../enrollments';
 import { useFollowOutbox } from '../follow/classFollow';
@@ -137,7 +137,9 @@ export const TeacherSessionDashboard = () => {
   const presence = useSessionPresence(sid);
   const { getPublishedDay } = usePublishedDays(cid);
   const { getEnrollment, active: activeEnrollments } = useEnrollments(cid);
-  const { data: classroom } = useClassroom(cid);
+  // The class code, while one is live (they last 10 minutes; the class page
+  // makes them): what a late student types to join the class.
+  const { live: liveCode } = useClassCode(cid);
 
   const [presenting, setPresenting] = useState(false);
   const [confirmingEnd, setConfirmingEnd] = useState(false);
@@ -637,7 +639,7 @@ export const TeacherSessionDashboard = () => {
     );
   }
 
-  const joinCode = classroom?.code;
+  const joinCode = liveCode?.code;
   const startPresenting = () => {
     if (slideIndex < 0 && deck?.slides[0]) sendNav(deck.slides[0].phase, 0);
     setPresenting(true);

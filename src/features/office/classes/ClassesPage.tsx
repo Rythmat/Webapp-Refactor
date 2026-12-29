@@ -1,14 +1,6 @@
-import {
-  Copy,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Share2,
-  Trash2,
-} from 'lucide-react';
+import { MoreHorizontal, Pencil, Plus, Share2, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { toast } from 'sonner';
 import { MicroLabel } from '@/components/kit';
 import { cn } from '@/components/utilities';
 import { TeacherRoutes } from '@/constants/routes';
@@ -36,15 +28,6 @@ type Classroom = ReturnType<typeof useMyClassrooms>['classrooms'][number];
 
 const GRID =
   'grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-[repeat(auto-fill,minmax(12.5rem,1fr))]';
-
-const copyCode = async (code: string) => {
-  try {
-    await navigator.clipboard.writeText(code);
-    toast.success(`Copied join code ${code}`);
-  } catch {
-    toast.error('Could not copy — clipboard blocked');
-  }
-};
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -101,14 +84,10 @@ const ClassCard = ({
             />
           </MenuTrigger>
           <MenuContent align="end" sideOffset={6} className="w-52">
+            {/* Where the class code is made and copied: it lasts 10
+                minutes, so there's none to copy from here. */}
             <MenuItem icon={<Share2 />} onSelect={onShare}>
               Invite students
-            </MenuItem>
-            <MenuItem
-              icon={<Copy />}
-              onSelect={() => void copyCode(classroom.code)}
-            >
-              Copy join code
             </MenuItem>
             <MenuItem icon={<Pencil />} onSelect={onEdit}>
               Edit details
@@ -134,8 +113,9 @@ const ClassCard = ({
 
 /**
  * Classes — every class the teacher runs, as covers on a grid (owner,
- * 2026-11-09). New class comes first; each card's ⋯ invites, copies the
- * join code, edits or deletes. `?new=1` opens New class (from ⌘K and Today).
+ * 2026-11-09). New class comes first; each card's ⋯ invites (where the
+ * class code is made), edits or deletes. `?new=1` opens New class (from ⌘K
+ * and Today).
  */
 export const ClassesPage = () => {
   const { classrooms, isLoading, coTaughtAvailable } = useMyClassrooms();
@@ -216,7 +196,8 @@ export const ClassesPage = () => {
       {share && (
         <InviteStudentDialog
           classroomId={share.id}
-          classroomCode={share.code}
+          // The list holds only classes this teacher owns.
+          canManage
           isOpen
           onOpenChange={(open) => {
             if (!open) setShare(null);

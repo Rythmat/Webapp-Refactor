@@ -110,5 +110,9 @@ export const parseCreateAccountAnswer = (
 ): CreateAccountResult | null => {
   const raw = asRecord(data);
   if (!raw) return null;
-  return raw.ok === true ? { ok: true } : readFailure(raw);
+  if (raw.ok === true) return { ok: true };
+  const failure = readFailure(raw);
+  return failure?.reason === 'rejected' && raw.accountExists === true
+    ? { ...failure, accountExists: true }
+    : failure;
 };

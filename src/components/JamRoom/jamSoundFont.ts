@@ -123,13 +123,23 @@ export function isJamSynthReady(): boolean {
 }
 
 /**
- * Tear down the synth.
+ * Release every note the synth is holding, on every channel. This is the
+ * right thing to call when a page that plays the synth unmounts: it stops
+ * stuck notes without tearing down the shared instrument.
+ */
+export function silenceJamSynth(): void {
+  audioEngine.allNotesOff(INSTRUMENT_ID);
+}
+
+/**
+ * Tear down the synth. The next `initJamSynth()` rebuilds it from scratch
+ * (worklet + soundbank).
  *
- * Note: the instrument is now shared application-wide, so this silences it for
- * every feature, not just the Jam Room. Nothing calls it today; it is kept for
- * API compatibility and should be treated as a panic button rather than an
- * unmount hook.
+ * The instrument is shared application-wide, so this takes it away from every
+ * feature, not just the Jam Room. Treat it as a panic button, never as an
+ * unmount hook — use `silenceJamSynth()` for that. (Both jam rooms used to
+ * dispose on unmount, which left the piano silent for the rest of the session.)
  */
 export function disposeJamSynth(): void {
-  synth().dispose();
+  instrumentManager.unload(INSTRUMENT_ID);
 }

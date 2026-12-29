@@ -18,8 +18,13 @@ const REQUEST_TIMEOUT_MS = 15_000;
 
 export type CreateAccountResult =
   | { ok: true }
-  /** Auth0 turned the sign-up down for a reason the user can fix here. */
-  | { ok: false; reason: 'rejected'; message: string }
+  /**
+   * Auth0 turned the sign-up down for a reason the user can fix here.
+   * `accountExists`: because it already holds an account for the address
+   * (the student sign-up then tries the password on it, see
+   * AuthContext.signUpAsClassStudent).
+   */
+  | { ok: false; reason: 'rejected'; message: string; accountExists?: true }
   /**
    * Our form can't sign up here (the origin isn't allowed, sign-ups are off,
    * the network, anything unexpected): Auth0's page may still.
@@ -28,6 +33,16 @@ export type CreateAccountResult =
 
 const ACCOUNT_EXISTS =
   'We couldn’t create an account with that email. If you already have one, log in instead.';
+
+/**
+ * Auth0's answers for an address it already holds (`invalid_signup` is the
+ * vague one it uses so as not to confirm which emails have accounts).
+ */
+const ACCOUNT_EXISTS_CODES = new Set([
+  'user_exists',
+  'username_exists',
+  'invalid_signup',
+]);
 
 const asRecord = (value: unknown): Record<string, unknown> | null =>
   value && typeof value === 'object' && !Array.isArray(value)
@@ -135,7 +150,11 @@ export const createDatabaseAccount = async ({
           ? body.error
           : '';
     const message = rejectionMessage(code, body, response.status);
-    if (message) return { ok: false, reason: 'rejected', message };
+    if (message) {
+      return ACCOUNT_EXISTS_CODES.has(code)
+        ? { ok: false, reason: 'rejected', message, accountExists: true }
+        : { ok: false, reason: 'rejected', message };
+    }
 
     const description =
       typeof body.description === 'string'

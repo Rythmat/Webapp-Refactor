@@ -15,7 +15,7 @@ import {
   initJamSynth,
   jamProgramChange,
   getLocalChannel,
-  disposeJamSynth,
+  silenceJamSynth,
 } from './jamSoundFont';
 import { JAM_PIANO_START, JAM_PIANO_END, type DrumSound } from './types';
 import { useJamKeyboard } from './useJamKeyboard';
@@ -52,7 +52,7 @@ export function JamLocalRoom() {
         console.warn('[JamLocalRoom] SoundFont init failed:', err),
       );
     return () => {
-      disposeJamSynth();
+      silenceJamSynth();
       useJamRoomStore.getState().reset();
     };
   }, []);

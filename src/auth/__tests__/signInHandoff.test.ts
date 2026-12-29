@@ -35,6 +35,16 @@ const SIGN_UP: SignInHandoff = {
   },
 };
 
+const STUDENT_SIGN_UP: SignInHandoff = {
+  params: {
+    login_ticket: 'tkt-456_def',
+    realm: 'Username-Password-Authentication',
+  },
+  returnTo: '/classroom',
+  attempt: { email: 'ada@students.musicatlas.io', returnTo: '/classroom' },
+  studentSignup: { code: 'ABCD2345', username: 'Ada' },
+};
+
 const hashOf = (url: string) => new URL(url).hash;
 
 const handoffHash = (handoff: unknown, t = NOW) =>
@@ -53,7 +63,7 @@ describe('buildSignInHandoffUrl', () => {
   });
 
   it('round-trips through readSignInHandoff', () => {
-    for (const handoff of [TICKET_SIGN_IN, SIGN_UP]) {
+    for (const handoff of [TICKET_SIGN_IN, SIGN_UP, STUDENT_SIGN_UP]) {
       const hash = hashOf(buildSignInHandoffUrl(handoff, NOW));
       expect(read(hash)).toEqual(handoff);
     }
@@ -135,6 +145,12 @@ describe('readSignInHandoff', () => {
         signupProfile: { ...SIGN_UP.signupProfile, birthDate: 'soon' },
       },
       { ...SIGN_UP, signupProfile: { ...SIGN_UP.signupProfile, fullName: '' } },
+      {
+        ...STUDENT_SIGN_UP,
+        studentSignup: { code: 'not-a-code', username: 'Ada' },
+      },
+      { ...STUDENT_SIGN_UP, studentSignup: { code: 'ABCD2345' } },
+      { ...STUDENT_SIGN_UP, studentSignup: 'ABCD2345' },
     ];
     for (const payload of bad) {
       expect(read(handoffHash(payload)), JSON.stringify(payload)).toBeNull();

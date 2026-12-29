@@ -3,7 +3,10 @@ import { REGEXP_ONLY_DIGITS_AND_CHARS } from 'input-otp';
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { useCallback, useState, useEffect } from 'react';
 import { useForm } from 'react-hook-form';
+import { toast } from 'sonner';
 import { z } from 'zod';
+import { apiErrorMessage } from '@/auth/apiError';
+import { INVALID_CLASS_CODE, normalizeClassCode } from '@/auth/studentSignup';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
@@ -91,7 +94,9 @@ export const JoinClassroomDialog = ({
     joinClassroom(
       { code: classroomCode },
       {
-        onSuccess: () => {
+        onSuccess: (joined) => {
+          // In the class straight away: the teacher's code is the approval.
+          toast.success(`You joined ${joined.classroomName}`);
           handleOpenChange(false); // Close dialog on success
         },
       },
@@ -126,7 +131,8 @@ export const JoinClassroomDialog = ({
         <DialogHeader>
           <DialogTitle className="text-white">Join a Classroom</DialogTitle>
           <DialogDescription className="text-white/60">
-            Enter the 8-character code provided by your teacher.
+            Enter the 8-character code your teacher is showing. Codes last 10
+            minutes.
           </DialogDescription>
         </DialogHeader>
         <Form {...codeForm}>
@@ -142,6 +148,11 @@ export const JoinClassroomDialog = ({
                       maxLength={8}
                       pattern={REGEXP_ONLY_DIGITS_AND_CHARS}
                       {...field}
+                      // Codes are capitals; a student may type lower case.
+                      onChange={(value) =>
+                        field.onChange(normalizeClassCode(value))
+                      }
+                      autoCapitalize="characters"
                       autoFocus
                       disabled={isJoining}
                     >
@@ -190,9 +201,12 @@ export const JoinClassroomDialog = ({
             <AlertCircle className="size-4" />
             <AlertDescription>
               {classroomError
-                ? 'Invalid or expired classroom code.'
+                ? INVALID_CLASS_CODE
                 : joinError
-                  ? `Failed to join classroom. ${joinError.message || ''}`
+                  ? apiErrorMessage(
+                      joinError,
+                      'We couldn’t add you to the class. Please try again.',
+                    )
                   : 'An error occurred.'}
             </AlertDescription>
           </Alert>

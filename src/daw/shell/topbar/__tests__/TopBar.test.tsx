@@ -41,7 +41,10 @@ vi.mock('@/components/ui/UserAvatarPattern', () => ({
 vi.mock('@/daw/components/Prism/CircleOfFifths', () => ({
   CircleOfFifths: () => null,
 }));
-vi.mock('@/daw/hooks/useTransport', () => ({ seekTo: vi.fn() }));
+vi.mock('@/daw/hooks/useTransport', () => ({
+  seekTo: vi.fn(),
+  previewTempo: vi.fn(),
+}));
 
 import { useAppRail } from '@/layouts/DashboardLayout/appRailStore';
 import { useMusicalTypingStore } from '@/daw/commands/musicalTypingStore';

@@ -1,3 +1,4 @@
+import { GraduationCap } from 'lucide-react';
 import {
   useEffect,
   useId,
@@ -37,6 +38,11 @@ import {
   type SignUpProblems,
   type SignUpValues,
 } from '../signUpProfile';
+import {
+  AuthFormSwitch,
+  legalLinkTarget,
+  type AuthFormPopup,
+} from './AuthFormSwitch';
 import { BirthdayPicker } from './BirthdayPicker';
 
 const EMPTY: SignUpValues = {
@@ -50,6 +56,52 @@ const EMPTY: SignUpValues = {
 
 /** Marks a field the form turned down. */
 const INVALID = 'ring-1 ring-danger-light/70';
+
+/** The popup's handlers: the other forms it can switch to. */
+export type SignUpFormPopup = AuthFormPopup & {
+  /** "I am a student": the student sign-up (StudentSignUpForm). */
+  onStudent: () => void;
+};
+
+/** "I am a student": an outlined pill, so it doesn't compete with Create. */
+const STUDENT_BUTTON =
+  'inline-flex h-11 w-full items-center justify-center gap-2 rounded-full border bg-white/[0.04] px-5 text-[15px] font-medium text-white transition-colors hover:bg-white/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 aria-disabled:pointer-events-none aria-disabled:opacity-50 disabled:pointer-events-none disabled:opacity-50';
+
+/**
+ * At the very top of the sign-up: students don't make this account, they
+ * join with their teacher's class code (`/auth/join/student`).
+ */
+const StudentButton = ({
+  popup,
+  disabled,
+}: {
+  popup?: SignUpFormPopup;
+  disabled: boolean;
+}) => {
+  const label = (
+    <>
+      <GraduationCap aria-hidden className="size-[18px]" />I am a student
+    </>
+  );
+  return popup ? (
+    <button
+      type="button"
+      className={STUDENT_BUTTON}
+      disabled={disabled}
+      onClick={popup.onStudent}
+    >
+      {label}
+    </button>
+  ) : (
+    <Link
+      className={STUDENT_BUTTON}
+      aria-disabled={disabled || undefined}
+      to={AuthRoutes.signUpAsStudent()}
+    >
+      {label}
+    </Link>
+  );
+};
 
 /** Label, control, then its problem (or a hint), in the sign-in form's look. */
 const Field = ({
@@ -93,8 +145,14 @@ const Field = ({
  * Auth0 from the page and signed straight in (see
  * signUpWithEmailAndPassword); the name, nickname and birthday are saved to
  * it once it's signed in. Under-13s are turned away here and again by the API.
+ *
+ * "I am a student", at the very top, leads to the student sign-up instead: a
+ * class code, then a username and password (StudentSignUpForm).
+ *
+ * The homepage's Join for Free popup (AuthDialog) shows it too, with `popup`
+ * set.
  */
-export const SignUpForm = () => {
+export const SignUpForm = ({ popup }: { popup?: SignUpFormPopup } = {}) => {
   const { signUpWithEmailAndPassword } = useAuthContext();
   const location = useLocation();
 
@@ -210,6 +268,10 @@ export const SignUpForm = () => {
 
   return (
     <div className="flex animate-fade-in-bottom flex-col items-center px-2 py-2 text-center sm:px-4 sm:py-4">
+      <div className="mb-8 w-full max-w-[400px]">
+        <StudentButton popup={popup} disabled={pending} />
+      </div>
+
       <h1 className="text-balance text-[2.25rem] font-normal leading-[1.05] tracking-[-0.03em] text-white sm:text-[2.75rem]">
         Welcome to Music Atlas
       </h1>
@@ -328,16 +390,13 @@ export const SignUpForm = () => {
 
         <p className="mt-1 text-sm text-white/55">
           Already have an account?{' '}
-          <Link
-            className={cn(
-              AUTH_TEXT_LINK,
-              pending && 'pointer-events-none opacity-50',
-            )}
-            aria-disabled={pending || undefined}
+          <AuthFormSwitch
+            popup={popup}
+            disabled={pending}
             to={{ pathname: AuthRoutes.signIn(), search: location.search }}
           >
             Log in
-          </Link>
+          </AuthFormSwitch>
         </p>
       </div>
 
@@ -347,11 +406,19 @@ export const SignUpForm = () => {
 
       <p className="mt-8 max-w-[340px] text-xs leading-relaxed text-white/40">
         By creating an account, you agree to our{' '}
-        <Link className={AUTH_TEXT_LINK} to={LegalRoutes.termsOfService()}>
+        <Link
+          className={AUTH_TEXT_LINK}
+          to={LegalRoutes.termsOfService()}
+          {...legalLinkTarget(popup)}
+        >
           Terms
         </Link>{' '}
         and{' '}
-        <Link className={AUTH_TEXT_LINK} to={LegalRoutes.privacyPolicy()}>
+        <Link
+          className={AUTH_TEXT_LINK}
+          to={LegalRoutes.privacyPolicy()}
+          {...legalLinkTarget(popup)}
+        >
           Privacy Policy
         </Link>
         .

@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { DashboardFooter } from '@/components/ClassroomLayout/dashboard/DashboardFooter';
 import { cn } from '@/components/utilities';
+import { AuthDialogProvider } from '../authentication/components/AuthDialog';
 import { GoogleOneTap } from '../authentication/components/GoogleOneTap';
 import { MarketingNav } from '../marketing/components/MarketingNav';
 import { LANDING_FRAME } from './frame';
@@ -17,37 +18,41 @@ import './landing.css';
  * Layout (Attio-style): one framed column with hairline rails holding the
  * nav bar and the page's sections, then the app's footer at the same width.
  *
- * Signed-out visitors also get Google One Tap here (see GoogleOneTap).
+ * Signed-out visitors also get Google One Tap here (see GoogleOneTap), and the
+ * nav's Login / Join for Free popup (AuthDialogProvider), which any part of
+ * the page can open with useAuthDialog.
  */
 export const LandingShell = ({ children }: { children: ReactNode }) => {
   return (
-    <div
-      className="dashboard-root landing-root min-h-screen w-full overflow-x-clip"
-      data-tab="home"
-    >
-      <GoogleOneTap />
-
-      <a
-        href="#main"
-        className="sr-only z-[60] rounded-full bg-white px-4 py-2 text-sm text-black focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+    <AuthDialogProvider>
+      <div
+        className="dashboard-root landing-root min-h-screen w-full overflow-x-clip"
+        data-tab="home"
       >
-        Skip to content
-      </a>
+        <GoogleOneTap />
 
-      <MarketingNav framed />
+        <a
+          href="#main"
+          className="sr-only z-[60] rounded-full bg-white px-4 py-2 text-sm text-black focus:not-sr-only focus:fixed focus:left-4 focus:top-4"
+        >
+          Skip to content
+        </a>
 
-      <main
-        id="main"
-        className={cn(LANDING_FRAME, 'border-x border-white/[0.08]')}
-      >
-        {children}
-      </main>
+        <MarketingNav framed />
 
-      {/* Same footer as the app (Home / Settings), at the page's width,
-          without its animated logo. */}
-      <div className={cn(LANDING_FRAME, 'px-6 pb-10 md:px-10')}>
-        <DashboardFooter showLogo={false} />
+        <main
+          id="main"
+          className={cn(LANDING_FRAME, 'border-x border-white/[0.08]')}
+        >
+          {children}
+        </main>
+
+        {/* Same footer as the app (Home / Settings), at the page's width,
+            without its animated logo. */}
+        <div className={cn(LANDING_FRAME, 'px-6 pb-10 md:px-10')}>
+          <DashboardFooter showLogo={false} />
+        </div>
       </div>
-    </div>
+    </AuthDialogProvider>
   );
 };

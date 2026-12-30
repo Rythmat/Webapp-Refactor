@@ -8,7 +8,7 @@ import {
 } from './guitarVoicings';
 
 // ── A chord on the neck ────────────────────────────────────────────────────
-// Board Choice's and Chord Connection's guitar boards: the Learn tab's
+// Tone Trial's Board Choice and Chord Connection boards: the Learn tab's
 // fretboard with one chord's notes filled in its colour, unnamed (naming them
 // would give the answer away, as the piano boards don't name their keys).
 // Mirrored for a left-handed player, as Learn draws it.

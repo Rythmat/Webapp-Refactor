@@ -1,3 +1,4 @@
+import type { SignInHandoff } from '@/auth/signInHandoff';
 import { GetAuthMeData } from '../MusicAtlasContext/musicAtlas.generated';
 
 /**
@@ -55,12 +56,22 @@ export type CreateTeacherParams = {
   fullName: string;
 };
 
-export type CreateStudentParams = {
-  username: string;
+/** What the student sign-up form sends (see signUpAsClassStudent). */
+export type ClassStudentSignUpInput = {
+  /** A live class code, already checked and normalized. */
   code: string;
-  nickname: string;
-  birthDate: Date;
+  username: string;
+  password: string;
 };
+
+/** How a student sign-up went. */
+export type ClassStudentSignUpResult =
+  | { status: 'redirecting' }
+  /**
+   * Turned down: `message` is for the student. `step: 'code'` when the class
+   * code stopped working, so the form goes back to ask for a new one.
+   */
+  | { status: 'rejected'; message: string; step?: 'code' };
 
 /** What the sign-up form sends (see signUpWithEmailAndPassword). */
 export type PasswordSignUpInput = {
@@ -86,10 +97,14 @@ export type AuthContextActions = {
    * Checks the credentials with Auth0 and signs in through the usual redirect
    * without showing Auth0's page (see src/auth/passwordLogin.ts). Where that
    * can't work, continues on Auth0's page with the email filled in.
+   * `identifier` is an email or a student's username (src/auth/studentLogin.ts);
+   * `returnTo` is where the app goes once signed in (default: as for any
+   * sign-in from this page).
    */
   signInWithEmailAndPassword: (
-    email: string,
+    identifier: string,
     password: string,
+    options?: { returnTo?: string },
   ) => Promise<PasswordSignInResult>;
   /**
    * Auth0's own sign-in page (where password reset lives), with `email`
@@ -106,6 +121,11 @@ export type AuthContextActions = {
     email: string,
     options?: { returnTo?: string },
   ) => Promise<void>;
+  /**
+   * On the app host, finishes a sign-in the homepage popup started on
+   * musicatlas.io (see src/auth/signInHandoff.ts).
+   */
+  continueSignInHandoff: (handoff: SignInHandoff) => Promise<void>;
   /** Sign-up on Auth0's page (the class and teacher join pages use it). */
   signUp: () => Promise<void>;
   /**
@@ -118,8 +138,16 @@ export type AuthContextActions = {
   signUpWithEmailAndPassword: (
     input: PasswordSignUpInput,
   ) => Promise<PasswordSignInResult>;
+  /**
+   * The student sign-up: a username and password for a class code the form
+   * already checked. Creates the account with Auth0 from our form (under the
+   * username's address), signs in, then makes it a student in the class
+   * (see src/auth/studentSignup.ts).
+   */
+  signUpAsClassStudent: (
+    input: ClassStudentSignUpInput,
+  ) => Promise<ClassStudentSignUpResult>;
   signUpAsTeacher: (input: CreateTeacherParams) => Promise<void>;
-  signUpAsStudent: (input: CreateStudentParams) => Promise<void>;
   signOut: () => Promise<void>;
 };
 

@@ -155,8 +155,10 @@ export function JamLobby() {
 
   return (
     <div className="flex h-full flex-col bg-[#101012]">
+      {/* The arcade's shared bar: the title, and "Back to Arcade" where
+          every other game has it. */}
       <ArcadeGameHeader title="Jam Room" />
-      <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4">
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center overflow-y-auto px-4 py-8">
         <div className="w-full max-w-md flex flex-col gap-8">
           {/* Error banner */}
           {error && (
@@ -166,6 +168,7 @@ export function JamLobby() {
             </div>
           )}
 
+          {/* The bar above carries the title. */}
           <p className="text-center text-sm text-white/50">
             Play piano and drums together in real-time with friends.
           </p>

@@ -4,15 +4,13 @@ import { SpectrumBar } from '@/components/art/light/SpectrumLight';
 import TubesCursor from '@/components/ui/tubes-cursor';
 import { useAwardArcadeExperience } from '@/hooks/data/experience/useAwardExperience';
 import { LearnInputProvider } from '@/learn/context/LearnInputContext';
-import { BoardChoiceGame } from './BoardChoiceGame';
-import { ChordConnectionGame } from './ChordConnectionGame';
-import { ChordPressGame } from './ChordPressGame';
 import Constellations from './ContourTrace/ContourTrace';
 import Foli from './Foli';
 import GrooveLab from './GrooveLab/GrooveLab';
 import HarmonicStrings from './HarmonicStrings/HarmonicStrings';
 import MajorArcanum from './MajorArcanum/MajorArcanum';
 import { PlayAlong } from './PlayAlong';
+import ToneTrial from './ToneTrial/ToneTrial';
 import WaveSculptor from './WaveSculptor/WaveSculptor';
 import { ARCADE_ROOT } from './arcadeChrome';
 import Chroma from './chroma';
@@ -94,54 +92,18 @@ export function FoliPage() {
   );
 }
 
-export function BoardChoicePage() {
-  const reward = useArcadeStreakReward('board_choice');
+/** Board Choice, Chord Press and Chord Connection, one challenge at a time. */
+export function ToneTrialPage() {
+  const reward = useArcadeStreakReward('tone_trial');
   const { registerCorrect, registerWrong } = reward;
   return (
     <GameShell>
       <ArcadeStreakContext.Provider value={streakState(reward)}>
         <div className="relative flex-1 min-h-0">
-          <BoardChoiceGame
-            arcade
+          <ToneTrial
             onCorrect={registerCorrect}
             onWrong={registerWrong}
-          />
-        </div>
-      </ArcadeStreakContext.Provider>
-    </GameShell>
-  );
-}
-
-export function ChordConnectionPage() {
-  const reward = useArcadeStreakReward('chord_connection');
-  const { registerCorrect, registerWrong } = reward;
-  return (
-    <GameShell>
-      <ArcadeStreakContext.Provider value={streakState(reward)}>
-        <div className="relative flex-1 min-h-0">
-          <ChordConnectionGame
-            arcade
-            onCorrect={registerCorrect}
-            onWrong={registerWrong}
-          />
-        </div>
-      </ArcadeStreakContext.Provider>
-    </GameShell>
-  );
-}
-
-export function ChordPressPage() {
-  const reward = useArcadeStreakReward('chord_press');
-  const { registerCorrect, registerWrong } = reward;
-  return (
-    <GameShell>
-      <ArcadeStreakContext.Provider value={streakState(reward)}>
-        <div className="relative flex-1 min-h-0">
-          <ChordPressGame
-            arcade
-            enableComputerKeyboard
-            onCorrect={registerCorrect}
-            onWrong={registerWrong}
+            onRestart={reward.reset}
           />
         </div>
       </ArcadeStreakContext.Provider>

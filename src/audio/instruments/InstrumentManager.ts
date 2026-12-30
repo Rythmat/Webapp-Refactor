@@ -71,6 +71,18 @@ class InstrumentManager {
     await Promise.all(ids.map((id) => this.load(id).catch(() => null)));
   }
 
+  /**
+   * Tear an instrument down and forget its load, so the next `load()` builds
+   * it again. Always unload through here rather than calling `dispose()` on
+   * the instance: disposing behind the manager's back leaves a resolved load
+   * cached for an instrument that can no longer sound, and every later
+   * `load()` would hand back that dead instance and drop every note.
+   */
+  unload(id: InstrumentId): void {
+    this.instances.get(id)?.dispose();
+    this.loads.delete(id);
+  }
+
   /** Register interest, for future eviction policy. Returns the release fn. */
   acquire(id: InstrumentId): () => void {
     this.holders.set(id, (this.holders.get(id) ?? 0) + 1);

@@ -47,7 +47,10 @@ vi.mock('@/components/ui/UserAvatarPattern', () => ({
 vi.mock('@/daw/components/Prism/CircleOfFifths', () => ({
   CircleOfFifths: () => null,
 }));
-vi.mock('@/daw/hooks/useTransport', () => ({ seekTo: vi.fn() }));
+vi.mock('@/daw/hooks/useTransport', () => ({
+  seekTo: vi.fn(),
+  previewTempo: vi.fn(),
+}));
 
 import { audioEngine } from '@/daw/audio/AudioEngine';
 import { SettingsModal } from '@/daw/components/Transport/SettingsModal';

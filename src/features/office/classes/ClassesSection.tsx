@@ -1,11 +1,4 @@
-import {
-  Copy,
-  MoreHorizontal,
-  Pencil,
-  Plus,
-  Share2,
-  Trash2,
-} from 'lucide-react';
+import { MoreHorizontal, Pencil, Plus, Share2, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { cn } from '@/components/utilities';
@@ -28,19 +21,9 @@ import { SectionHead } from '../dashboard/SectionHead';
 import { officeSectionId } from '../frame/officeNav';
 import { isoDay, relativeDay } from '../today/todayModel';
 import { ClassCover } from '../ui/ClassCover';
-import { officeToast } from '../ui/officeToast';
 import { OFFICE_TYPE } from '../ui/styles';
 
 type Classroom = ReturnType<typeof useMyClassrooms>['classrooms'][number];
-
-const copyCode = async (code: string) => {
-  try {
-    await navigator.clipboard.writeText(code);
-    officeToast(`Copied join code ${code}`, { tone: 'success' });
-  } catch {
-    officeToast('Could not copy — clipboard blocked', { tone: 'error' });
-  }
-};
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
@@ -119,14 +102,10 @@ const ClassCard = ({
             sideOffset={6}
             className={cn(OFFICE_TYPE, 'w-52')}
           >
+            {/* Where the class code is made and copied: it lasts 10
+                minutes, so there's none to copy from here. */}
             <MenuItem icon={<Share2 />} onSelect={onShare}>
               Invite students
-            </MenuItem>
-            <MenuItem
-              icon={<Copy />}
-              onSelect={() => void copyCode(classroom.code)}
-            >
-              Copy join code
             </MenuItem>
             <MenuItem icon={<Pencil />} onSelect={onEdit}>
               Edit details
@@ -145,8 +124,8 @@ const ClassCard = ({
 /**
  * The teacher's classes as covers (owner, 2026-11-09; on the Office
  * dashboard since 2026-12-09, where it replaced the Classes page). Each
- * card opens its class, and its ⋯ invites, copies the join code, edits or
- * deletes; New class is the last tile.
+ * card opens its class, and its ⋯ invites (where the class code is made),
+ * edits or deletes; New class is the last tile.
  */
 export const ClassesSection = ({
   classrooms,
@@ -214,7 +193,8 @@ export const ClassesSection = ({
       {share && (
         <InviteStudentDialog
           classroomId={share.id}
-          classroomCode={share.code}
+          // The list holds only classes this teacher owns.
+          canManage
           isOpen
           onOpenChange={(open) => {
             if (!open) setShare(null);

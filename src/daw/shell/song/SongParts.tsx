@@ -1,21 +1,15 @@
-import {
-  useCallback,
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-} from 'react';
+import { useId, useRef, useState } from 'react';
 import { cn } from '@/components/utilities';
 import { CircleOfFifths } from '@/daw/components/Prism/CircleOfFifths';
+import { useContinuousControl } from '@/daw/hooks/useContinuousControl';
+import { previewTempo } from '@/daw/hooks/useTransport';
 import { useStore } from '@/daw/store';
 import { Check, X } from 'lucide-react';
 import { Button } from '@/daw/ui/Button';
 import { IconButton } from '@/daw/ui/IconButton';
 import { PopoverClose } from '@/daw/ui/Popover';
 import { FOCUS_RING, TRANSITION, TYPE_CLASS } from '@/daw/ui/styles';
-import { Tooltip } from '@/daw/ui/Tooltip';
-import { createTapTempo } from './tapTempo';
+import { TempoControl } from './TempoControl';
 
 // ── The song's key, metre and tempo controls (2.5, B4a) ────────────────────
 //
@@ -24,9 +18,10 @@ import { createTapTempo } from './tapTempo';
 // list for the Key popover (the chord lane's key chip opens it too), the
 // time signature menu (seven common ones and two boxes for a custom one,
 // laid out as the floating frame's time signature menu), and the
-// tempo as an inline field with Tap. 'transport-bpm' stays on the tempo, as
-// lessons name it. The circle is the Prism panel's own, still in its old
-// look until the harmony polish (data-ds="legacy").
+// tempo as an inline field, dragged or typed, with Tap (TempoControl, which
+// Board Choice shows too). 'transport-bpm' stays on the tempo, as lessons
+// name it. The circle is the Prism panel's own, still in its old look until
+// the harmony polish (data-ds="legacy").
 
 /**
  * The time signatures the menu lists (owner, 2026-10-21): any other is a
@@ -248,9 +243,11 @@ export function MetreChoices({ onPicked }: { onPicked?(): void }) {
 }
 
 /**
- * The tempo, inline in the bottom rail: type a BPM (Enter or leaving the
- * field sets it; the store clamps 40–300), ↑ ↓ step it, and Tap sets it from
- * four taps or more.
+ * The Studio's tempo, inline in the top bar: the shared TempoControl over
+ * the store. A drag is heard as it moves (the transport) and written to the
+ * store once, on release, as one undo step (useContinuousControl), as the
+ * practice screen's tempo slider is; a typed or tapped tempo is written at
+ * once.
  */
 export function TempoField({
   compact = false,
@@ -260,76 +257,24 @@ export function TempoField({
 } = {}) {
   const bpm = useStore((s) => s.bpm);
   const setBpm = useStore((s) => s.setBpm);
-  // Local text, so the student can clear the field and type a new tempo.
-  const [text, setText] = useState(String(bpm));
-  useEffect(() => setText(String(bpm)), [bpm]);
-  const commit = useCallback(() => {
-    const value = parseInt(text, 10);
-    if (!Number.isNaN(value)) setBpm(value);
-    setText(String(useStore.getState().bpm));
-  }, [text, setBpm]);
-  const tapper = useMemo(() => createTapTempo(), []);
-  const [tapping, setTapping] = useState(false);
-
+  const tempo = useContinuousControl({
+    value: bpm,
+    preview: previewTempo,
+    commit: (value) => useStore.getState().setBpm(value),
+    label: 'Change tempo',
+  });
   return (
-    <div
+    <TempoControl
+      value={tempo.value}
+      min={MIN_BPM}
+      max={MAX_BPM}
+      onSet={setBpm}
+      onDragStart={tempo.begin}
+      onDrag={tempo.change}
+      onDragEnd={tempo.end}
+      compact={compact}
       data-tutorial-id="transport-bpm"
-      role="group"
-      aria-label="Tempo"
-      className="flex items-center gap-1"
-    >
-      <Tooltip content="Tempo in beats per minute" side="bottom">
-        <label className="flex h-7 items-center gap-1 rounded-[var(--daw-radius-sm)] px-1 hover:bg-daw-hover">
-          <input
-            id="bpm-input"
-            data-testid="tempo-input"
-            type="number"
-            min={MIN_BPM}
-            max={MAX_BPM}
-            inputMode="numeric"
-            aria-label="Tempo in beats per minute"
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-            onBlur={commit}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                commit();
-                e.currentTarget.blur();
-              }
-            }}
-            className={cn(
-              TYPE_CLASS.body,
-              'h-6 w-10 rounded-[var(--daw-radius-sm)] bg-transparent text-right font-bold tabular-nums text-daw-text outline-none [appearance:textfield] focus:bg-daw-surface-2 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
-              FOCUS_RING,
-            )}
-          />
-          {compact ? null : (
-            <span className={cn(TYPE_CLASS.label, 'text-daw-text-3')}>BPM</span>
-          )}
-        </label>
-      </Tooltip>
-      {compact ? null : (
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-label="Tap tempo: tap in time, four taps or more"
-          data-active={tapping || undefined}
-          className={
-            tapping ? 'bg-daw-selected text-daw-text' : 'text-daw-text-2'
-          }
-          onClick={() => {
-            const next = tapper.tap(performance.now());
-            setTapping(true);
-            if (next !== null) setBpm(next);
-          }}
-          onBlur={() => {
-            tapper.reset();
-            setTapping(false);
-          }}
-        >
-          Tap
-        </Button>
-      )}
-    </div>
+      inputId="bpm-input"
+    />
   );
 }

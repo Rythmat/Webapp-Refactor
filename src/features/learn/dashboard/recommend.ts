@@ -431,12 +431,12 @@ export function songsFor(
 
 /** Games that suit a goal or topic, best first. */
 const GAMES_FOR: Readonly<Record<string, readonly string[]>> = {
-  theory: ['majorArcanum', 'chordConnection', 'boardChoice'],
-  songs: ['chordPress', 'echo', 'boardChoice'],
+  theory: ['majorArcanum', 'toneTrial'],
+  songs: ['toneTrial', 'echo'],
   improvise: ['constellations', 'chroma', 'majorArcanum'],
   create: ['grooveLab', 'waveSculptor', 'signalFlow'],
   audio: ['signalFlow', 'waveSculptor', 'harmonicStrings'],
-  default: ['chroma', 'echo', 'chordPress'],
+  default: ['chroma', 'echo', 'toneTrial'],
 };
 
 /** One Arcade game for them: one they haven't played if there is one. */

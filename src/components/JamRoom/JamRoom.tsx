@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { ArcadeGameHeader } from '@/components/Games/ArcadeGameHeader';
 import { Button } from '@/components/ui/button';
 import { showError } from '@/components/utils/toast';
 import { Env } from '@/constants/env';
@@ -39,7 +40,7 @@ import {
   initJamSynth,
   jamProgramChange,
   getLocalChannel,
-  disposeJamSynth,
+  silenceJamSynth,
 } from './jamSoundFont';
 import {
   JAM_PIANO_START,
@@ -158,7 +159,7 @@ function JamRoomInner() {
       })
       .catch((err) => console.warn('[JamRoom] SoundFont init failed:', err));
     return () => {
-      disposeJamSynth();
+      silenceJamSynth();
     };
   }, []);
 
@@ -364,28 +365,34 @@ function JamRoomInner() {
   // ── Render ──────────────────────────────────────────────────────────
 
   // Room not found screen
+  // Every screen wears the arcade's shared bar, with "Back to Arcade" where
+  // every other game has it (leaving unmounts the provider, which closes the
+  // room as Leave does).
   if (roomNotFound) {
     return (
       <div
-        className="flex flex-col items-center justify-center h-full gap-6"
+        className="flex flex-col h-full overflow-hidden"
         style={{ backgroundColor: '#0a0a0c' }}
       >
-        <div className="flex flex-col items-center gap-3 text-center">
-          <AlertCircle size={48} className="text-red-400" />
-          <h1 className="text-2xl font-normal text-white">Room not found</h1>
-          <p className="text-sm text-zinc-500 max-w-xs">
-            This room doesn't exist or has been closed. Rooms are only available
-            while the host is connected.
-          </p>
+        <ArcadeGameHeader title="Jam Room" />
+        <div className="flex flex-1 min-h-0 flex-col items-center justify-center gap-6">
+          <div className="flex flex-col items-center gap-3 text-center">
+            <AlertCircle size={48} className="text-red-400" />
+            <h2 className="text-2xl font-normal text-white">Room not found</h2>
+            <p className="text-sm text-zinc-500 max-w-xs">
+              This room doesn't exist or has been closed. Rooms are only
+              available while the host is connected.
+            </p>
+          </div>
+          <Button
+            onClick={() => navigate(GameRoutes.jamLobby())}
+            variant="outline"
+            className="gap-2"
+          >
+            <ArrowLeft size={14} />
+            Back to Lobby
+          </Button>
         </div>
-        <Button
-          onClick={() => navigate(GameRoutes.jamLobby())}
-          variant="outline"
-          className="gap-2"
-        >
-          <ArrowLeft size={14} />
-          Back to Lobby
-        </Button>
       </div>
     );
   }
@@ -394,11 +401,14 @@ function JamRoomInner() {
   if (validating) {
     return (
       <div
-        className="flex flex-col items-center justify-center h-full gap-3"
+        className="flex flex-col h-full overflow-hidden"
         style={{ backgroundColor: '#0a0a0c' }}
       >
-        <div className="w-5 h-5 border-2 border-zinc-600 border-t-purple-400 rounded-full animate-spin" />
-        <span className="text-sm text-zinc-500">Checking room...</span>
+        <ArcadeGameHeader title="Jam Room" />
+        <div className="flex flex-1 min-h-0 flex-col items-center justify-center gap-3">
+          <div className="w-5 h-5 border-2 border-zinc-600 border-t-purple-400 rounded-full animate-spin" />
+          <span className="text-sm text-zinc-500">Checking room...</span>
+        </div>
       </div>
     );
   }
@@ -408,6 +418,8 @@ function JamRoomInner() {
       className="relative flex flex-col h-full overflow-hidden"
       style={{ backgroundColor: '#0a0a0c' }}
     >
+      <ArcadeGameHeader title="Jam Room" />
+
       {/* Host: choose how to leave for the Studio */}
       {showBringModal && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm">

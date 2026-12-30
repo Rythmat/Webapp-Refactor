@@ -3,11 +3,9 @@ import { ArcadeInstrumentPicker } from './ArcadeInstrumentPicker';
 import type { ArcadeInstrument } from './arcadeInstrument';
 
 // ── Chord game start screen ────────────────────────────────────────────────
-// What Board Choice, Chord Press and Chord Connection show under their header
-// before play: the instrument picker first, at the same height in every
-// game, then the game's own settings (Board Choice's level and tempo), then
-// Start. Top-aligned rather than centred, so a game with more settings
-// doesn't move the picker.
+// What Tone Trial shows under its header before play: the instrument picker
+// first, then the game's own settings (its tempo), then Start. Top-aligned
+// rather than centred, so a game with more settings doesn't move the picker.
 
 export interface ArcadeStartScreenProps {
   instrument: ArcadeInstrument;

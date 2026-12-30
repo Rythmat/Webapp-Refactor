@@ -98,7 +98,7 @@ describe('Glacial Indifference everywhere', () => {
   it('uses no mono class except the one kept on purpose', () => {
     const allowed: Allowed[] = [
       {
-        file: 'src/features/teacher/components/InviteStudentDialog.tsx',
+        file: 'src/features/teacher/components/ClassCodeControl.tsx',
         count: 1,
         why: 'The classroom join code students copy character by character; kept monospace by the owner.',
       },

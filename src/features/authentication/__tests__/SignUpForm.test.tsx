@@ -127,6 +127,52 @@ describe('the page', () => {
       'href',
       '/auth/sign-in?continue=/studio',
     );
+    expect(screen.getByRole('link', { name: 'Terms' })).not.toHaveAttribute(
+      'target',
+    );
+  });
+
+  it('in the homepage popup, switches to log in in place', () => {
+    const onSwitch = vi.fn();
+    render(
+      <MemoryRouter>
+        <SignUpForm popup={{ onSwitch, onStudent: vi.fn() }} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole('link', { name: 'Log in' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Log in' }));
+    expect(onSwitch).toHaveBeenCalledOnce();
+    expect(screen.getByRole('link', { name: 'Terms' })).toHaveAttribute(
+      'target',
+      '_blank',
+    );
+  });
+});
+
+describe('“I am a student”', () => {
+  it('sits at the very top, above the welcome, and leads to the class code', () => {
+    renderForm();
+    const student = screen.getByRole('link', { name: /I am a student/ });
+    expect(student).toHaveAttribute('href', '/auth/join/student');
+    expect(
+      student.compareDocumentPosition(
+        screen.getByRole('heading', { name: 'Welcome to Music Atlas' }),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
+  it('in the homepage popup, switches to the class code in place', () => {
+    const onStudent = vi.fn();
+    render(
+      <MemoryRouter>
+        <SignUpForm popup={{ onSwitch: vi.fn(), onStudent }} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByRole('link', { name: /I am a student/ })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /I am a student/ }));
+    expect(onStudent).toHaveBeenCalledOnce();
   });
 });
 

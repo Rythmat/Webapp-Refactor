@@ -1,5 +1,5 @@
 import { useAuth0, type AuthenticationError } from '@auth0/auth0-react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   createContext,
   useCallback,
@@ -13,16 +13,22 @@ import { useSearchParams } from 'react-router-dom';
 import SuperJSON from 'superjson';
 import { audioEngine } from '@/audio/AudioEngine';
 import { APP_CLIPS } from '@/audio/samples/appClips';
+import { readApiError } from '@/auth/apiError';
 import {
   getCurrentAppSessionId,
   setCurrentAppSessionId,
 } from '@/auth/app-session-store';
+import {
+  createDatabaseAccountThroughApp,
+  requestLoginTicketThroughApp,
+} from '@/auth/authBridge/client';
 import { runBeforeSignOut } from '@/auth/beforeSignOut';
 import { DEV_AUTH_BYPASS, DEV_BYPASS_AUTH_DATA } from '@/auth/devBypass';
 import {
   clearGoogleAutoSelectSuppression,
   suppressGoogleAutoSelect,
 } from '@/auth/google/autoSelect';
+import { redirectTo } from '@/auth/google/redirect';
 import {
   markTicketAttempt,
   passwordRealm,
@@ -42,8 +48,25 @@ import {
   type SessionErrorPayload,
 } from '@/auth/session-errors';
 import { connectSessionSSE } from '@/auth/session-sse';
+import {
+  buildSignInHandoffUrl,
+  type AuthRedirectParams,
+  type SignInHandoff,
+} from '@/auth/signInHandoff';
+import {
+  isUsernameIdentifier,
+  loginEmailFor,
+  studentLoginEmail,
+} from '@/auth/studentLogin';
+import {
+  checkStudentSignup,
+  clearPendingStudentSignup,
+  peekPendingStudentSignup,
+  savePendingStudentSignup,
+} from '@/auth/studentSignup';
 import { Env } from '@/constants/env';
-import { ProfileRoutes } from '@/constants/routes';
+import { isMarketingHost, isMarketingPath } from '@/constants/hosts';
+import { ClassroomRoutes, ProfileRoutes } from '@/constants/routes';
 import { meQueryKey } from '@/hooks/data/auth/meQueryKey';
 import {
   SUBSCRIPTION_QUERY_KEY,
@@ -61,7 +84,8 @@ import {
   AuthAppUser,
   AuthContextData,
   AuthContextValue,
-  CreateStudentParams,
+  ClassStudentSignUpInput,
+  ClassStudentSignUpResult,
   CreateTeacherParams,
   PasswordSignInResult,
   PasswordSignUpInput,
@@ -70,19 +94,13 @@ import {
 
 const LOGIN_FAILED = 'Login attempt failed. Please try again.';
 const SIGNUP_FAILED = 'Sign-up failed. Please try again.';
+const USERNAME_TAKEN = 'That username is taken. If it’s yours, log in instead.';
 
-/** The API's error text: `{ error }` / `{ message }` JSON, or plain text. */
-const readApiError = async (response: Response): Promise<string | null> => {
-  const text = (await response.text().catch(() => '')).trim();
-  if (!text) return null;
-  try {
-    const body = JSON.parse(text) as { message?: unknown; error?: unknown };
-    const message = body.message ?? body.error;
-    return typeof message === 'string' && message.trim() ? message : null;
-  } catch {
-    return text.length <= 300 ? text : null;
-  }
-};
+/** Auth0 says "email" in its messages; a student signed in with a username. */
+const asUsernameMessage = (message: string) =>
+  message
+    .replace(/\bemail or password\b/i, 'username or password')
+    .replace(/\byour name or email\b/i, 'your username');
 
 const getApiErrorMessage = (value: unknown): string | null => {
   if (!value || typeof value !== 'object') {
@@ -182,13 +200,17 @@ export const AuthContext = createContext<AuthContextValue>({
   signInWithUsernameAndPassword: async () => {},
   signInWithProvider: async () => {},
   signInWithGoogleHint: async () => {},
+  continueSignInHandoff: async () => {},
   signUp: async () => {},
   signUpWithEmailAndPassword: async () => ({
     status: 'rejected',
     message: SIGNUP_FAILED,
   }),
+  signUpAsClassStudent: async () => ({
+    status: 'rejected',
+    message: SIGNUP_FAILED,
+  }),
   signUpAsTeacher: async () => {},
-  signUpAsStudent: async () => {},
   signOut: async () => {},
 });
 
@@ -203,12 +225,18 @@ export const AuthContextProvider = ({
   const [token, setToken] = useState<string | null>(null);
   const [appSessionId, setAppSessionId] = useState<string | null>(null);
   const [isTokenLoading, setIsTokenLoading] = useState(false);
+  /**
+   * This page has started a redirect to Auth0. Whatever session the browser
+   * already holds is about to be replaced, so it isn't loaded meanwhile.
+   */
+  const [isLeavingForAuth0, setIsLeavingForAuth0] = useState(false);
   /** Guard to prevent multiple simultaneous session-error logouts */
   const isSessionLogoutInProgressRef = useRef(false);
 
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const location = useLocation();
+  const queryClient = useQueryClient();
   const continuePath = searchParams.get('continue');
 
   const {
@@ -232,9 +260,11 @@ export const AuthContextProvider = ({
   const musicAtlas = useGlobalMusicAtlas({ token, appSessionId });
 
   const apiBase = Env.get('VITE_MUSIC_ATLAS_API_URL', { nullable: true }) ?? '';
+  // Signing in from a sign-in page or a public page (the homepage's popups)
+  // leads into the app, not back to that page.
   const returnTo =
     continuePath ||
-    (location.pathname.startsWith('/auth')
+    (location.pathname.startsWith('/auth') || isMarketingPath(location.pathname)
       ? ProfileRoutes.root()
       : `${location.pathname}${location.search}`);
 
@@ -407,37 +437,72 @@ export const AuthContextProvider = ({
 
   const startAuthLogin = useCallback(
     async (
-      params?: {
-        screen_hint?: 'signup' | 'login';
-        connection?: 'google-oauth2' | 'apple';
-        login_hint?: string;
-        /** From /co/authenticate: Auth0 signs in without its page. */
-        login_ticket?: string;
-        /** The database connection the ticket's credentials were checked in. */
-        realm?: string;
-      },
+      params?: AuthRedirectParams,
       overrideReturnTo?: string,
+      /**
+       * Don't wait for Auth0's start-up: its silent session check can take
+       * up to a minute, and the redirect doesn't need it. Set by sign-ins the
+       * visitor has just asked for elsewhere: a handoff from musicatlas.io or
+       * a Google pick.
+       */
+      { immediate = false }: { immediate?: boolean } = {},
     ) => {
-      if (isAuth0Loading) {
+      if (isMarketingHost()) {
+        // musicatlas.io has no sign-in of its own (constants/hosts.ts): the
+        // app host's sign-in page starts this redirect, taking over what
+        // this tab holds for it (see src/auth/signInHandoff.ts).
+        const signupProfile = peekPendingSignupProfile() ?? undefined;
+        clearPendingSignupProfile();
+        const studentSignup = peekPendingStudentSignup() ?? undefined;
+        clearPendingStudentSignup();
+        redirectTo(
+          buildSignInHandoffUrl({
+            params: params ?? {},
+            returnTo: overrideReturnTo || returnTo,
+            attempt: takeTicketAttempt() ?? undefined,
+            signupProfile,
+            studentSignup,
+          }),
+        );
         return;
       }
 
-      await loginWithRedirect({
-        appState: {
-          returnTo: overrideReturnTo || returnTo,
-        },
-        authorizationParams: {
-          ...(params?.screen_hint ? { screen_hint: params.screen_hint } : {}),
-          ...(params?.connection ? { connection: params.connection } : {}),
-          ...(params?.login_hint ? { login_hint: params.login_hint } : {}),
-          ...(params?.login_ticket
-            ? { login_ticket: params.login_ticket, realm: params.realm }
-            : {}),
-        },
-      });
+      if (isAuth0Loading && !immediate) {
+        return;
+      }
+
+      setIsLeavingForAuth0(true);
+      try {
+        await loginWithRedirect({
+          appState: {
+            returnTo: overrideReturnTo || returnTo,
+          },
+          authorizationParams: {
+            ...(params?.screen_hint ? { screen_hint: params.screen_hint } : {}),
+            ...(params?.connection ? { connection: params.connection } : {}),
+            ...(params?.login_hint ? { login_hint: params.login_hint } : {}),
+            ...(params?.login_ticket
+              ? { login_ticket: params.login_ticket, realm: params.realm }
+              : {}),
+          },
+        });
+      } catch (caught) {
+        setIsLeavingForAuth0(false);
+        throw caught;
+      }
     },
     [isAuth0Loading, loginWithRedirect, returnTo],
   );
+
+  // Back from Auth0 or Google (the page restored from bfcache): staying here
+  // after all, so a session already in this browser counts again.
+  useEffect(() => {
+    const onPageShow = (event: PageTransitionEvent) => {
+      if (event.persisted) setIsLeavingForAuth0(false);
+    };
+    window.addEventListener('pageshow', onPageShow);
+    return () => window.removeEventListener('pageshow', onPageShow);
+  }, []);
 
   // Same key and staleTime as `useMe`, so this and the 43 `useMe()` call sites
   // share one request instead of each issuing their own.
@@ -468,6 +533,10 @@ export const AuthContextProvider = ({
   const isPending = isBootstrapLoading;
 
   useEffect(() => {
+    // On the way to Auth0: loading the session it's about to replace would
+    // hold the page (AuthPage waits for it) and send them to that account.
+    if (isLeavingForAuth0) return;
+
     if (isAuth0Authenticated && !isAuth0Loading && !token) {
       void syncAuth0Token();
       return;
@@ -476,7 +545,13 @@ export const AuthContextProvider = ({
     if (!isAuth0Authenticated && !token) {
       setAppUser(null);
     }
-  }, [isAuth0Authenticated, isAuth0Loading, syncAuth0Token, token]);
+  }, [
+    isAuth0Authenticated,
+    isAuth0Loading,
+    isLeavingForAuth0,
+    syncAuth0Token,
+    token,
+  ]);
 
   useEffect(() => {
     if (!meQuery.data) {
@@ -580,7 +655,11 @@ export const AuthContextProvider = ({
   );
 
   const signInWithEmailAndPassword = useCallback(
-    async (email: string, password: string): Promise<PasswordSignInResult> => {
+    async (
+      identifier: string,
+      password: string,
+      options?: { returnTo?: string },
+    ): Promise<PasswordSignInResult> => {
       if (isAuth0Loading) {
         // startAuthLogin would do nothing yet.
         return {
@@ -588,9 +667,14 @@ export const AuthContextProvider = ({
           message: 'Sign-in is still starting. Please try again in a moment.',
         };
       }
+      // A username (no `@`) is a student account: Auth0 holds it under the
+      // username's address (src/auth/studentLogin.ts).
+      const byUsername = isUsernameIdentifier(identifier.trim());
+      const email = loginEmailFor(identifier);
+      const next = options?.returnTo || returnTo;
       const domain = Env.get('VITE_AUTH0_DOMAIN');
       const onAuth0Page = async (): Promise<PasswordSignInResult> => {
-        await startAuthLogin({ screen_hint: 'login', login_hint: email });
+        await startAuthLogin({ screen_hint: 'login', login_hint: email }, next);
         return { status: 'redirecting' };
       };
 
@@ -601,20 +685,32 @@ export const AuthContextProvider = ({
         if (ticketsUnsupported(domain)) return await onAuth0Page();
 
         const realm = passwordRealm();
-        const result = await requestLoginTicket({
-          domain,
-          clientId: Env.get('VITE_AUTH0_CLIENT_ID'),
-          realm,
-          email,
-          password,
-        });
+        // Auth0 doesn't take these requests from the marketing host (the
+        // homepage popup): the app host's bridge makes them there.
+        const result = isMarketingHost()
+          ? await requestLoginTicketThroughApp(email, password)
+          : await requestLoginTicket({
+              domain,
+              clientId: Env.get('VITE_AUTH0_CLIENT_ID'),
+              realm,
+              email,
+              password,
+            });
         if (result.ok) {
-          markTicketAttempt({ email, returnTo });
-          await startAuthLogin({ login_ticket: result.loginTicket, realm });
+          markTicketAttempt({ email, returnTo: next });
+          await startAuthLogin(
+            { login_ticket: result.loginTicket, realm },
+            next,
+          );
           return { status: 'redirecting' };
         }
         if (result.reason === 'rejected') {
-          return { status: 'rejected', message: result.message };
+          return {
+            status: 'rejected',
+            message: byUsername
+              ? asUsernameMessage(result.message)
+              : result.message,
+          };
         }
         console.warn(
           `Password sign-in from our form is unavailable (${result.detail}); continuing on Auth0's page.`,
@@ -662,12 +758,51 @@ export const AuthContextProvider = ({
     async (email: string, options?: { returnTo?: string }) => {
       clearGoogleAutoSelectSuppression();
       try {
+        // A Google pick (One Tap) is a sign-in the visitor just asked for.
         await startAuthLogin(
           { connection: 'google-oauth2', login_hint: email },
           options?.returnTo,
+          { immediate: true },
         );
       } catch {
         setError('Google sign-in failed. Please try again.');
+      }
+    },
+    [startAuthLogin],
+  );
+
+  /**
+   * The app host's half of a sign-in the homepage popup started on
+   * musicatlas.io (see src/auth/signInHandoff.ts): takes over the sign-up
+   * profile and ticket sign-in the popup's tab was holding, then starts the
+   * redirect the popup asked for.
+   */
+  const continueSignInHandoff = useCallback(
+    async ({
+      params,
+      returnTo: next,
+      attempt,
+      signupProfile,
+      studentSignup,
+    }: SignInHandoff) => {
+      if (signupProfile) savePendingSignupProfile(signupProfile);
+      if (studentSignup) savePendingStudentSignup(studentSignup);
+      let redirect = params;
+      if (params.login_ticket && attempt) {
+        // As in signInWithEmailAndPassword: in a browser that can't finish a
+        // ticket sign-in, Auth0's page with the email filled in instead.
+        const domain = Env.get('VITE_AUTH0_DOMAIN');
+        if (takeTicketAttempt()) rememberTicketsUnsupported(domain);
+        if (ticketsUnsupported(domain)) {
+          redirect = { screen_hint: 'login', login_hint: attempt.email };
+        } else {
+          markTicketAttempt(attempt);
+        }
+      }
+      try {
+        await startAuthLogin(redirect, next, { immediate: true });
+      } catch {
+        setError(LOGIN_FAILED);
       }
     },
     [startAuthLogin],
@@ -694,13 +829,17 @@ export const AuthContextProvider = ({
       }
 
       try {
-        const created = await createDatabaseAccount({
-          domain: Env.get('VITE_AUTH0_DOMAIN'),
-          clientId: Env.get('VITE_AUTH0_CLIENT_ID'),
-          connection: passwordRealm(),
-          email: profile.email,
-          password,
-        });
+        // As in signInWithEmailAndPassword: through the app host's bridge
+        // from the homepage popup.
+        const created = isMarketingHost()
+          ? await createDatabaseAccountThroughApp(profile.email, password)
+          : await createDatabaseAccount({
+              domain: Env.get('VITE_AUTH0_DOMAIN'),
+              clientId: Env.get('VITE_AUTH0_CLIENT_ID'),
+              connection: passwordRealm(),
+              email: profile.email,
+              password,
+            });
         if (!created.ok && created.reason === 'rejected') {
           return { status: 'rejected', message: created.message };
         }
@@ -737,11 +876,178 @@ export const AuthContextProvider = ({
     [isAuth0Loading, signInWithEmailAndPassword, startAuthLogin],
   );
 
+  /**
+   * The student sign-up (src/auth/studentSignup.ts): with the class code
+   * already checked, checks the username with the API, creates the account
+   * in Auth0 under the username's address, and signs in. The code and
+   * username wait in this tab until the new account is signed in (the
+   * effect below finishes it).
+   */
+  const signUpAsClassStudent = useCallback(
+    async ({
+      code,
+      username: typed,
+      password,
+    }: ClassStudentSignUpInput): Promise<ClassStudentSignUpResult> => {
+      if (isAuth0Loading) {
+        return {
+          status: 'rejected',
+          message: 'Sign-up is still starting. Please try again in a moment.',
+        };
+      }
+
+      try {
+        const check = await checkStudentSignup(apiBase, {
+          code,
+          username: typed,
+        });
+        if (!check.ok) {
+          return {
+            status: 'rejected',
+            message: check.message,
+            // The code stopped working (or never did): back to that step.
+            ...(check.status === 404 ? { step: 'code' as const } : {}),
+          };
+        }
+
+        const { username } = check.value;
+        const email = studentLoginEmail(username);
+        // As in signUpWithEmailAndPassword: through the app host's bridge
+        // from the homepage popup.
+        const created = isMarketingHost()
+          ? await createDatabaseAccountThroughApp(email, password)
+          : await createDatabaseAccount({
+              domain: Env.get('VITE_AUTH0_DOMAIN'),
+              clientId: Env.get('VITE_AUTH0_CLIENT_ID'),
+              connection: passwordRealm(),
+              email,
+              password,
+            });
+
+        // Auth0 already holds this username's account, but we don't know the
+        // username: an earlier try that stopped after Auth0. If the password
+        // opens it, it's theirs, so carry on with it.
+        const reclaiming =
+          !created.ok && created.reason === 'rejected'
+            ? Boolean(created.accountExists)
+            : false;
+        if (!created.ok && created.reason === 'rejected' && !reclaiming) {
+          return {
+            status: 'rejected',
+            message: asUsernameMessage(created.message),
+          };
+        }
+
+        // Only this sign-up's details may be waiting for the new account.
+        clearPendingSignupProfile();
+        savePendingStudentSignup({ code, username });
+        const classes = ClassroomRoutes.root();
+
+        if (!created.ok && !reclaiming) {
+          console.warn(
+            `Sign-up from our form is unavailable (${created.reason === 'unavailable' ? created.detail : ''}); continuing on Auth0's page.`,
+          );
+          await startAuthLogin(
+            { screen_hint: 'signup', login_hint: email },
+            classes,
+          );
+          return { status: 'redirecting' };
+        }
+
+        const signedIn = await signInWithEmailAndPassword(username, password, {
+          returnTo: classes,
+        });
+        if (signedIn.status === 'redirecting') return signedIn;
+
+        clearPendingStudentSignup();
+        return reclaiming
+          ? { status: 'rejected', message: USERNAME_TAKEN }
+          : {
+              status: 'rejected',
+              message: `Your account was created, but signing in didn’t work: ${signedIn.message} Try logging in.`,
+            };
+      } catch {
+        return { status: 'rejected', message: SIGNUP_FAILED };
+      }
+    },
+    [apiBase, isAuth0Loading, signInWithEmailAndPassword, startAuthLogin],
+  );
+
+  const refetchMe = meQuery.refetch;
+
+  // A student sign-up left its class code and username in this tab: finish
+  // it on the account now signed in (role, username, class). Once per page
+  // load; a server error leaves it for the next load (it expires on its own),
+  // anything the API refuses drops it.
+  const studentSignupSentRef = useRef(false);
+  useEffect(() => {
+    if (studentSignupSentRef.current || !token || !meQuery.data) return;
+    const pending = peekPendingStudentSignup();
+    if (!pending) return;
+
+    const email = mapMe(meQuery.data)?.email;
+    if (email && email.toLowerCase() !== studentLoginEmail(pending.username)) {
+      // Signed in to some other account on the way: not this sign-up's.
+      clearPendingStudentSignup();
+      return;
+    }
+
+    studentSignupSentRef.current = true;
+    void (async () => {
+      try {
+        const response = await fetch(
+          `${apiBase}/auth/complete-signup/student-username`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${token}`,
+              ...(appSessionId ? { 'X-App-Session': appSessionId } : {}),
+            },
+            credentials: 'include',
+            body: JSON.stringify(pending),
+          },
+        );
+        if (response.ok) {
+          clearPendingStudentSignup();
+          const body = SuperJSON.parse<{ classroomId?: unknown }>(
+            await response.text(),
+          );
+          await refetchMe();
+          void queryClient.invalidateQueries({ queryKey: ['classrooms'] });
+          if (typeof body?.classroomId === 'string') {
+            navigate(ClassroomRoutes.home({ classroomId: body.classroomId }));
+          }
+          return;
+        }
+        if (response.status < 500) {
+          clearPendingStudentSignup();
+          const message = await readApiError(response);
+          console.error('Finishing the student sign-up failed:', message);
+          showError(
+            message
+              ? `Your account is ready, but we couldn’t add you to the class: ${message}`
+              : 'Your account is ready, but we couldn’t add you to the class. Join it with a new code from your teacher.',
+          );
+        }
+      } catch (caught) {
+        console.error('Finishing the student sign-up failed:', caught);
+      }
+    })();
+  }, [
+    apiBase,
+    appSessionId,
+    meQuery.data,
+    navigate,
+    queryClient,
+    refetchMe,
+    token,
+  ]);
+
   // A sign-up from our form left its profile in this tab: save it to the
   // account now signed in. Once per page load; a server error leaves it for
   // the next load (it expires on its own), anything the API refuses drops it.
   const signupProfileSentRef = useRef(false);
-  const refetchMe = meQuery.refetch;
   useEffect(() => {
     if (signupProfileSentRef.current || !token || !meQuery.data) return;
     const profile = peekPendingSignupProfile();
@@ -840,59 +1146,6 @@ export const AuthContextProvider = ({
     ],
   );
 
-  const signUpAsStudent = useCallback(
-    async (input: CreateStudentParams) => {
-      if (!isAuth0Authenticated) {
-        await startAuthLogin(
-          { screen_hint: 'signup' },
-          location.pathname + location.search,
-        );
-        return;
-      }
-
-      const nextToken = await ensureAccessToken();
-
-      if (!nextToken) {
-        throw new Error('Authentication token is unavailable.');
-      }
-
-      const response = await fetch(`${apiBase}/auth/complete-signup/student`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${nextToken}`,
-          ...(appSessionId ? { 'X-App-Session': appSessionId } : {}),
-        },
-        credentials: 'include',
-        body: JSON.stringify(input),
-      });
-
-      if (!response.ok) {
-        const body = (await response.json().catch(() => ({}))) as {
-          message?: string;
-          error?: string;
-        };
-        const message =
-          body.message || body.error || 'Unable to complete student signup.';
-        setError(message);
-        throw new Error(message);
-      }
-
-      await meQuery.refetch();
-      setError(null);
-    },
-    [
-      apiBase,
-      appSessionId,
-      ensureAccessToken,
-      isAuth0Authenticated,
-      location.pathname,
-      location.search,
-      meQuery,
-      startAuthLogin,
-    ],
-  );
-
   const signOut = useCallback(async () => {
     // Settle what the Studio holds for this user (its open draft) while they
     // are still signed in: at most 1 s, and never throws.
@@ -946,10 +1199,11 @@ export const AuthContextProvider = ({
       signInWithUsernameAndPassword,
       signInWithProvider,
       signInWithGoogleHint,
+      continueSignInHandoff,
       signUp,
       signUpWithEmailAndPassword,
+      signUpAsClassStudent,
       signUpAsTeacher,
-      signUpAsStudent,
       signOut,
     };
   }, [
@@ -959,11 +1213,12 @@ export const AuthContextProvider = ({
     signInWithUsernameAndPassword,
     signInWithProvider,
     signInWithGoogleHint,
+    continueSignInHandoff,
     signOut,
     signUp,
     signUpWithEmailAndPassword,
+    signUpAsClassStudent,
     signUpAsTeacher,
-    signUpAsStudent,
   ]);
 
   // DEV-only: when the bypass flag is set, force an authenticated premium

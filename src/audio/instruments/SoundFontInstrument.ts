@@ -51,6 +51,8 @@ export class SoundFontInstrument implements MidiInstrument {
   private loadPromise: Promise<void> | null = null;
   private output: GainNode | null = null;
   private volume = 1;
+  /** Bumped by dispose(), so a load still in flight knows to discard itself. */
+  private generation = 0;
 
   // Channel leases for multi-participant features (Jam Room remotes).
   private leases = new Map<string, number>();
@@ -68,6 +70,7 @@ export class SoundFontInstrument implements MidiInstrument {
   }
 
   private async doLoad(): Promise<void> {
+    const generation = this.generation;
     const ctx = audioContextOwner.get();
     // Not awaited: with no user activation yet the browser leaves resume()
     // pending forever, which would stall the load and every caller waiting on
@@ -88,6 +91,14 @@ export class SoundFontInstrument implements MidiInstrument {
       soundbank,
       'gm',
     );
+
+    // Disposed while loading: this synth belongs to nobody. Wiring it up would
+    // revive a disposed instance and, once a fresh load() runs, leave two
+    // worklets fighting over `output`.
+    if (generation !== this.generation) {
+      synth.destroy();
+      return;
+    }
 
     this.output = mixer.channel('instruments', this.volume);
     synth.connect(this.output);
@@ -177,6 +188,7 @@ export class SoundFontInstrument implements MidiInstrument {
   }
 
   dispose(): void {
+    this.generation++;
     if (this.synth) {
       this.allNotesOff();
       this.synth.disconnect();

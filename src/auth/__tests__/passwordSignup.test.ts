@@ -94,6 +94,8 @@ describe('createDatabaseAccount', () => {
       ok: false,
       reason: 'rejected',
       message: expect.stringMatching(/log in instead/),
+      // Student sign-up reads this to try the password on the account.
+      accountExists: true,
     });
   });
 

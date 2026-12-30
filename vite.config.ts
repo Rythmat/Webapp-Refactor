@@ -49,6 +49,16 @@ export default defineConfig({
     port: 5179,
     strictPort: true,
   },
+  build: {
+    rolldownOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.html'),
+        // The homepage popup's hidden sign-in bridge, a page and bundle of
+        // its own (src/auth/authBridge/protocol.ts).
+        authBridge: path.resolve(__dirname, 'auth-bridge.html'),
+      },
+    },
+  },
   resolve: {
     alias: {
       '@prism/engine': path.resolve(__dirname, 'src/daw/prism-engine/index.ts'),

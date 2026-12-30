@@ -45,6 +45,12 @@ export interface TooltipProps {
   sideOffset?: number;
   /** Render the child alone, without a tip. */
   disabled?: boolean;
+  /**
+   * Keep the tip closed while true, as during a drag on the control.
+   * Unlike `disabled`, the child stays mounted, so a pointer it has
+   * captured stays with it.
+   */
+  suppress?: boolean;
   /** One element that takes a ref and pointer and focus handlers. */
   children: ReactElement;
 }
@@ -70,6 +76,7 @@ export function Tooltip({
   side = 'top',
   sideOffset = TIP_GAP_PX,
   disabled = false,
+  suppress = false,
   children,
 }: TooltipProps) {
   const inGroup = useContext(InGroup);
@@ -84,7 +91,7 @@ export function Tooltip({
         : content
       : undefined;
   const tip = (
-    <KitTooltip>
+    <KitTooltip {...(suppress ? { open: false } : {})}>
       <TooltipTrigger
         asChild
         data-hint={hint}

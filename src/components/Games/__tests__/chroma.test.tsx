@@ -114,7 +114,8 @@ describe('Chroma', () => {
     click('Start');
     await settle();
 
-    // Level 1 gives two tries; a wrong answer replays the round first.
+    // Level 1 gives two tries; after a wrong answer the red flash fades and
+    // the player answers again.
     click('Major 2nd');
     await settle();
     expect(screen.getByText('Name the interval')).toBeInTheDocument();

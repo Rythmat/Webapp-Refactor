@@ -173,7 +173,7 @@ describe('songs and a game', () => {
       isPremium: false,
       records: { 'game:majorArcanum': [1, 2, 0] },
     });
-    expect(game?.route).toBe('chordConnection');
+    expect(game?.route).toBe('toneTrial');
   });
 });
 

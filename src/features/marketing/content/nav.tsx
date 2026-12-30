@@ -48,5 +48,8 @@ export const featureLinks = [
  */
 export const SHOW_NAV_PAGES: boolean = false;
 
-/** The nav's single "Open" CTA (sign-in doubles as sign-up). */
+/**
+ * The nav's "Open" for someone already signed in (signed-out visitors get
+ * Login / Join for Free): the sign-in page, which sends them on into the app.
+ */
 export const OPEN_APP_HREF = appHref(AuthRoutes.signIn());

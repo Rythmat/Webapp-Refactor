@@ -8,8 +8,10 @@ export { useDeleteClassroom } from './useDeleteClassroom';
 export { useToggleClassroom } from './useToggleClassroom';
 export { useUpdateClassroom } from './useUpdateClassroom';
 export { useClassroomDetailsByCode } from './useClassroomDetailsByCode';
-export { useClassroom } from './useClassroom';
+export { useClassroom, classroomQueryKey } from './useClassroom';
 export type { Classroom } from './useClassroom';
+export { useClassCode, formatCountdown, liveClassCodeOf } from './useClassCode';
+export type { LiveClassCode } from './useClassCode';
 export { useJoinClassroom } from './useJoinClassroom';
 // ── Co-teachers (P1) — the real, shipped /classrooms/:id/teachers API ──────
 export {

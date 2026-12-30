@@ -209,21 +209,9 @@ const ChromaPage = lazy(() =>
   })),
 );
 
-const BoardChoicePage = lazy(() =>
-  import('@/components/Games/arcadePages').then(({ BoardChoicePage }) => ({
-    default: BoardChoicePage,
-  })),
-);
-
-const ChordConnectionPage = lazy(() =>
-  import('@/components/Games/arcadePages').then(({ ChordConnectionPage }) => ({
-    default: ChordConnectionPage,
-  })),
-);
-
-const ChordPressPage = lazy(() =>
-  import('@/components/Games/arcadePages').then(({ ChordPressPage }) => ({
-    default: ChordPressPage,
+const ToneTrialPage = lazy(() =>
+  import('@/components/Games/arcadePages').then(({ ToneTrialPage }) => ({
+    default: ToneTrialPage,
   })),
 );
 
@@ -413,17 +401,18 @@ export const gamesPages = () => {
         element: <ChromaPage />,
       },
       {
-        path: GameRoutes.boardChoice.definition,
-        element: <BoardChoicePage />,
+        path: GameRoutes.toneTrial.definition,
+        element: <ToneTrialPage />,
       },
-      {
-        path: GameRoutes.chordConnection.definition,
-        element: <ChordConnectionPage />,
-      },
-      {
-        path: GameRoutes.chordPress.definition,
-        element: <ChordPressPage />,
-      },
+      // The three chord games it replaced open it.
+      ...[
+        GameRoutes.boardChoice,
+        GameRoutes.chordConnection,
+        GameRoutes.chordPress,
+      ].map((route) => ({
+        path: route.definition,
+        element: <Navigate to={GameRoutes.toneTrial()} replace />,
+      })),
       {
         path: GameRoutes.playAlong.definition,
         element: (

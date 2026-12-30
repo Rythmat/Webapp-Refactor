@@ -841,6 +841,11 @@ export const GameRoutes = {
 
   chroma: createRouteDefinition('/chroma', { prefix: gamesPrefix }),
 
+  toneTrial: createRouteDefinition('/tone-trial', { prefix: gamesPrefix }),
+
+  // Board Choice, Chord Connection and Chord Press are Tone Trial now
+  // (2026-12-30). Their paths redirect to it, so old links, bookmarks and
+  // slides (`arcade:boardChoice`) still open a game.
   boardChoice: createRouteDefinition('/board-choice', { prefix: gamesPrefix }),
 
   chordConnection: createRouteDefinition('/chord-connection', {

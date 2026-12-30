@@ -1,3 +1,4 @@
+import { Volume2 } from 'lucide-react';
 import {
   type CSSProperties,
   useState,
@@ -31,8 +32,10 @@ const PAIR_GAP_MS = 1250;
 const ANSWER_GAP_MS = 450;
 /** The answer's root ends before the interval chosen starts. */
 const ANSWER_ROOT_S = 0.4;
+/** A wrong answer flashes red; the player answers again once it fades. */
 const FLASH_MS = 700;
-const POST_FLASH_MS = 500;
+/** Everything under the header is drawn a fifth larger, centred as before. */
+const PLAY_AREA_ZOOM = 1.2;
 
 const NAMING_KEY = 'chroma-interval-naming';
 
@@ -80,7 +83,14 @@ function saveNaming(naming: IntervalNaming) {
 
 // ── Crystal SVG ───────────────────────────────────────────────────────────────
 
-function Crystal({ lit }: { lit: boolean }) {
+/** `highlight`: the pointer (or keyboard focus) is on it, and it can play. */
+function Crystal({
+  lit,
+  highlight = false,
+}: {
+  lit: boolean;
+  highlight?: boolean;
+}) {
   // Regular hexagon, pointy-top, radius 50, canvas 90×106, centred at (45,53)
   const W = 90,
     H = 106;
@@ -103,7 +113,15 @@ function Crystal({ lit }: { lit: boolean }) {
         filter:
           'drop-shadow(0 0 16px rgba(167,139,250,0.9)) drop-shadow(0 0 32px rgba(56,189,248,0.4))',
       }
-    : {};
+    : highlight
+      ? {
+          filter:
+            'drop-shadow(0 0 10px rgba(167,139,250,0.6)) drop-shadow(0 0 22px rgba(56,189,248,0.25))',
+        }
+      : {};
+  // The facet lines: brightest lit, brighter highlighted than dark.
+  const facet = (litAlpha: number, hoverAlpha: number, darkAlpha: number) =>
+    `rgba(255,255,255,${lit ? litAlpha : highlight ? hoverAlpha : darkAlpha})`;
 
   return (
     <svg
@@ -111,8 +129,10 @@ function Crystal({ lit }: { lit: boolean }) {
       height={H}
       viewBox={`0 0 ${W} ${H}`}
       style={{
+        display: 'block',
         overflow: 'visible',
-        transition: 'filter 0.5s ease',
+        // The highlight comes in quickly and fades out as the lit glow does.
+        transition: highlight ? 'filter 0.2s ease' : 'filter 0.5s ease',
         ...glowStyle,
       }}
     >
@@ -125,6 +145,10 @@ function Crystal({ lit }: { lit: boolean }) {
         <linearGradient id="cr-dark" x1="0%" y1="0%" x2="100%" y2="100%">
           <stop offset="0%" stopColor="#2a2a3e" />
           <stop offset="100%" stopColor="#16162a" />
+        </linearGradient>
+        <linearGradient id="cr-hover" x1="0%" y1="0%" x2="100%" y2="100%">
+          <stop offset="0%" stopColor="#3b3266" />
+          <stop offset="100%" stopColor="#1c1838" />
         </linearGradient>
       </defs>
 
@@ -143,8 +167,10 @@ function Crystal({ lit }: { lit: boolean }) {
       {/* Main body */}
       <polygon
         points={pts}
-        fill={lit ? 'url(#cr-lit)' : 'url(#cr-dark)'}
-        stroke={lit ? '#a78bfa' : '#3a3a52'}
+        fill={
+          lit ? 'url(#cr-lit)' : highlight ? 'url(#cr-hover)' : 'url(#cr-dark)'
+        }
+        stroke={lit || highlight ? '#a78bfa' : '#3a3a52'}
         strokeWidth={1.5}
       />
 
@@ -154,7 +180,7 @@ function Crystal({ lit }: { lit: boolean }) {
         y1={cy - 50}
         x2={cx}
         y2={cy + 50}
-        stroke={lit ? 'rgba(255,255,255,0.2)' : 'rgba(255,255,255,0.04)'}
+        stroke={facet(0.2, 0.1, 0.04)}
         strokeWidth={1}
       />
 
@@ -164,7 +190,7 @@ function Crystal({ lit }: { lit: boolean }) {
         y1={cy - 25}
         x2={cx + 43}
         y2={cy - 25}
-        stroke={lit ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.03)'}
+        stroke={facet(0.15, 0.08, 0.03)}
         strokeWidth={0.8}
       />
 
@@ -174,7 +200,7 @@ function Crystal({ lit }: { lit: boolean }) {
         y1={cy + 25}
         x2={cx + 43}
         y2={cy + 25}
-        stroke={lit ? 'rgba(255,255,255,0.15)' : 'rgba(255,255,255,0.03)'}
+        stroke={facet(0.15, 0.08, 0.03)}
         strokeWidth={0.8}
       />
 
@@ -186,6 +212,95 @@ function Crystal({ lit }: { lit: boolean }) {
         />
       )}
     </svg>
+  );
+}
+
+// ── Crystal button: plays the round back ──────────────────────────────────────
+
+/**
+ * The crystal, as the button that plays the round again while the player is
+ * naming it. Hovered (or focused from the keyboard) it lights up with a
+ * sound-on badge in its centre; at any other time it is just the crystal.
+ */
+function CrystalButton({
+  lit,
+  canReplay,
+  onReplay,
+}: {
+  lit: boolean;
+  canReplay: boolean;
+  onReplay: () => void;
+}) {
+  const [hovered, setHovered] = useState(false);
+  const [focusVisible, setFocusVisible] = useState(false);
+  const highlight = canReplay && (hovered || focusVisible);
+
+  return (
+    // Hover is read off this wrapper, and the button lets the pointer through
+    // while it can't play: a disabled button may get no pointer events, and a
+    // pointer resting on the crystal through a replay must still count.
+    <div
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+    >
+      <button
+        type="button"
+        aria-label="Play the sequence again"
+        title={canReplay ? 'Play the sequence again' : undefined}
+        disabled={!canReplay}
+        onClick={onReplay}
+        onFocus={(e) =>
+          setFocusVisible(e.currentTarget.matches(':focus-visible'))
+        }
+        onBlur={() => setFocusVisible(false)}
+        style={{
+          position: 'relative',
+          display: 'flex',
+          padding: 0,
+          border: 'none',
+          background: 'none',
+          color: 'inherit',
+          cursor: canReplay ? 'pointer' : 'default',
+          pointerEvents: canReplay ? 'auto' : 'none',
+          // The highlight and badge are its focus ring.
+          outline: 'none',
+          WebkitTapHighlightColor: 'transparent',
+        }}
+      >
+        <Crystal lit={lit} highlight={highlight} />
+        <span
+          aria-hidden="true"
+          style={{
+            position: 'absolute',
+            inset: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            pointerEvents: 'none',
+            opacity: highlight ? 1 : 0,
+            transform: highlight ? 'scale(1)' : 'scale(0.85)',
+            transition: 'opacity 0.18s ease, transform 0.18s ease',
+          }}
+        >
+          <span
+            style={{
+              width: 36,
+              height: 36,
+              borderRadius: '50%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: 'rgba(16,16,18,0.55)',
+              border: '1.5px solid rgba(221,214,254,0.75)',
+              color: '#ede9fe',
+              boxShadow: '0 0 14px rgba(167,139,250,0.55)',
+            }}
+          >
+            <Volume2 size={18} strokeWidth={2} />
+          </span>
+        </span>
+      </button>
+    </div>
   );
 }
 
@@ -473,11 +588,9 @@ export default function Chroma({ onCorrect, onWrong }: ChromaProps = {}) {
           return;
         }
 
-        await wait(POST_FLASH_MS);
-        userInputRef.current = [];
-        setUserInput([]);
-        sp('playing');
-        await playRound(intervalsRef.current);
+        // The round doesn't play again by itself: the intervals already named
+        // stay named, the player tries the one missed, and the crystal plays
+        // the round back if they want to hear it.
         sp('input');
       } else {
         onCorrect?.();
@@ -492,8 +605,17 @@ export default function Chroma({ onCorrect, onWrong }: ChromaProps = {}) {
         }
       }
     },
-    [sp, play, playRound, onCorrect, onWrong],
+    [sp, play, onCorrect, onWrong],
   );
+
+  // ── Replay: the crystal plays the round back on request ─────────────────
+
+  const handleReplay = useCallback(async () => {
+    if (phaseRef.current !== 'input') return;
+    sp('playing');
+    await playRound(intervalsRef.current);
+    sp('input');
+  }, [sp, playRound]);
 
   // ── Start ───────────────────────────────────────────────────────────────
 
@@ -540,7 +662,7 @@ export default function Chroma({ onCorrect, onWrong }: ChromaProps = {}) {
     select: '',
     playing: 'Listen carefully…',
     input: intervals.length > 1 ? 'Name the intervals' : 'Name the interval',
-    wrong: 'Not quite — listen again…',
+    wrong: 'Not quite — try again',
     success: 'Crystal attuned!',
     'game-over': '',
   };
@@ -583,372 +705,393 @@ export default function Chroma({ onCorrect, onWrong }: ChromaProps = {}) {
           minHeight: 0,
           display: 'flex',
           flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          gap: 20,
           padding: '24px 16px',
+          // Scrolls rather than clips when the larger play area outgrows a
+          // short window.
+          overflowY: 'auto',
         }}
       >
-        {/* ── Crystal ── */}
+        {/* ── Play area: zoomed, and centred by its auto margins, which
+            (unlike justify-content) start it at the top when it can't fit,
+            so its top can still be scrolled to ── */}
         <div
           style={{
+            margin: 'auto',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
-            gap: 10,
+            gap: 20,
+            zoom: PLAY_AREA_ZOOM,
           }}
         >
-          <Crystal lit={crystalLit || celebrating !== null} />
-          <div
-            style={{
-              fontSize: 11,
-              color:
-                phase === 'success'
-                  ? '#a78bfa'
-                  : phase === 'wrong'
-                    ? '#f87171'
-                    : 'var(--color-text-dim, #6b7280)',
-              fontWeight: 500,
-              minHeight: 16,
-              textAlign: 'center',
-              transition: 'color 0.3s',
-            }}
-          >
-            {statusLabel[phase]}
-          </div>
-        </div>
-
-        {/* ── Note slots: Root → interval, once per interval ── */}
-        {showSlots && intervals.length > 0 && (
-          <div
-            style={{
-              display: 'flex',
-              gap: 14,
-              flexWrap: 'wrap',
-              justifyContent: 'center',
-              alignItems: 'center',
-            }}
-          >
-            {intervals.map((semitones, i) => {
-              const isFilled = userInput[i] !== undefined;
-              const isNext = i === userInput.length && phase === 'input';
-              return (
-                <span
-                  key={i}
-                  style={{ display: 'flex', alignItems: 'center', gap: 6 }}
-                >
-                  <NoteSlot label="Root" active={playingIdx === i * 2} reveal />
-                  <span
-                    style={{ color: 'rgba(255,255,255,0.3)', fontSize: 14 }}
-                  >
-                    →
-                  </span>
-                  <NoteSlot
-                    label={
-                      phase !== 'playing' && isFilled
-                        ? intervalLabel(semitones, naming)
-                        : undefined
-                    }
-                    active={playingIdx === i * 2 + 1 || isNext}
-                    filled={isFilled}
-                  />
-                </span>
-              );
-            })}
-          </div>
-        )}
-
-        {/* ── Attempt pips ── */}
-        {showPips && (
-          <AttemptPips total={levelCfg.attempts} remaining={attemptsLeft} />
-        )}
-
-        {/* ── Difficulty select + Start button ── */}
-        {phase === 'select' && (
+          {/* ── Crystal ── */}
           <div
             style={{
               display: 'flex',
               flexDirection: 'column',
               alignItems: 'center',
-              gap: 14,
+              gap: 10,
             }}
           >
-            {/* Level buttons: how many intervals a round asks for */}
-            <div style={{ display: 'flex', gap: 8 }}>
-              {([1, 2, 3] as ChromaLevel[]).map((lvl) => {
-                const cfg = LEVELS[lvl];
-                const selected = level === lvl;
-                return (
-                  <button
-                    key={lvl}
-                    type="button"
-                    aria-pressed={selected}
-                    title={`${lvl} interval${lvl > 1 ? 's' : ''} a round`}
-                    onClick={() => setLevel(lvl)}
-                    style={{
-                      padding: '6px 16px',
-                      borderRadius: 8,
-                      border: `1.5px solid ${selected ? cfg.color : 'rgba(255,255,255,0.1)'}`,
-                      backgroundColor: selected
-                        ? `${cfg.color}1a`
-                        : 'transparent',
-                      color: selected ? cfg.color : 'rgba(255,255,255,0.45)',
-                      fontSize: 11,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      transition: 'all 0.18s ease',
-                      letterSpacing: 0.5,
-                    }}
-                  >
-                    {cfg.label}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Name the intervals in words or by number */}
+            <CrystalButton
+              lit={crystalLit || celebrating !== null}
+              canReplay={phase === 'input'}
+              onReplay={handleReplay}
+            />
             <div
-              role="group"
-              aria-label="Name intervals by"
-              style={{ display: 'flex', alignItems: 'center', gap: 8 }}
+              style={{
+                fontSize: 11,
+                color:
+                  phase === 'success'
+                    ? '#a78bfa'
+                    : phase === 'wrong'
+                      ? '#f87171'
+                      : 'var(--color-text-dim, #6b7280)',
+                fontWeight: 500,
+                minHeight: 16,
+                textAlign: 'center',
+                transition: 'color 0.3s',
+              }}
             >
-              <span
-                style={{
-                  fontSize: 10,
-                  color: 'rgba(255,255,255,0.45)',
-                  letterSpacing: 0.5,
-                }}
-              >
-                Name them by
-              </span>
-              {(
-                [
-                  ['words', 'Words'],
-                  ['numbers', 'Numbers'],
-                ] as [IntervalNaming, string][]
-              ).map(([value, text]) => {
-                const selected = naming === value;
-                return (
-                  <button
-                    key={value}
-                    type="button"
-                    aria-pressed={selected}
-                    title={
-                      value === 'numbers'
-                        ? 'Perfect 4th is 4, Minor 3rd ♭3, Tritone ♯4, Octave 8'
-                        : 'Perfect 4th, Minor 3rd, Tritone, Octave'
-                    }
-                    onClick={() => chooseNaming(value)}
-                    style={{
-                      padding: '4px 12px',
-                      borderRadius: 999,
-                      border: `1px solid ${selected ? '#a78bfa' : 'rgba(255,255,255,0.1)'}`,
-                      backgroundColor: selected
-                        ? 'rgba(167,139,250,0.14)'
-                        : 'transparent',
-                      color: selected ? '#ddd6fe' : 'rgba(255,255,255,0.45)',
-                      fontSize: 11,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                      transition: 'all 0.18s ease',
-                    }}
-                  >
-                    {text}
-                  </button>
-                );
-              })}
+              {statusLabel[phase]}
             </div>
-
-            {/* Start button — held until the lead can play the round */}
-            <button
-              onClick={handleStart}
-              disabled={!audioReady}
-              style={{
-                padding: '9px 36px',
-                borderRadius: 10,
-                border: '1.5px solid #a78bfa',
-                backgroundColor: 'rgba(167,139,250,0.14)',
-                color: '#ddd6fe',
-                fontSize: 13,
-                fontWeight: 700,
-                cursor: audioReady ? 'pointer' : 'progress',
-                opacity: audioReady ? 1 : 0.55,
-                letterSpacing: 2,
-                textTransform: 'uppercase',
-                transition: 'all 0.18s ease',
-              }}
-              onMouseEnter={(e) => {
-                if (!audioReady) return;
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  'rgba(167,139,250,0.25)';
-              }}
-              onMouseLeave={(e) => {
-                (e.currentTarget as HTMLButtonElement).style.backgroundColor =
-                  'rgba(167,139,250,0.14)';
-              }}
-            >
-              {audioReady ? 'Start' : 'Loading sounds…'}
-            </button>
           </div>
-        )}
 
-        {/* ── Success screen ── */}
-        {phase === 'success' && (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 12,
-            }}
-          >
-            <button
-              onClick={handleReset}
-              style={{
-                padding: '9px 28px',
-                borderRadius: 10,
-                border: '1.5px solid #a78bfa',
-                backgroundColor: 'rgba(167,139,250,0.14)',
-                color: '#ddd6fe',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                letterSpacing: 2,
-                textTransform: 'uppercase',
-              }}
-            >
-              Play Again
-            </button>
-          </div>
-        )}
-
-        {/* ── Game over screen ── */}
-        {phase === 'game-over' && (
-          <div
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              gap: 12,
-              textAlign: 'center',
-            }}
-          >
-            <p
-              style={{
-                fontSize: 12,
-                color: '#f87171',
-                fontWeight: 600,
-                margin: 0,
-              }}
-            >
-              The intervals were:
-            </p>
+          {/* ── Note slots: Root → interval, once per interval ── */}
+          {showSlots && intervals.length > 0 && (
             <div
               style={{
                 display: 'flex',
-                gap: 6,
+                gap: 14,
                 flexWrap: 'wrap',
                 justifyContent: 'center',
+                alignItems: 'center',
               }}
             >
-              {/* Root tile — the starting note the intervals were measured from */}
+              {intervals.map((semitones, i) => {
+                const isFilled = userInput[i] !== undefined;
+                const isNext = i === userInput.length && phase === 'input';
+                return (
+                  <span
+                    key={i}
+                    style={{ display: 'flex', alignItems: 'center', gap: 6 }}
+                  >
+                    <NoteSlot
+                      label="Root"
+                      active={playingIdx === i * 2}
+                      reveal
+                    />
+                    <span
+                      style={{ color: 'rgba(255,255,255,0.3)', fontSize: 14 }}
+                    >
+                      →
+                    </span>
+                    <NoteSlot
+                      // Named intervals stay named while the crystal replays.
+                      label={
+                        isFilled ? intervalLabel(semitones, naming) : undefined
+                      }
+                      active={playingIdx === i * 2 + 1 || isNext}
+                      filled={isFilled}
+                    />
+                  </span>
+                );
+              })}
+            </div>
+          )}
+
+          {/* ── Attempt pips ── */}
+          {showPips && (
+            <AttemptPips total={levelCfg.attempts} remaining={attemptsLeft} />
+          )}
+
+          {/* ── Difficulty select + Start button ── */}
+          {phase === 'select' && (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 14,
+              }}
+            >
+              {/* Level buttons: how many intervals a round asks for */}
+              <div style={{ display: 'flex', gap: 8 }}>
+                {([1, 2, 3] as ChromaLevel[]).map((lvl) => {
+                  const cfg = LEVELS[lvl];
+                  const selected = level === lvl;
+                  return (
+                    <button
+                      key={lvl}
+                      type="button"
+                      aria-pressed={selected}
+                      title={`${lvl} interval${lvl > 1 ? 's' : ''} a round`}
+                      onClick={() => setLevel(lvl)}
+                      style={{
+                        padding: '6px 16px',
+                        borderRadius: 8,
+                        border: `1.5px solid ${selected ? cfg.color : 'rgba(255,255,255,0.1)'}`,
+                        backgroundColor: selected
+                          ? `${cfg.color}1a`
+                          : 'transparent',
+                        color: selected ? cfg.color : 'rgba(255,255,255,0.45)',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        transition: 'all 0.18s ease',
+                        letterSpacing: 0.5,
+                      }}
+                    >
+                      {cfg.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {/* Name the intervals in words or by number */}
               <div
-                style={{
-                  padding: '6px 12px',
-                  borderRadius: 7,
-                  border: '2px solid #a78bfa',
-                  backgroundColor: 'rgba(167,139,250,0.12)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  gap: 2,
-                }}
+                role="group"
+                aria-label="Name intervals by"
+                style={{ display: 'flex', alignItems: 'center', gap: 8 }}
               >
                 <span
                   style={{
                     fontSize: 10,
-                    fontWeight: 700,
-                    color: '#ddd6fe',
+                    color: 'rgba(255,255,255,0.45)',
                     letterSpacing: 0.5,
                   }}
                 >
-                  Root
+                  Name them by
                 </span>
-                <span
-                  style={{
-                    fontSize: 8,
-                    color: 'rgba(221,214,254,0.7)',
-                  }}
-                >
-                  {chromaInterval(0).note}
-                </span>
+                {(
+                  [
+                    ['words', 'Words'],
+                    ['numbers', 'Numbers'],
+                  ] as [IntervalNaming, string][]
+                ).map(([value, text]) => {
+                  const selected = naming === value;
+                  return (
+                    <button
+                      key={value}
+                      type="button"
+                      aria-pressed={selected}
+                      title={
+                        value === 'numbers'
+                          ? 'Perfect 4th is 4, Minor 3rd ♭3, Tritone ♯4, Octave 8'
+                          : 'Perfect 4th, Minor 3rd, Tritone, Octave'
+                      }
+                      onClick={() => chooseNaming(value)}
+                      style={{
+                        padding: '4px 12px',
+                        borderRadius: 999,
+                        border: `1px solid ${selected ? '#a78bfa' : 'rgba(255,255,255,0.1)'}`,
+                        backgroundColor: selected
+                          ? 'rgba(167,139,250,0.14)'
+                          : 'transparent',
+                        color: selected ? '#ddd6fe' : 'rgba(255,255,255,0.45)',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        cursor: 'pointer',
+                        transition: 'all 0.18s ease',
+                      }}
+                    >
+                      {text}
+                    </button>
+                  );
+                })}
               </div>
-              {intervals.map((semitones, i) => {
-                return (
-                  <div
-                    key={i}
-                    style={{
-                      padding: '6px 12px',
-                      borderRadius: 7,
-                      border: '2px solid #f87171',
-                      backgroundColor: 'rgba(248,113,113,0.1)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      gap: 2,
-                    }}
-                  >
-                    <span
-                      style={{
-                        fontSize: 10,
-                        fontWeight: 700,
-                        color: '#fca5a5',
-                        letterSpacing: 0.5,
-                      }}
-                    >
-                      {intervalLabel(semitones, naming)}
-                    </span>
-                    <span
-                      style={{
-                        fontSize: 8,
-                        color: 'rgba(252,165,165,0.7)',
-                      }}
-                    >
-                      {chromaInterval(semitones).note}
-                    </span>
-                  </div>
-                );
-              })}
+
+              {/* Start button — held until the lead can play the round */}
+              <button
+                onClick={handleStart}
+                disabled={!audioReady}
+                style={{
+                  padding: '9px 36px',
+                  borderRadius: 10,
+                  border: '1.5px solid #a78bfa',
+                  backgroundColor: 'rgba(167,139,250,0.14)',
+                  color: '#ddd6fe',
+                  fontSize: 13,
+                  fontWeight: 700,
+                  cursor: audioReady ? 'pointer' : 'progress',
+                  opacity: audioReady ? 1 : 0.55,
+                  letterSpacing: 2,
+                  textTransform: 'uppercase',
+                  transition: 'all 0.18s ease',
+                }}
+                onMouseEnter={(e) => {
+                  if (!audioReady) return;
+                  (e.currentTarget as HTMLButtonElement).style.backgroundColor =
+                    'rgba(167,139,250,0.25)';
+                }}
+                onMouseLeave={(e) => {
+                  (e.currentTarget as HTMLButtonElement).style.backgroundColor =
+                    'rgba(167,139,250,0.14)';
+                }}
+              >
+                {audioReady ? 'Start' : 'Loading sounds…'}
+              </button>
             </div>
-            <button
-              onClick={handleReset}
+          )}
+
+          {/* ── Success screen ── */}
+          {phase === 'success' && (
+            <div
               style={{
-                marginTop: 4,
-                padding: '9px 28px',
-                borderRadius: 10,
-                border: '1.5px solid #f87171',
-                backgroundColor: 'rgba(248,113,113,0.1)',
-                color: '#fca5a5',
-                fontSize: 12,
-                fontWeight: 700,
-                cursor: 'pointer',
-                letterSpacing: 2,
-                textTransform: 'uppercase',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 12,
               }}
             >
-              Try Again
-            </button>
-          </div>
-        )}
+              <button
+                onClick={handleReset}
+                style={{
+                  padding: '9px 28px',
+                  borderRadius: 10,
+                  border: '1.5px solid #a78bfa',
+                  backgroundColor: 'rgba(167,139,250,0.14)',
+                  color: '#ddd6fe',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  letterSpacing: 2,
+                  textTransform: 'uppercase',
+                }}
+              >
+                Play Again
+              </button>
+            </div>
+          )}
 
-        {/* ── Interval buttons ── */}
-        <IntervalButtons
-          naming={naming}
-          onSelect={handleIntervalInput}
-          disabled={!isInputActive}
-        />
+          {/* ── Game over screen ── */}
+          {phase === 'game-over' && (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 12,
+                textAlign: 'center',
+              }}
+            >
+              <p
+                style={{
+                  fontSize: 12,
+                  color: '#f87171',
+                  fontWeight: 600,
+                  margin: 0,
+                }}
+              >
+                The intervals were:
+              </p>
+              <div
+                style={{
+                  display: 'flex',
+                  gap: 6,
+                  flexWrap: 'wrap',
+                  justifyContent: 'center',
+                }}
+              >
+                {/* Root tile — the starting note the intervals were measured from */}
+                <div
+                  style={{
+                    padding: '6px 12px',
+                    borderRadius: 7,
+                    border: '2px solid #a78bfa',
+                    backgroundColor: 'rgba(167,139,250,0.12)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    gap: 2,
+                  }}
+                >
+                  <span
+                    style={{
+                      fontSize: 10,
+                      fontWeight: 700,
+                      color: '#ddd6fe',
+                      letterSpacing: 0.5,
+                    }}
+                  >
+                    Root
+                  </span>
+                  <span
+                    style={{
+                      fontSize: 8,
+                      color: 'rgba(221,214,254,0.7)',
+                    }}
+                  >
+                    {chromaInterval(0).note}
+                  </span>
+                </div>
+                {intervals.map((semitones, i) => {
+                  return (
+                    <div
+                      key={i}
+                      style={{
+                        padding: '6px 12px',
+                        borderRadius: 7,
+                        border: '2px solid #f87171',
+                        backgroundColor: 'rgba(248,113,113,0.1)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        gap: 2,
+                      }}
+                    >
+                      <span
+                        style={{
+                          fontSize: 10,
+                          fontWeight: 700,
+                          color: '#fca5a5',
+                          letterSpacing: 0.5,
+                        }}
+                      >
+                        {intervalLabel(semitones, naming)}
+                      </span>
+                      <span
+                        style={{
+                          fontSize: 8,
+                          color: 'rgba(252,165,165,0.7)',
+                        }}
+                      >
+                        {chromaInterval(semitones).note}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <button
+                onClick={handleReset}
+                style={{
+                  marginTop: 4,
+                  padding: '9px 28px',
+                  borderRadius: 10,
+                  border: '1.5px solid #f87171',
+                  backgroundColor: 'rgba(248,113,113,0.1)',
+                  color: '#fca5a5',
+                  fontSize: 12,
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  letterSpacing: 2,
+                  textTransform: 'uppercase',
+                }}
+              >
+                Try Again
+              </button>
+            </div>
+          )}
+
+          {/* ── Interval buttons ── */}
+          <IntervalButtons
+            naming={naming}
+            onSelect={handleIntervalInput}
+            disabled={!isInputActive}
+          />
+        </div>
       </div>
     </div>
   );

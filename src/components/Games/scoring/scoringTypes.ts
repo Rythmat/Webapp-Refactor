@@ -31,9 +31,7 @@ export const DIFFICULTY_MULTIPLIERS: Record<number, number> = {
 export const BASE_XP: Record<string, number> = {
   chroma: 15,
   foli: 12,
-  boardChoice: 10,
-  chordConnection: 12,
-  chordPress: 15,
+  toneTrial: 12,
   majorArcanum: 20,
   constellations: 18,
   grooveLab: 20,

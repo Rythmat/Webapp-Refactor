@@ -3,10 +3,11 @@ import { persist } from 'zustand/middleware';
 import { useLearnInstrument } from '@/features/learn/useInstrumentStore';
 
 // ── Arcade instrument ──────────────────────────────────────────────────────
-// What the chord games (Board Choice, Chord Press, Chord Connection) are
-// played on: the piano's keyboard or the guitar's neck. One choice for all
-// of them, made on any of their start screens, and kept on this device. A
-// player who hasn't chosen yet starts on guitar when Learn is open on guitar.
+// What Tone Trial's chord challenges (Board Choice, Chord Press, Chord
+// Connection) are played on: the piano's keyboard or the guitar's neck.
+// Chosen on its start screen and kept on this device (under the key the
+// three separate games shared). A player who hasn't chosen yet starts on
+// guitar when Learn is open on guitar.
 
 export type ArcadeInstrument = 'piano' | 'guitar';
 
@@ -48,7 +49,7 @@ export const useArcadeInstrumentStore = create<ArcadeInstrumentState>()(
   ),
 );
 
-/** The chord games' instrument, and the setter their start screens call. */
+/** Tone Trial's instrument, and the setter its start screen calls. */
 export function useArcadeInstrument(): [
   ArcadeInstrument,
   (instrument: ArcadeInstrument) => void,

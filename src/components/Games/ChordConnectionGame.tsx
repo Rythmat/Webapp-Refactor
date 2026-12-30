@@ -14,10 +14,6 @@ import {
   OCTAVE_HEIGHT,
   OCTAVE_WIDTH,
 } from '@/components/PianoKeyboard/useExpandedRange';
-import {
-  FRETBOARD_HEIGHT_UNITS,
-  fretboardWidthUnits,
-} from '@/components/guitar/Fretboard';
 import type { PlaybackEvent } from '@/contexts/PlaybackContext/helpers';
 import {
   formatNoteName,
@@ -28,11 +24,9 @@ import {
   useChordNotation,
   type ChordNotation,
 } from '@/lib/chordNotation';
-import { ArcadeGameHeader } from './ArcadeGameHeader';
-import { ArcadeStartScreen } from './ArcadeStartScreen';
-import { GuitarChordBoard } from './GuitarChordBoard';
-import { useArcadeInstrument } from './arcadeInstrument';
-import { GAME_BOARD_FRETS, guitarVoicing } from './guitarVoicings';
+
+// The lesson game. The Arcade plays it as one of Tone Trial's activities
+// (ToneTrial/ChordConnectionTrial), on piano or guitar, from createRound.
 
 type ChordType = 'maj' | 'min' | 'dim' | 'aug' | '7' | 'maj7' | 'min7';
 
@@ -41,13 +35,13 @@ type ChordSpec = {
   type: ChordType;
 };
 
-type MatchColumnItem = {
+export type MatchColumnItem = {
   id: string;
   spec: ChordSpec;
   label: string;
 };
 
-type KeyboardOption = {
+export type KeyboardOption = {
   id: string;
   spec: ChordSpec;
   midi: number[];
@@ -87,9 +81,9 @@ function rootName(rootPc: number) {
   return formatNoteName(MIDI_ROOT_TO_KEY[((rootPc % 12) + 12) % 12]);
 }
 
-const DEFAULT_CHORD_POOL: ChordType[] = ['maj', 'min', 'dim', 'aug'];
+export const DEFAULT_CHORD_POOL: ChordType[] = ['maj', 'min', 'dim', 'aug'];
 
-const CONNECTION_COLORS = {
+export const CONNECTION_COLORS = {
   idle: '#a78bfa',
   correct: '#22c55e',
   incorrect: '#f87171',
@@ -102,7 +96,7 @@ type CreateRoundArgs = {
   pairs?: number;
 };
 
-type RoundState = {
+export type RoundState = {
   chords: MatchColumnItem[];
   keyboards: KeyboardOption[];
 };
@@ -139,7 +133,7 @@ export function chordName(rootPc: number, type: ChordType) {
  * name, and so does Roman: it needs a key and this game has none. Display
  * only — matching goes by chordSignature.
  */
-function displayChordName(
+export function displayChordName(
   { rootPc, type }: ChordSpec,
   label: string,
   notation: ChordNotation,
@@ -160,7 +154,8 @@ function randomChordSpec(chordPool: ChordType[]): ChordSpec {
   };
 }
 
-function chordSignature({ rootPc, type }: ChordSpec) {
+/** A chord's identity: matching goes by it. */
+export function chordSignature({ rootPc, type }: ChordSpec) {
   return `${rootPc}:${type}`;
 }
 
@@ -189,7 +184,8 @@ function toPlaybackEvents(
   }));
 }
 
-function createRound({
+/** One puzzle: `pairs` chord names, and their boards shuffled. */
+export function createRound({
   chordPool,
   baseOctaveRoot,
   preferredChord,
@@ -269,16 +265,8 @@ const BTN_OUTLINE: React.CSSProperties = {
 // Every keyboard renders exactly two octaves, so its footprint is fixed. The
 // chord-name buttons are sized to match this so both columns line up 1:1.
 const KEYBOARD_OCTAVES = 2;
-const KEYBOARD_WIDTH = OCTAVE_WIDTH * KEYBOARD_OCTAVES;
-const KEYBOARD_HEIGHT = OCTAVE_HEIGHT;
-// On guitar, each board is a neck GAME_BOARD_FRETS frets long, as tall as a
-// keyboard; the widest window (five frets up the neck) sets every box's width.
-const GUITAR_BOARD_HEIGHT = KEYBOARD_HEIGHT;
-const GUITAR_BOARD_WIDTH = Math.ceil(
-  (GUITAR_BOARD_HEIGHT *
-    fretboardWidthUnits({ min: 1, max: GAME_BOARD_FRETS })) /
-    FRETBOARD_HEIGHT_UNITS,
-);
+export const KEYBOARD_WIDTH = OCTAVE_WIDTH * KEYBOARD_OCTAVES;
+export const KEYBOARD_HEIGHT = OCTAVE_HEIGHT;
 
 // ── Component ──────────────────────────────────────────────────────────────
 
@@ -289,7 +277,6 @@ export type ChordConnectionGameProps = {
   pairs?: number;
   initialChord?: ChordSpec;
   className?: string;
-  arcade?: boolean;
   onComplete?: (result: { success: boolean }) => void;
   onCorrect?: () => void;
   onWrong?: () => void;
@@ -302,7 +289,6 @@ export function ChordConnectionGame({
   pairs = 4,
   initialChord,
   className,
-  arcade,
   onComplete,
   onCorrect,
   onWrong,
@@ -312,13 +298,6 @@ export function ChordConnectionGame({
     ? `${initialChord.rootPc}:${initialChord.type}`
     : 'none';
   const notation = useChordNotation();
-
-  // The arcade asks first (its start screen); a lesson plays on the piano.
-  const [arcadeInstrument, setArcadeInstrument] = useArcadeInstrument();
-  const guitar = Boolean(arcade) && arcadeInstrument === 'guitar';
-  const [started, setStarted] = useState(!arcade);
-  const boardWidth = guitar ? GUITAR_BOARD_WIDTH : KEYBOARD_WIDTH;
-  const boardHeight = guitar ? GUITAR_BOARD_HEIGHT : KEYBOARD_HEIGHT;
 
   const [round, setRound] = useState<RoundState>(() =>
     createRound({
@@ -333,24 +312,6 @@ export function ChordConnectionGame({
   const [activeKeyboard, setActiveKeyboard] = useState<string | null>(null);
   const [lines, setLines] = useState<ConnectorLine[]>([]);
   const [submitted, setSubmitted] = useState(false);
-
-  // On guitar, each board's chord on the neck, found once per round.
-  const voicings = useMemo(
-    () =>
-      guitar
-        ? new Map(
-            round.keyboards.map((item) => [
-              item.id,
-              guitarVoicing({
-                pcs: item.midi,
-                rootPc: item.spec.rootPc,
-                type: item.spec.type,
-              }),
-            ]),
-          )
-        : null,
-    [guitar, round],
-  );
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const chordRefs = useRef<Record<string, HTMLButtonElement | null>>({});
@@ -621,8 +582,8 @@ export function ChordConnectionGame({
         onClick={() => handleChordClick(item.id)}
         disabled={isComplete}
         style={{
-          width: boardWidth,
-          height: boardHeight,
+          width: KEYBOARD_WIDTH,
+          height: KEYBOARD_HEIGHT,
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -707,29 +668,13 @@ export function ChordConnectionGame({
           width: 'fit-content',
         }}
       >
-        {guitar ? (
-          <div
-            style={{
-              pointerEvents: 'none',
-              width: GUITAR_BOARD_WIDTH,
-              height: GUITAR_BOARD_HEIGHT,
-            }}
-          >
-            <GuitarChordBoard
-              notes={voicings?.get(item.id) ?? null}
-              color={color}
-              height={GUITAR_BOARD_HEIGHT}
-            />
-          </div>
-        ) : (
-          <div style={{ pointerEvents: 'none' }}>
-            <PianoKeyboard
-              startC={startOctave}
-              endC={endOctave}
-              playingNotes={playingNotes}
-            />
-          </div>
-        )}
+        <div style={{ pointerEvents: 'none' }}>
+          <PianoKeyboard
+            startC={startOctave}
+            endC={endOctave}
+            playingNotes={playingNotes}
+          />
+        </div>
       </button>
     );
   };
@@ -787,7 +732,7 @@ export function ChordConnectionGame({
         }}
       >
         <h3 style={columnLabelStyle}>Chords</h3>
-        <h3 style={columnLabelStyle}>{guitar ? 'Fretboards' : 'Keyboards'}</h3>
+        <h3 style={columnLabelStyle}>Keyboards</h3>
         {round.chords.map((chordItem, idx) => {
           const keyboardItem = round.keyboards[idx];
           return (
@@ -800,72 +745,6 @@ export function ChordConnectionGame({
       </div>
     </div>
   );
-
-  if (arcade) {
-    return (
-      <div
-        className={className}
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100%',
-          width: '100%',
-          minHeight: 0,
-        }}
-      >
-        <ArcadeGameHeader
-          title="Chord Connection"
-          stats={[
-            {
-              label: 'Matches',
-              value: `${connections.length}/${round.chords.length}`,
-            },
-            {
-              label: 'Accuracy',
-              value: accuracy !== null ? `${accuracy}%` : '—',
-            },
-          ]}
-        />
-
-        {started ? (
-          <div style={{ flex: '1 1 0%', minHeight: 0, overflowY: 'auto' }}>
-            {/* Connection area */}
-            {connectionArea}
-
-            {/* Footer */}
-            <div
-              style={{
-                marginTop: 24,
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                gap: 14,
-              }}
-            >
-              {connectionSummary && (
-                <div style={{ textAlign: 'center' }}>{connectionSummary}</div>
-              )}
-              <div style={{ display: 'flex', gap: 10 }}>
-                {clearLinesButton}
-                {continueButton}
-              </div>
-            </div>
-          </div>
-        ) : (
-          <ArcadeStartScreen
-            instrument={arcadeInstrument}
-            onInstrumentChange={setArcadeInstrument}
-            prompt={
-              arcadeInstrument === 'guitar'
-                ? 'Match each chord name to its fretboard'
-                : 'Match each chord name to its keyboard'
-            }
-            onStart={() => setStarted(true)}
-          />
-        )}
-      </div>
-    );
-  }
 
   return (
     <div className={className}>

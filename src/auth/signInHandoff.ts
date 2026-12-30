@@ -2,6 +2,10 @@ import { APP_ORIGIN, isMarketingHost } from '@/constants/hosts';
 import { AuthRoutes } from '@/constants/routes';
 import type { TicketAttempt } from './passwordLogin';
 import type { PendingSignupProfile } from './passwordSignup';
+import {
+  readPendingStudentSignup,
+  type PendingStudentSignup,
+} from './studentSignup';
 
 /**
  * Carries a sign-in started on the marketing host (musicatlas.io) over to the
@@ -17,7 +21,8 @@ import type { PendingSignupProfile } from './passwordSignup';
  * `app.musicatlas.io/auth/sign-in#sign_in=<json>&t=<ms>`, and the sign-in
  * page there starts the same redirect (AuthContext.continueSignInHandoff),
  * taking over what the popup's tab was holding for it: the ticket sign-in
- * it's finishing and a sign-up's profile.
+ * it's finishing and a sign-up's profile (or a student sign-up's class code
+ * and username).
  *
  * Handled like the One Tap hint (hintHandoff.ts): the payload rides in the
  * fragment, so it never reaches a server log or a Referer header, the page
@@ -46,6 +51,8 @@ export type SignInHandoff = {
   attempt?: TicketAttempt;
   /** A sign-up's profile, saved once the new account is signed in. */
   signupProfile?: PendingSignupProfile;
+  /** A student sign-up's class code and username (see studentSignup.ts). */
+  studentSignup?: PendingStudentSignup;
 };
 
 const HANDOFF_PARAM = 'sign_in';
@@ -218,6 +225,12 @@ export const readSignInHandoff = (
     const profile = readProfile(raw.signupProfile);
     if (!profile) return null;
     handoff.signupProfile = profile;
+  }
+
+  if (raw.studentSignup !== undefined) {
+    const studentSignup = readPendingStudentSignup(raw.studentSignup);
+    if (!studentSignup) return null;
+    handoff.studentSignup = studentSignup;
   }
   return handoff;
 };

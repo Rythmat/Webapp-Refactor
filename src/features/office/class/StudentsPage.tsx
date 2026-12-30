@@ -132,7 +132,7 @@ export const StudentsPage = () => {
           </MicroLabel>
           <h1 className={OFFICE_PAGE_TITLE}>Students</h1>
         </div>
-        {classroom?.code && (
+        {classroom && canManage && (
           <Button
             variant="primary"
             size="lg"
@@ -204,11 +204,11 @@ export const StudentsPage = () => {
             }
             description={
               shown === 'active' && !q
-                ? 'Share the join code and students appear here as they join.'
+                ? 'Make a class code and students appear here as they join with it.'
                 : undefined
             }
             actions={
-              shown === 'active' && !q && classroom?.code ? (
+              shown === 'active' && !q && classroom && canManage ? (
                 <Button
                   variant="primary"
                   size="lg"
@@ -294,10 +294,10 @@ export const StudentsPage = () => {
         )}
       </section>
 
-      {classroom?.code && (
+      {classroom && (
         <InviteStudentDialog
           classroomId={cid}
-          classroomCode={classroom.code}
+          canManage={canManage}
           isOpen={inviteOpen}
           onOpenChange={setInviteOpen}
         />

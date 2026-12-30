@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { useParams } from 'react-router-dom';
-import { useClassroom } from '@/hooks/data';
+import { useClassCode } from '@/hooks/data';
 import { PHASES } from '../phases';
 import { usePublishedDays } from '../publish/usePublishedDays';
 import { useSanitizedPublishedDay } from '../publish/useRuleOneReadGuard';
@@ -33,7 +33,9 @@ export const ProjectorPage = () => {
   );
   // The class's join code, for the waiting screens: it's what a student
   // types to join the class, so it belongs on the wall (no student data).
-  const { data: classroom } = useClassroom(cid);
+  // Codes last 10 minutes and the teacher makes them from another screen,
+  // so this one checks for a new code every so often and drops it on expiry.
+  const { live } = useClassCode(cid, { poll: true });
 
   return (
     <>
@@ -42,7 +44,7 @@ export const ProjectorPage = () => {
         sessionId={sid}
         state={state}
         clock={clock}
-        joinCode={classroom?.code}
+        joinCode={live?.code}
       />
       {/* NO SILENT MOCKS. A healthy projected board stays chrome-free; a
           practice or dropped session is unmissable from the back of the room. */}

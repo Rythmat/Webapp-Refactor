@@ -1,7 +1,6 @@
-import { ChevronRight, Copy, Settings, UserPlus } from 'lucide-react';
+import { ChevronRight, Settings, UserPlus } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
-import { toast } from 'sonner';
 import { useCountryFeatures } from '@/components/ClassroomLayout/globe/RegionPolygonThumb';
 import { SHELF_ITEM, Shelf } from '@/components/explore/Shelf';
 import { MicroLabel } from '@/components/kit';
@@ -9,6 +8,7 @@ import { cn } from '@/components/utilities';
 import { TeacherRoutes } from '@/constants/routes';
 import { Button } from '@/daw/ui/Button';
 import { useSongsReady } from '@/features/classroom/plan/useSongsReady';
+import { ClassCodeControl } from '@/features/teacher/components/ClassCodeControl';
 import { InviteStudentDialog } from '@/features/teacher/components/InviteStudentDialog';
 import {
   useCanManageClassroom,
@@ -33,15 +33,6 @@ import { ClassSettings } from './ClassSettings';
 
 const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const copyCode = async (code: string) => {
-  try {
-    await navigator.clipboard.writeText(code);
-    toast.success(`Copied join code ${code}`);
-  } catch {
-    toast.error('Could not copy — clipboard blocked');
-  }
-};
-
 /** The hairline bento of the console's StatStrip, in the Office's terms. */
 const Stats = ({ stats }: { stats: { label: string; value: number }[] }) => (
   <dl className="grid grid-cols-2 gap-px overflow-hidden rounded-[1.25rem] border border-white/[0.06] bg-white/[0.06] lg:grid-cols-4">
@@ -62,9 +53,10 @@ const Stats = ({ stats }: { stats: { label: string; value: number }[] }) => (
 );
 
 /**
- * A class's Overview (owner, 2026-11-09): who it is (cover, name, join
+ * A class's Overview (owner, 2026-11-09): who it is (cover, name, class
  * code, invite, settings), its numbers, its next lesson, what's waiting,
- * its week, and its recent sessions.
+ * its week, and its recent sessions. The class code is temporary (December
+ * 2026): "Create Classroom Code" makes one for 10 minutes (ClassCodeControl).
  */
 export const ClassOverviewPage = () => {
   const { classroomId = '' } = useParams<{ classroomId: string }>();
@@ -111,24 +103,13 @@ export const ClassOverviewPage = () => {
             </p>
           )}
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {classroom?.code && (
-            <Button
-              size="lg"
-              onClick={() => void copyCode(classroom.code)}
-              aria-label={`Copy join code ${classroom.code}`}
-            >
-              <span className="font-normal text-daw-text-3">Code</span>
-              <span className="tracking-[0.12em]">{classroom.code}</span>
-              <Copy aria-hidden />
-            </Button>
+        <div className="flex flex-wrap items-start gap-2">
+          {/* The class code students join with: made here, live 10 minutes. */}
+          {classroom && (
+            <ClassCodeControl classroomId={classroomId} canManage={canManage} />
           )}
-          {classroom?.code && (
-            <Button
-              variant="primary"
-              size="lg"
-              onClick={() => setInviteOpen(true)}
-            >
+          {classroom && canManage && (
+            <Button size="lg" onClick={() => setInviteOpen(true)}>
               <UserPlus aria-hidden />
               Invite
             </Button>
@@ -236,10 +217,10 @@ export const ClassOverviewPage = () => {
         </Shelf>
       )}
 
-      {classroom?.code && (
+      {classroom && (
         <InviteStudentDialog
           classroomId={classroomId}
-          classroomCode={classroom.code}
+          canManage={canManage}
           isOpen={inviteOpen}
           onOpenChange={setInviteOpen}
         />

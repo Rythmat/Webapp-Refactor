@@ -11,6 +11,8 @@ import {
   formatNoteName,
   MIDI_ROOT_TO_KEY,
 } from '@/curriculum/engine/genreGeneration/enharmonicEngine';
+import { TempoControl } from '@/daw/shell/song/TempoControl';
+import { PILL_ZONE } from '@/daw/ui/Pill';
 import {
   formatChord,
   useChordNotation,
@@ -29,7 +31,13 @@ const GUITAR_BOARD_HEIGHT = 160;
 const BEAT_REWARD = 4;
 const BEAT_PENALTY = 4;
 const COUNT_IN_BEATS = 4;
-const BPM_OPTIONS = [60, 70, 80, 90, 100, 110, 120];
+/**
+ * The tempos the game plays at: the Studio's tempo control, dragged or typed
+ * (owner, 2026-12-29), over the range its seven presets used to cover. The
+ * tempo is also each correct answer's points.
+ */
+const MIN_BPM = 60;
+const MAX_BPM = 120;
 const DEFAULT_BPM = 100;
 
 export type ChordType = 'maj' | 'min' | 'dim' | 'aug' | '7' | 'maj7' | 'min7';
@@ -707,38 +715,14 @@ export function BoardChoiceGame({
         >
           Tempo — {bpm} pts per correct
         </span>
-        <div
-          style={{
-            display: 'flex',
-            gap: 6,
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-          }}
-        >
-          {BPM_OPTIONS.map((b) => (
-            <button
-              key={b}
-              type="button"
-              onClick={() => setBpm(b)}
-              style={{
-                ...BTN,
-                fontSize: 11,
-                padding: '6px 12px',
-                minWidth: 48,
-                backgroundColor:
-                  b === bpm
-                    ? 'rgba(255,255,255,0.12)'
-                    : 'rgba(255,255,255,0.05)',
-                borderColor:
-                  b === bpm
-                    ? 'rgba(255,255,255,0.25)'
-                    : 'rgba(255,255,255,0.10)',
-              }}
-            >
-              {b}
-            </button>
-          ))}
-        </div>
+        {/* The Studio's own tempo control, in the pill it sits in there. */}
+        <TempoControl
+          value={bpm}
+          min={MIN_BPM}
+          max={MAX_BPM}
+          onSet={setBpm}
+          className={PILL_ZONE}
+        />
       </div>
     </>
   );

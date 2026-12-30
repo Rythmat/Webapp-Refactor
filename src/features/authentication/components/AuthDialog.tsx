@@ -11,11 +11,13 @@ import {
 import { isMarketingHost } from '@/constants/hosts';
 import { SignInForm } from './SignInForm';
 import { SignUpForm } from './SignUpForm';
+import { StudentSignUpForm } from './StudentSignUpForm';
 import { AuthDialogContext, type AuthDialogMode } from './authDialogContext';
 
 const TITLES: Record<AuthDialogMode, string> = {
   'sign-in': 'Log in to Music Atlas',
   'sign-up': 'Join Music Atlas for free',
+  'student-sign-up': 'Join your class on Music Atlas',
 };
 
 /**
@@ -94,7 +96,19 @@ const AuthDialog = ({
           >
             <DialogTitle className="sr-only">{TITLES[shown]}</DialogTitle>
             {shown === 'sign-up' ? (
-              <SignUpForm popup={{ onSwitch: () => switchTo('sign-in') }} />
+              <SignUpForm
+                popup={{
+                  onSwitch: () => switchTo('sign-in'),
+                  onStudent: () => switchTo('student-sign-up'),
+                }}
+              />
+            ) : shown === 'student-sign-up' ? (
+              <StudentSignUpForm
+                popup={{
+                  onSignUp: () => switchTo('sign-up'),
+                  onSignIn: () => switchTo('sign-in'),
+                }}
+              />
             ) : (
               <SignInForm popup={{ onSwitch: () => switchTo('sign-up') }} />
             )}

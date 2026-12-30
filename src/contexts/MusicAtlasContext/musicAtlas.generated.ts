@@ -493,6 +493,7 @@ export type GetClassroomsByIdAssignmentsData = {
 
 export interface GetClassroomsByIdData {
   code: string;
+  codeExpiresAt: (Date) | null;
   description?: string | null;
   id: string;
   name: string;
@@ -1511,6 +1512,11 @@ export interface PostClassroomsByIdSessionsData {
 export interface PostClassroomsByIdSessionsPayload {
   mode?: 'teacher_paced' | 'student_paced';
   publishedDayId: string;
+}
+
+export interface PostClassroomsByIdCodeData {
+  code: string;
+  expiresAt: Date;
 }
 
 export interface PostClassroomsByIdTeachersData {
@@ -3398,6 +3404,23 @@ export namespace Classrooms {
     export type RequestBody = PostClassroomsByIdSessionsBySessionIdResponsesPayload;
     export type RequestHeaders = {};
     export type ResponseBody = PostClassroomsByIdSessionsBySessionIdResponsesData;
+  }
+
+  /**
+   * No description
+   * @tags Classrooms
+   * @name PostClassroomsByIdCode
+   * @request POST:/classrooms/{id}/code
+   * @response `200` `PostClassroomsByIdCodeData`
+   */
+  export namespace PostClassroomsByIdCode {
+    export type RequestParams = {
+      id: string;
+    };
+    export type RequestQuery = {};
+    export type RequestBody = never;
+    export type RequestHeaders = {};
+    export type ResponseBody = PostClassroomsByIdCodeData;
   }
 
   /**
@@ -6649,11 +6672,27 @@ export class Api<SecurityDataType extends unknown> {
      * No description
      *
      * @tags Classrooms
+     * @name PostClassroomsByIdCode
+     * @request POST:/classrooms/{id}/code
+     * @response `200` `PostClassroomsByIdCodeData`
+     */
+    postClassroomsByIdCode: (id: string, params: RequestParams = {}) =>
+      this.http.request<PostClassroomsByIdCodeData, any>({
+        path: `/classrooms/${id}/code`,
+        method: 'POST',
+        format: 'json',
+        ...params,
+      }),
+
+    /**
+     * No description
+     *
+     * @tags Classrooms
      * @name PostClassroomsByIdTeachers
      * @request POST:/classrooms/{id}/teachers
      * @response `200` `PostClassroomsByIdTeachersData`
      */
-    postClassroomsByIdTeachers: (id: string, data: PostClassroomsByIdTeachersPayload, params: RequestParams = {}) =>
+    postClassroomsByIdTeachers:(id: string, data: PostClassroomsByIdTeachersPayload, params: RequestParams = {}) =>
       this.http.request<PostClassroomsByIdTeachersData, any>({
         path: `/classrooms/${id}/teachers`,
         method: 'POST',

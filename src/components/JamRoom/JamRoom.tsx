@@ -39,7 +39,7 @@ import {
   initJamSynth,
   jamProgramChange,
   getLocalChannel,
-  disposeJamSynth,
+  silenceJamSynth,
 } from './jamSoundFont';
 import {
   JAM_PIANO_START,
@@ -158,7 +158,7 @@ function JamRoomInner() {
       })
       .catch((err) => console.warn('[JamRoom] SoundFont init failed:', err));
     return () => {
-      disposeJamSynth();
+      silenceJamSynth();
     };
   }, []);
 

@@ -5,9 +5,9 @@ import { AuthPage } from '@/contexts/AuthContext';
 import { AuthLayout } from '@/layouts/AuthLayout';
 import { AuthCallbackPage } from './AuthCallbackPage';
 import { SignInPage } from './SignInPage';
-import { StudentRegistrationPage } from './StudentRegistrationPage';
 import { TeacherRegistrationPage } from './TeacherRegistrationPage';
 import { SignUpForm } from './components/SignUpForm';
+import { StudentSignUpForm } from './components/StudentSignUpForm';
 
 export const authPages = () => {
   return {
@@ -33,8 +33,10 @@ export const authPages = () => {
         element: <AuthCallbackPage />,
       },
       {
+        // "I am a student", and the join links (Invite students, its QR
+        // code) with `?code=`: a class code, then a username and password.
         path: AuthRoutes.signUpAsStudent.definition,
-        element: <StudentRegistrationPage />,
+        element: <StudentSignUpForm />,
       },
       {
         path: AuthRoutes.signUpAsTeacher.definition,

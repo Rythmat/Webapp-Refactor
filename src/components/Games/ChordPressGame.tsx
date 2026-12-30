@@ -1,10 +1,7 @@
 /* eslint-disable react/jsx-sort-props */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { v4 as uuidv4 } from 'uuid';
-import { startTone } from '@/audio/core/toneBridge';
 import { PianoKeyboard } from '@/components/PianoKeyboard';
-import { Fretboard } from '@/components/guitar';
-import type { FretMarker } from '@/components/guitar/types';
 import type { PlaybackEvent } from '@/contexts/PlaybackContext/helpers';
 import {
   buildSpellingMap,
@@ -12,39 +9,32 @@ import {
   MIDI_ROOT_TO_KEY,
   spellChord,
 } from '@/curriculum/engine/genreGeneration/enharmonicEngine';
-import { useInstrumentStore } from '@/features/learn/useInstrumentStore';
 import type { MidiNoteEvent } from '@/hooks/music/useMidiInput';
 import { useOptionalLearnInputStable } from '@/learn/context/LearnInputContext';
 import { formatChord, useChordNotation } from '@/lib/chordNotation';
-import { midiAt } from '@/lib/guitar/fretboard';
-import type { FretPosition } from '@/lib/guitar/types';
-import { ArcadeGameHeader } from './ArcadeGameHeader';
-import { ArcadeStartScreen } from './ArcadeStartScreen';
-import { useArcadeInstrument } from './arcadeInstrument';
 import { playGrandPianoNote } from './chordPressAudio';
-import { useArcadeGuitarVoice } from './useArcadeGuitarVoice';
 import { useGameAudio, type GameAudioEngine } from './useGameAudio';
+
+// The lesson game. The Arcade plays it as one of Tone Trial's activities
+// (ToneTrial/ChordPressTrial), on piano or guitar, from the helpers below.
 
 // Clicking a key sounds through the shared PianoKeyboard's Tone sampler, while
 // the computer-keyboard bindings play the jam synth — so both have to be up
 // before the keyboard is worth touching. Hoisted so the warm-up effect isn't
 // restarted by a new array each render.
-const CHORD_PRESS_ENGINES: GameAudioEngine[] = ['piano-sampler', 'jam-synth'];
-// On guitar the neck plays the Learn guitar's own voice (useArcadeGuitarVoice).
-const NO_ENGINES: GameAudioEngine[] = [];
+export const CHORD_PRESS_ENGINES: GameAudioEngine[] = [
+  'piano-sampler',
+  'jam-synth',
+];
 
-/** The guitar's neck, nut to twelfth fret: every note in every octave. */
-const GUITAR_WINDOW = { min: 0, max: 12 };
-const GUITAR_BOARD_HEIGHT = 180;
-
-type ChordType = 'maj' | 'min' | 'dim' | 'aug' | '7' | 'maj7' | 'min7';
+export type ChordType = 'maj' | 'min' | 'dim' | 'aug' | '7' | 'maj7' | 'min7';
 
 type KeyboardBinding = {
   key: string;
   offset: number;
 };
 
-const CHORD_INTERVALS: Record<ChordType, number[]> = {
+export const CHORD_INTERVALS: Record<ChordType, number[]> = {
   maj: [0, 4, 7],
   min: [0, 3, 7],
   dim: [0, 3, 6],
@@ -77,9 +67,11 @@ export function noteNamer(rootPc: number, intervals: number[] | null) {
   return (value: number) => names.get(value) ?? rootName(value);
 }
 
-const DEFAULT_CHORD_POOL: ChordType[] = ['maj', 'min', 'dim', 'aug'];
+export const DEFAULT_CHORD_POOL: ChordType[] = ['maj', 'min', 'dim', 'aug'];
 
-const KEYBOARD_BINDINGS: KeyboardBinding[] = [
+/** The computer keys that play the piano: a row of white keys, the row
+ *  above for the black ones, C to B from the keyboard's base octave. */
+export const KEYBOARD_BINDINGS: KeyboardBinding[] = [
   { key: 'a', offset: 0 },
   { key: 'w', offset: 1 },
   { key: 's', offset: 2 },
@@ -94,23 +86,24 @@ const KEYBOARD_BINDINGS: KeyboardBinding[] = [
   { key: 'j', offset: 11 },
 ];
 
-function pc(note: number) {
+export function pc(note: number) {
   return ((note % 12) + 12) % 12;
 }
 
-function uniquePitchClasses(notes: number[]): number[] {
+export function uniquePitchClasses(notes: number[]): number[] {
   const s = new Set(notes.map(pc));
   return [...s].sort((a, b) => a - b);
 }
 
-function equalPitchClassSets(a: number[], b: number[]) {
+/** The answer's check: the same notes, in any octave. */
+export function equalPitchClassSets(a: number[], b: number[]) {
   const aa = uniquePitchClasses(a);
   const bb = uniquePitchClasses(b);
   if (aa.length !== bb.length) return false;
   return aa.every((v, i) => v === bb[i]);
 }
 
-function buildChord(rootMidi: number, type: ChordType): number[] {
+export function buildChord(rootMidi: number, type: ChordType): number[] {
   return CHORD_INTERVALS[type].map((interval) => rootMidi + interval);
 }
 
@@ -152,7 +145,7 @@ export function jazzChordName(rootPc: number, type: ChordType) {
   return formatChord({ root: pc(rootPc), quality: type }, 'jazz');
 }
 
-function toEvents(midi: number[], color?: string): PlaybackEvent[] {
+export function toEvents(midi: number[], color?: string): PlaybackEvent[] {
   const now = Date.now();
   return midi.map((value) => ({
     id: `selected-${value}`,
@@ -191,7 +184,6 @@ const BTN_OUTLINE: React.CSSProperties = {
 // ── Component ──────────────────────────────────────────────────────────────
 
 export type ChordPressGameProps = {
-  arcade?: boolean;
   startC?: number;
   endC?: number;
   chordPool?: ChordType[];
@@ -209,7 +201,6 @@ export type ChordPressGameProps = {
 };
 
 export function ChordPressGame({
-  arcade,
   startC = 3,
   endC = 5,
   chordPool = DEFAULT_CHORD_POOL,
@@ -227,24 +218,9 @@ export function ChordPressGame({
 }: ChordPressGameProps) {
   const baseOctaveRoot = 60; // middle C
 
-  // The arcade asks first (its start screen); a lesson plays on the piano.
-  const [arcadeInstrument, setArcadeInstrument] = useArcadeInstrument();
-  const guitar = Boolean(arcade) && arcadeInstrument === 'guitar';
-  const [started, setStarted] = useState(!arcade);
-  const leftHanded = useInstrumentStore((s) => s.leftHanded);
-
-  // The piano's engines start loading with the first render; the keyboard
-  // stays covered until they can sound, so a player never presses keys in
-  // silence. The guitar's voice loads from the Start click.
-  const { ready: pianoReady } = useGameAudio(
-    guitar ? NO_ENGINES : CHORD_PRESS_ENGINES,
-  );
-  const {
-    ready: guitarReady,
-    load: loadGuitar,
-    pluck: pluckGuitar,
-  } = useArcadeGuitarVoice();
-  const audioReady = guitar ? guitarReady : pianoReady;
+  // The engines start loading with the first render; the keyboard stays
+  // covered until they can sound, so a player never presses keys in silence.
+  const { ready: audioReady } = useGameAudio(CHORD_PRESS_ENGINES);
 
   const playNote = playGrandPianoNote;
   const pressedKeysRef = useRef<Set<string>>(new Set());
@@ -252,8 +228,6 @@ export function ChordPressGame({
   const [seed] = useState(uuidv4());
   const [submitted, setSubmitted] = useState(false);
   const [selected, setSelected] = useState<number[]>([]);
-  // On guitar: the fretted spots, one per string, as a hand holds a chord.
-  const [frets, setFrets] = useState<FretPosition[]>([]);
   const [checked, setChecked] = useState(false);
   const [current, setCurrent] = useState<{ rootPc: number; type: ChordType }>(
     () =>
@@ -290,28 +264,21 @@ export function ChordPressGame({
     return buildChord(rootMidi, current.type);
   }, [current, targetNotes]);
 
-  // What's being played, as pitches, on either instrument.
-  const selectedNotes = useMemo(
-    () => (guitar ? frets.map((p) => midiAt(p.string, p.fret)) : selected),
-    [frets, guitar, selected],
-  );
-
   const isCorrect = useMemo(
-    () => equalPitchClassSets(selectedNotes, targetMidi),
-    [selectedNotes, targetMidi],
+    () => equalPitchClassSets(selected, targetMidi),
+    [selected, targetMidi],
   );
 
   const missingAndExtra = useMemo(() => {
-    const sel = uniquePitchClasses(selectedNotes);
+    const sel = uniquePitchClasses(selected);
     const tgt = uniquePitchClasses(targetMidi);
     const missing = tgt.filter((value) => !sel.includes(value));
     const extra = sel.filter((value) => !tgt.includes(value));
     return { missing, extra };
-  }, [selectedNotes, targetMidi]);
+  }, [selected, targetMidi]);
 
   const resetSelection = useCallback(() => {
     setSelected([]);
-    setFrets([]);
     setChecked(false);
     pressedKeysRef.current.clear();
     setSubmitted(false);
@@ -364,25 +331,6 @@ export function ChordPressGame({
     [checked, isCorrect],
   );
 
-  /**
-   * Fret a spot, or lift the finger off it. A string holds one note, so
-   * fretting another spot on a string moves the finger there.
-   */
-  const toggleFret = useCallback(
-    (position: FretPosition) => {
-      if (checked && isCorrect) return;
-      const held = frets.find((p) => p.string === position.string);
-      const others = frets.filter((p) => p.string !== position.string);
-      if (held?.fret === position.fret) {
-        setFrets(others);
-        return;
-      }
-      pluckGuitar(position);
-      setFrets([...others, position]);
-    },
-    [checked, frets, isCorrect, pluckGuitar],
-  );
-
   const onMidiInput = useCallback(
     (event: MidiNoteEvent) => {
       toggleNote(event.number);
@@ -394,14 +342,12 @@ export function ChordPressGame({
   const hasLearnContext = learnInput !== null;
 
   useEffect(() => {
-    // Lesson input plays the keyboard; the guitar's neck is clicked.
-    if (!learnInput || guitar) return;
+    if (!learnInput) return;
     return learnInput.subscribeNoteOn(onMidiInput);
-  }, [guitar, learnInput, onMidiInput]);
+  }, [learnInput, onMidiInput]);
 
   useEffect(() => {
-    // The bindings are piano keys (a w s e d …); the neck has none.
-    if (!enableComputerKeyboard || guitar || !started) return;
+    if (!enableComputerKeyboard) return;
     // Matches the overlay on the keyboard: no input until it can be heard.
     if (!audioReady) return;
 
@@ -432,15 +378,7 @@ export function ChordPressGame({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, [
-    audioReady,
-    enableComputerKeyboard,
-    guitar,
-    keyboardMap,
-    playNote,
-    started,
-    toggleNote,
-  ]);
+  }, [audioReady, enableComputerKeyboard, keyboardMap, playNote, toggleNote]);
 
   const selectedColor = !checked
     ? '#a78bfa'
@@ -536,24 +474,8 @@ export function ChordPressGame({
     );
   }, [checked, isCorrect, missingAndExtra, nameNote]);
 
-  // The fretted spots, filled in the selection's colour; named once checked.
-  const fretMarkers = useMemo<FretMarker[]>(
-    () =>
-      frets.map(({ string, fret }) => {
-        const midi = midiAt(string, fret);
-        return {
-          string,
-          fret,
-          midi,
-          label: nameNote(pc(midi)),
-          role: 'target',
-        };
-      }),
-    [frets, nameNote],
-  );
-
-  const canCheck = selectedNotes.length > 0 && !(checked && isCorrect);
-  const canClear = selectedNotes.length > 0 && !(checked && isCorrect);
+  const canCheck = selected.length > 0 && !(checked && isCorrect);
+  const canClear = selected.length > 0 && !(checked && isCorrect);
 
   const body = (
     <>
@@ -574,7 +496,7 @@ export function ChordPressGame({
         </div>
       )}
 
-      {/* Piano keyboard, or the guitar's neck */}
+      {/* Piano keyboard */}
       <div
         style={{
           position: 'relative',
@@ -583,11 +505,6 @@ export function ChordPressGame({
           backgroundColor: 'rgba(255,255,255,0.02)',
           padding: 10,
           marginBottom: 16,
-          // The neck keeps its frets full size and scrolls when there's no
-          // room; it doesn't size its own box.
-          ...(guitar
-            ? { width: 'min(100%, 680px)', boxSizing: 'border-box' }
-            : {}),
         }}
       >
         {/* Covers the keys (and swallows clicks) until the samples are up.
@@ -616,34 +533,21 @@ export function ChordPressGame({
             Loading sounds…
           </div>
         )}
-        {guitar ? (
-          <Fretboard
-            window={GUITAR_WINDOW}
-            markers={fretMarkers}
-            keyColor={selectedColor}
-            showNoteNames={checked}
-            height={GUITAR_BOARD_HEIGHT}
-            mirrored={leftHanded}
-            scrollable
-            onPositionClick={checked && isCorrect ? undefined : toggleFret}
-          />
-        ) : (
-          <PianoKeyboard
-            key={keyboardId}
-            startC={3}
-            endC={6}
-            gaming={true}
-            onKeyClick={toggleNote}
-            onMidiInput={
-              hasLearnContext ? undefined : enableMIDI ? onMidiInput : undefined
-            }
-            enableMidiInterface={hasLearnContext ? false : enableMIDI}
-            playingNotes={selectedEvents}
-            activeWhiteKeyColor={undefined}
-            activeBlackKeyColor={undefined}
-            showOctaveStart
-          />
-        )}
+        <PianoKeyboard
+          key={keyboardId}
+          startC={3}
+          endC={6}
+          gaming={true}
+          onKeyClick={toggleNote}
+          onMidiInput={
+            hasLearnContext ? undefined : enableMIDI ? onMidiInput : undefined
+          }
+          enableMidiInterface={hasLearnContext ? false : enableMIDI}
+          playingNotes={selectedEvents}
+          activeWhiteKeyColor={undefined}
+          activeBlackKeyColor={undefined}
+          showOctaveStart
+        />
       </div>
 
       {/* Target notes hint */}
@@ -658,12 +562,7 @@ export function ChordPressGame({
       >
         Target:{' '}
         {targetMidi
-          // Any octave counts, and a neck has no octave numbers to read.
-          .map((value) =>
-            guitar
-              ? nameNote(pc(value))
-              : withOctave(nameNote(pc(value)), value),
-          )
+          .map((value) => withOctave(nameNote(pc(value)), value))
           .join(' ')}
       </div>
 
@@ -727,50 +626,6 @@ export function ChordPressGame({
       )}
     </>
   );
-
-  if (arcade) {
-    return (
-      <div
-        className={className}
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          height: '100%',
-          width: '100%',
-          minHeight: 0,
-        }}
-      >
-        <ArcadeGameHeader title="Chord Press" />
-        {started ? (
-          <div
-            style={{
-              flex: '1 1 0%',
-              minHeight: 0,
-              overflowY: 'auto',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            {body}
-          </div>
-        ) : (
-          <ArcadeStartScreen
-            instrument={arcadeInstrument}
-            onInstrumentChange={setArcadeInstrument}
-            prompt={`Play the chord’s notes on the ${arcadeInstrument}`}
-            onStart={() => {
-              // Inside the click, so the browser lets the audio start.
-              void startTone();
-              if (guitar) loadGuitar();
-              setStarted(true);
-            }}
-          />
-        )}
-      </div>
-    );
-  }
 
   return (
     <div className={className}>

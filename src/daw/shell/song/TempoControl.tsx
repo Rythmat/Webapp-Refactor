@@ -16,9 +16,9 @@ import { pastSlop, startTempoDrag, type TempoDrag } from './tempoDrag';
 //
 // The Studio's tempo as one control any page can show, so every tempo looks
 // and works alike (owner, 2026-12-29): the Studio's top bar (TempoField,
-// over the store, its undo and the transport) and Board Choice's start
-// screen (its own state, 60–120). It holds no tempo of its own: the page
-// passes the value and hears each change.
+// over the store, its undo and the transport) and the start screens of
+// Board Choice and Tone Trial (their own state, 60–120). It holds no tempo
+// of its own: the page passes the value and hears each change.
 //
 // Drag it (right or up raises it; the length of the screen is 120 BPM;
 // tempoDrag), or click and type a BPM (Enter or leaving the field sets it),

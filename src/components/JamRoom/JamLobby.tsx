@@ -1,9 +1,10 @@
 // ── Jam Lobby ─────────────────────────────────────────────────────────────
 // Create or join a jam room.
 
-import { Music, Users, ArrowRight, AlertCircle } from 'lucide-react';
+import { Users, ArrowRight, AlertCircle } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { ArcadeGameHeader } from '@/components/Games/ArcadeGameHeader';
 import { Button } from '@/components/ui/button';
 import { Env } from '@/constants/env';
 import { GameRoutes } from '@/constants/routes';
@@ -153,112 +154,111 @@ export function JamLobby() {
 
   return (
     <div
-      className="flex flex-col items-center justify-center h-full px-4"
+      className="flex flex-col h-full overflow-hidden"
       style={{ backgroundColor: 'var(--color-bg)' }}
     >
-      <div className="w-full max-w-md flex flex-col gap-8">
-        {/* Error banner */}
-        {error && (
-          <div className="flex items-center gap-2 px-4 py-3 rounded-lg bg-red-900/30 border border-red-800 text-red-300 text-sm">
-            <AlertCircle size={16} className="shrink-0" />
-            {error}
-          </div>
-        )}
+      {/* The arcade's shared bar: the title, and "Back to Arcade" where
+          every other game has it. */}
+      <ArcadeGameHeader title="Jam Room" />
+      <div className="flex flex-1 min-h-0 flex-col items-center justify-center overflow-y-auto px-4 py-8">
+        <div className="w-full max-w-md flex flex-col gap-8">
+          {/* Error banner */}
+          {error && (
+            <div className="flex items-center gap-2 px-4 py-3 rounded-lg bg-red-900/30 border border-red-800 text-red-300 text-sm">
+              <AlertCircle size={16} className="shrink-0" />
+              {error}
+            </div>
+          )}
 
-        {/* Header */}
-        <div className="text-center">
-          <div className="flex items-center justify-center gap-2 mb-3">
-            <Music size={24} className="text-purple-400" />
-            <h1 className="text-3xl font-semibold text-white">Jam Room</h1>
-          </div>
-          <p className="text-sm text-zinc-500">
+          {/* The bar above carries the title. */}
+          <p className="text-center text-sm text-zinc-500">
             Play piano and drums together in real-time with friends.
           </p>
-        </div>
 
-        {/* Create room */}
-        <div className="bg-[#121214] rounded-xl border border-zinc-800 p-6 flex flex-col gap-4">
-          <div className="flex items-center gap-2">
-            <Users size={16} className="text-zinc-500" />
-            <span className="text-sm text-zinc-300 font-medium">
-              Start a new session
-            </span>
-          </div>
-          <Button
-            onClick={handleCreate}
-            className="w-full bg-purple-600 hover:bg-purple-500 text-white"
-          >
-            Create Jam Room
-          </Button>
-          <Button
-            onClick={() => navigate(GameRoutes.jamLocal())}
-            variant="outline"
-            className="w-full"
-          >
-            Jam Locally
-          </Button>
-        </div>
-
-        {/* Join room */}
-        <div className="bg-[#121214] rounded-xl border border-zinc-800 p-6 flex flex-col gap-4">
-          <span className="text-sm text-zinc-300 font-medium">
-            Join with room code
-          </span>
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={joinCode}
-              onChange={(e) => setJoinCode(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') handleJoin();
-              }}
-              placeholder="Enter room code..."
-              className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 outline-none focus:border-purple-500 transition-colors tracking-wide"
-            />
+          {/* Create room */}
+          <div className="bg-[#121214] rounded-xl border border-zinc-800 p-6 flex flex-col gap-4">
+            <div className="flex items-center gap-2">
+              <Users size={16} className="text-zinc-500" />
+              <span className="text-sm text-zinc-300 font-medium">
+                Start a new session
+              </span>
+            </div>
             <Button
-              onClick={handleJoin}
-              disabled={!joinCode.trim() || joining}
-              variant="outline"
-              className="gap-1.5"
+              onClick={handleCreate}
+              className="w-full bg-purple-600 hover:bg-purple-500 text-white"
             >
-              {joining ? 'Checking...' : 'Join'}
-              {!joining && <ArrowRight size={14} />}
+              Create Jam Room
+            </Button>
+            <Button
+              onClick={() => navigate(GameRoutes.jamLocal())}
+              variant="outline"
+              className="w-full"
+            >
+              Jam Locally
             </Button>
           </div>
-        </div>
 
-        {/* Recent rooms (only active rooms shown) */}
-        {recentRooms.length > 0 && (
-          <div>
-            <span className="text-xs text-zinc-600 uppercase tracking-wider">
-              Active Rooms
+          {/* Join room */}
+          <div className="bg-[#121214] rounded-xl border border-zinc-800 p-6 flex flex-col gap-4">
+            <span className="text-sm text-zinc-300 font-medium">
+              Join with room code
             </span>
-            <div className="mt-2 flex flex-col gap-1">
-              {recentRooms.map((room) => (
-                <button
-                  key={room.id}
-                  onClick={() => handleJoinRecent(room.id)}
-                  disabled={joiningRecent === room.id}
-                  className="flex items-center justify-between px-3 py-2 bg-zinc-900 hover:bg-zinc-800 rounded-lg text-sm transition-colors disabled:opacity-50"
-                >
-                  <span className="text-zinc-400 text-xs tracking-wide">
-                    {room.id}
-                  </span>
-                  <span className="flex items-center gap-1.5">
-                    {joiningRecent === room.id ? (
-                      <span className="w-3 h-3 border border-zinc-600 border-t-emerald-400 rounded-full animate-spin" />
-                    ) : (
-                      <>
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
-                        <ArrowRight size={12} className="text-zinc-600" />
-                      </>
-                    )}
-                  </span>
-                </button>
-              ))}
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={joinCode}
+                onChange={(e) => setJoinCode(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleJoin();
+                }}
+                placeholder="Enter room code..."
+                className="flex-1 bg-zinc-900 border border-zinc-700 rounded-lg px-3 py-2 text-sm text-zinc-200 placeholder:text-zinc-600 outline-none focus:border-purple-500 transition-colors tracking-wide"
+              />
+              <Button
+                onClick={handleJoin}
+                disabled={!joinCode.trim() || joining}
+                variant="outline"
+                className="gap-1.5"
+              >
+                {joining ? 'Checking...' : 'Join'}
+                {!joining && <ArrowRight size={14} />}
+              </Button>
             </div>
           </div>
-        )}
+
+          {/* Recent rooms (only active rooms shown) */}
+          {recentRooms.length > 0 && (
+            <div>
+              <span className="text-xs text-zinc-600 uppercase tracking-wider">
+                Active Rooms
+              </span>
+              <div className="mt-2 flex flex-col gap-1">
+                {recentRooms.map((room) => (
+                  <button
+                    key={room.id}
+                    onClick={() => handleJoinRecent(room.id)}
+                    disabled={joiningRecent === room.id}
+                    className="flex items-center justify-between px-3 py-2 bg-zinc-900 hover:bg-zinc-800 rounded-lg text-sm transition-colors disabled:opacity-50"
+                  >
+                    <span className="text-zinc-400 text-xs tracking-wide">
+                      {room.id}
+                    </span>
+                    <span className="flex items-center gap-1.5">
+                      {joiningRecent === room.id ? (
+                        <span className="w-3 h-3 border border-zinc-600 border-t-emerald-400 rounded-full animate-spin" />
+                      ) : (
+                        <>
+                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
+                          <ArrowRight size={12} className="text-zinc-600" />
+                        </>
+                      )}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </div>
   );

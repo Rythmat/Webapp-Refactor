@@ -37,7 +37,7 @@ export function useGameAudio(engines: GameAudioEngine[]): { ready: boolean } {
   // Depend on the contents, not the array identity, so an inline literal at the
   // call site doesn't restart the load on every render.
   const key = engines.join(',');
-  // Which list finished loading: a game that changes its list (Chord Press
+  // Which list finished loading: a game that changes its list (Tone Trial
   // switching from guitar to piano) isn't ready until the new one has.
   const [readyKey, setReadyKey] = useState<string | null>(null);
 

@@ -5,6 +5,7 @@
 import { Drum, Music, LogOut } from 'lucide-react';
 import { useCallback, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { ArcadeGameHeader } from '@/components/Games/ArcadeGameHeader';
 import { GameRoutes } from '@/constants/routes';
 import { JamDrumMachine } from './JamDrumMachine';
 import { JamSoundPicker } from './JamSoundPicker';
@@ -112,6 +113,10 @@ export function JamLocalRoom() {
       className="flex flex-col h-full overflow-hidden"
       style={{ backgroundColor: '#0a0a0c' }}
     >
+      {/* The arcade's shared bar, with "Back to Arcade" where every other
+          game has it. */}
+      <ArcadeGameHeader title="Jam Room" />
+
       {/* Waterfall */}
       <div className="flex-1 relative min-h-0">
         <NoteWaterfall

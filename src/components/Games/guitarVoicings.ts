@@ -1,6 +1,6 @@
 // ── Chord games on guitar: where a chord sits on the neck ──────────────────
-// Board Choice and Chord Connection draw each chord on a neck instead of a
-// keyboard. A root-position chord takes the box a guitarist reaches for first:
+// Tone Trial's Board Choice and Chord Connection draw each chord on a neck
+// instead of a keyboard. A root-position chord takes the box a guitarist reaches for first:
 // its open chord, else the movable barre or grip the Songs page plays
 // (lib/guitar/songChords). An inversion — or a chord those boxes don't cover
 // — is found by search, the way inversions are taught on guitar: one chord

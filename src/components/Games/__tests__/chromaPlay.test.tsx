@@ -84,6 +84,66 @@ describe('a Level 3 round of Chroma', () => {
   });
 });
 
+describe('a wrong answer in Chroma', () => {
+  it('flashes, sounds only the answer, and doesn’t replay the round', async () => {
+    render(<Chroma />);
+    click('Start');
+    await settle();
+
+    played.length = 0;
+    // Level 1's one interval is a unison.
+    click('Major 2nd');
+    expect(screen.getByText('Not quite — try again')).toBeInTheDocument();
+    await settle();
+    // The root, then the interval chosen: nothing of the round.
+    expect(played).toEqual([60, 62]);
+    expect(screen.getByText('Name the interval')).toBeInTheDocument();
+  });
+
+  it('keeps the intervals already named, for the one missed', async () => {
+    render(<Chroma />);
+    click('Level 3');
+    click('Start');
+    await settle();
+
+    // The round is unison, ♭2, 2: the second answer is wrong.
+    click('Perfect Unison');
+    click('Perfect Unison');
+    await settle();
+    expect(screen.getByText('Name the intervals')).toBeInTheDocument();
+    click('Minor 2nd');
+    click('Major 2nd');
+    expect(screen.getByText('Crystal attuned!')).toBeInTheDocument();
+  });
+});
+
+describe('Chroma’s crystal', () => {
+  const crystal = () =>
+    screen.getByRole('button', { name: 'Play the sequence again' });
+
+  it('plays the round back when clicked while the player is naming it', async () => {
+    render(<Chroma />);
+    expect(crystal()).toBeDisabled();
+    click('Start');
+    expect(crystal()).toBeDisabled();
+    await settle();
+    expect(crystal()).toBeEnabled();
+
+    played.length = 0;
+    fireEvent.click(crystal());
+    expect(screen.getByText('Listen carefully…')).toBeInTheDocument();
+    expect(crystal()).toBeDisabled();
+    await settle();
+    expect(played).toEqual([60, 60]);
+    expect(screen.getByText('Name the interval')).toBeInTheDocument();
+
+    // The replay leaves the round as it was: one answer still wins it.
+    click('Perfect Unison');
+    expect(screen.getByText('Crystal attuned!')).toBeInTheDocument();
+    expect(crystal()).toBeDisabled();
+  });
+});
+
 describe('Chroma’s streak win', () => {
   const inStreak = (win: StreakWin | null) => (
     <ArcadeStreakContext.Provider

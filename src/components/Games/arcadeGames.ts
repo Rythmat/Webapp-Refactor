@@ -67,7 +67,7 @@ export const CATEGORY_ICON: Record<ArcadeCategory, LucideIcon> = {
  * art and a Chladni chart): a plate's nodal lines in a mode of its own
  * (`art.mode`), simple and intricate mixed down the page ("include simple
  * ratios as well"): Echo's plain ripple (2, 1), Harmonic Strings' bare 2 : 1
- * ratio, Board Choice's board (2, 0), Groove Lab's rings within rings
+ * ratio, Tone Trial's board (2, 0), Groove Lab's rings within rings
  * (5, 4), the rest each its own star or rosette.
  */
 export const CATEGORY_ART: Record<
@@ -113,25 +113,14 @@ export const ARCADE_GAMES: ArcadeGame[] = [
     art: { kind: 'chladni', mode: { n: 4, m: 2, sign: 1 } },
   },
   {
-    title: 'Chord Press',
-    category: 'Skill',
-    blurb: 'Sharpen your voicings under the clock.',
-    route: 'chordPress',
-    art: { kind: 'chladni', mode: { n: 2, m: 1, sign: -1 } },
-  },
-  {
-    title: 'Board Choice',
+    // Board Choice, Chord Press and Chord Connection in one (2026-12-30),
+    // on Board Choice's board figure.
+    title: 'Tone Trial',
     category: 'Puzzles',
-    blurb: 'Name the chord before the board resets.',
-    route: 'boardChoice',
+    blurb:
+      'Name, play and connect chords against the clock. Three misses and you’re out.',
+    route: 'toneTrial',
     art: { kind: 'chladni', mode: { n: 2, m: 0, sign: 1 } },
-  },
-  {
-    title: 'Chord Connection',
-    category: 'Puzzles',
-    blurb: 'Build the progression, connection by connection.',
-    route: 'chordConnection',
-    art: { kind: 'chladni', mode: { n: 4, m: 3, sign: -1 } },
   },
   {
     title: 'Echo',
@@ -185,9 +174,7 @@ export const FEATURED_GAME: ArcadeGame =
 export const FREE_GAME_ROUTES = new Set<string>([
   'chroma',
   'echo',
-  'chordPress',
-  'boardChoice',
-  'chordConnection',
+  'toneTrial',
   'harmonicStrings',
   // Its levels are free; the Circle (any key) is the upgrade, in the game.
   'majorArcanum',

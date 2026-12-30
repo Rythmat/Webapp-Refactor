@@ -210,14 +210,14 @@ export default function ToneTrial({
   const body = (() => {
     if (state.phase === 'ready') {
       return (
+        // Only the two choices, then Start: no synopsis (owner, 2026-12-30).
         <ArcadeStartScreen
           instrument={instrument}
           onInstrumentChange={setInstrument}
-          prompt="Name, play and connect chords against the clock"
           onStart={start}
         >
           <div className="flex flex-col items-center gap-2">
-            <MicroLabel>Tempo — {bpm} pts per correct</MicroLabel>
+            <MicroLabel>Tempo</MicroLabel>
             {/* The Studio's own tempo control, in the pill it sits in there. */}
             <TempoControl
               value={bpm}
@@ -227,11 +227,6 @@ export default function ToneTrial({
               className={PILL_ZONE}
             />
           </div>
-          <p className="m-0 max-w-md text-center text-sm leading-relaxed text-white/55">
-            Each challenge is Board Choice, Chord Press or Chord Connection, at
-            random. Answer it right to move on. The trial ends when the beats
-            run out, or on the third wrong answer.
-          </p>
         </ArcadeStartScreen>
       );
     }

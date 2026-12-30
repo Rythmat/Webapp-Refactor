@@ -128,8 +128,8 @@ afterEach(() => {
 });
 
 describe('Tone Trial', () => {
-  it('asks for the instrument and the tempo before it starts', () => {
-    render(<ToneTrial />);
+  it('asks for the instrument and the tempo before it starts, and nothing else', () => {
+    const { container } = render(<ToneTrial />);
     expect(
       screen.getByRole('heading', { name: 'Tone Trial' }),
     ).toBeInTheDocument();
@@ -141,7 +141,14 @@ describe('Tone Trial', () => {
     expect(
       screen.getByRole('spinbutton', { name: 'Tempo in beats per minute' }),
     ).toHaveValue(100);
-    expect(screen.getByText('Tempo — 100 pts per correct')).toBeInTheDocument();
+    expect(screen.getByText('Tempo')).toBeInTheDocument();
+    // The picker, the tempo and Start: no synopsis (owner, 2026-12-30).
+    const start = container.querySelector('[data-arcade-start]')!;
+    expect(start.children).toHaveLength(3);
+    expect(start.querySelector('p')).toBeNull();
+    expect(start.lastElementChild).toBe(
+      screen.getByRole('button', { name: 'Start' }),
+    );
     expect(lives()).toBe('3 of 3 lives');
   });
 
